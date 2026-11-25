@@ -826,6 +826,7 @@ window.listUi = (function () {
       node.setAttribute('role', 'menuitem');
       node.tabIndex = -1;
       if (action.danger) node.classList.add('row-menu__item--danger');
+      if (action.divider && list.childElementCount) node.classList.add('row-menu__item--divider');   // đường kẻ ngăn nhóm thao tác
       if (action.title) node.title = action.title;
       if (action.disabled) { node.setAttribute('aria-disabled', 'true'); if (!action.href) node.disabled = true; }
       node.addEventListener('click', (event) => {
