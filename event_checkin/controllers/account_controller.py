@@ -228,20 +228,40 @@ def delete_account(account_id):
     if _is_last_active_super_admin(admin):
         return _error("Đây là quản trị cao cấp cuối cùng đang hoạt động, không thể xóa.", 409)
 
-    # Tài khoản đã gắn với dữ liệu (sự kiện đã tạo/sửa, lượt check-in, tài khoản do mình tạo) thì không xóa được:
-    # xóa sẽ làm mất "ai đã làm" của dữ liệu đó. Khuyên khóa thay vì xóa.
-    related = (
-        Event.query.filter(or_(Event.created_by == admin.id, Event.updated_by == admin.id)).count()
-        + CheckinRecord.query.filter(CheckinRecord.checked_in_by == admin.id).count()
-        + Admin.query.filter(Admin.created_by == admin.id).count()
-        + Registration.query.filter(Registration.huy_boi == admin.id).count()
-    )
-    if related:
-        return _error(
-            f"Tài khoản này đã gắn với {related} dữ liệu (sự kiện, lượt check-in, đăng ký đã hủy hoặc tài khoản do họ tạo) nên không thể xóa. "
-            "Hãy khóa tài khoản thay vì xóa.", 409)
+    # Tài khoản đã gắn với dữ liệu (sự kiện đã tạo/sửa, lượt check-in thủ công, tài khoản do mình tạo, đăng ký đã hủy):
+    # vẫn xóa được nhưng phải xác nhận lần 2 (?confirm=1). Dữ liệu KHÔNG bị xóa:
+    #   - sự kiện do họ tạo: chuyển người tạo sang quản trị cao cấp đang xóa (events.created_by bắt buộc có người tạo)
+    #   - các dấu "ai đã làm" khác (sửa sự kiện, check-in thủ công, tạo tài khoản, hủy đăng ký): để trống
+    # Nhật ký hoạt động không có khóa ngoại tới admins nên vẫn giữ tên người bị xóa.
+    counts = {
+        "su_kien_da_tao": Event.query.filter(Event.created_by == admin.id).count(),
+        "su_kien_da_sua": Event.query.filter(Event.updated_by == admin.id).count(),
+        "luot_check_in": CheckinRecord.query.filter(CheckinRecord.checked_in_by == admin.id).count(),
+        "tai_khoan_da_tao": Admin.query.filter(Admin.created_by == admin.id).count(),
+        "dang_ky_da_huy": Registration.query.filter(Registration.huy_boi == admin.id).count(),
+    }
+    if any(counts.values()) and request.args.get("confirm") != "1":
+        labels = (("su_kien_da_tao", "sự kiện đã tạo"), ("su_kien_da_sua", "sự kiện đã sửa"), ("luot_check_in", "lượt check-in thủ công"),
+                  ("tai_khoan_da_tao", "tài khoản đã tạo"), ("dang_ky_da_huy", "đăng ký đã hủy"))
+        parts = [f"{counts[key]} {label}" for key, label in labels if counts[key]]
+        notes = []
+        if counts["su_kien_da_tao"]:
+            notes.append(f"Các sự kiện do {admin.username} tạo sẽ chuyển người tạo sang bạn ({current.username}).")
+        if any(counts[key] for key in ("su_kien_da_sua", "luot_check_in", "tai_khoan_da_tao", "dang_ky_da_huy")):
+            notes.append("Thông tin \"ai đã sửa / check-in / tạo / hủy\" của các dữ liệu còn lại sẽ để trống.")
+        notes.append("Không có sự kiện hay dữ liệu nào bị xóa. Nhật ký hoạt động vẫn giữ tên tài khoản này.")
+        return jsonify({
+            "success": False, "needs_confirm": True, "counts": counts,
+            "message": f"Tài khoản {admin.username} đang gắn với: {', '.join(parts)}.\n" + "\n".join(notes),
+        }), 409
 
     username = admin.username
+    if any(counts.values()):
+        Event.query.filter(Event.created_by == admin.id).update({"created_by": current.id}, synchronize_session=False)
+        Event.query.filter(Event.updated_by == admin.id).update({"updated_by": None}, synchronize_session=False)
+        CheckinRecord.query.filter(CheckinRecord.checked_in_by == admin.id).update({"checked_in_by": None}, synchronize_session=False)
+        Admin.query.filter(Admin.created_by == admin.id).update({"created_by": None}, synchronize_session=False)
+        Registration.query.filter(Registration.huy_boi == admin.id).update({"huy_boi": None}, synchronize_session=False)
     PasswordReset.query.filter_by(admin_id=admin.id).delete()
     db.session.delete(admin)
     try:
@@ -249,7 +269,12 @@ def delete_account(account_id):
     except IntegrityError:
         db.session.rollback()
         return _error("Tài khoản này đang được dữ liệu khác sử dụng nên không thể xóa. Hãy khóa tài khoản thay vì xóa.", 409)
-    log_action("account.delete", "account", account_id, {"username": username})
+    detail = {"username": username}
+    if any(counts.values()):
+        detail.update(counts)
+        if counts["su_kien_da_tao"]:
+            detail["chuyen_su_kien_cho"] = current.username
+    log_action("account.delete", "account", account_id, detail)
     return jsonify({"success": True, "message": f"Đã xóa tài khoản {username}."})
 
 

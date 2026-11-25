@@ -231,8 +231,13 @@
     load();
   }
   async function removeAccount(acc) {
-    if (!await confirmAsync('Xóa tài khoản ' + acc.username + '?\nHành động này không thể hoàn tác. Tài khoản đã gắn với dữ liệu (sự kiện, lượt check-in) sẽ không xóa được, khi đó hãy khóa tài khoản.')) return;
-    const data = await call('/api/admin/accounts/' + acc.id, { method: 'DELETE' });
+    if (!await confirmAsync('Xóa tài khoản ' + acc.username + '?\nHành động này không thể hoàn tác.', { okText: 'Xóa', danger: true })) return;
+    let data = await call('/api/admin/accounts/' + acc.id, { method: 'DELETE' });
+    if (data.needs_confirm) {
+      // tài khoản đã gắn với dữ liệu (sự kiện đã tạo…): xác nhận lần 2, nói rõ dữ liệu sẽ được chuyển/để trống thế nào
+      if (!await confirmAsync(data.message + '\n\nVẫn xóa tài khoản này?', { okText: 'Vẫn xóa', danger: true })) return;
+      data = await call('/api/admin/accounts/' + acc.id + '?confirm=1', { method: 'DELETE' });
+    }
     say(data.message || (data.success ? 'Đã xóa.' : 'Không xóa được.'), data.success ? 'success' : 'error');
     load();
   }
