@@ -4271,18 +4271,19 @@ td.col-num {
   background: var(--color-border);
 }
 
-/* ===== Danh sách tham dự (admin/event_detail.html): bảng tối giản, chỉ áp dụng trong .attendee-list ===== */
-.attendee-list .list-toolbar {
+/* ===== Danh sách dạng bảng tối giản DÙNG CHUNG mọi trang (chip lọc, ô tìm kiếm, bảng, nút ⋯).
+   Riêng .attendee-list (danh sách tham dự) có thêm vài chỉnh nhỏ. ===== */
+.list-toolbar {
   gap: var(--space-2) var(--space-3);
   padding: var(--space-3) var(--space-4);
 }
 
-.attendee-list .chips {
+.chips {
   gap: 6px;
 }
 
 /* chip trung tính; chỉ chip đang chọn có nền màu chủ đạo. Không bóng, không hiệu ứng chuyển màu */
-.attendee-list .chip {
+.chip {
   gap: 6px;
   min-height: 30px;
   padding: 0 var(--space-3);
@@ -4294,16 +4295,17 @@ td.col-num {
   transition: none;
 }
 
-.attendee-list .chip:hover {
+.chip:hover {
   border-color: #cbbd9c;
   color: var(--color-text);
 }
 
-.attendee-list .chip.is-active,
-.attendee-list .chip.is-active:hover {
+.chip.is-active,
+.chip.is-active:hover {
   border-color: var(--color-primary);
   background: var(--color-primary);
   color: #fff;
+  box-shadow: none;
 }
 
 .chip__count {
@@ -4312,17 +4314,17 @@ td.col-num {
   opacity: 0.85;
 }
 
-.attendee-list .list-search {
+.list-search {
   width: min(280px, 100%);
 }
 
-.attendee-list .list-search svg {
+.list-search svg {
   left: 10px;
   width: 15px;
   height: 15px;
 }
 
-.attendee-list .list-search input {
+.list-search input {
   height: 34px;
   min-height: 34px;
   padding: 0 var(--space-3) 0 32px;
@@ -4333,40 +4335,40 @@ td.col-num {
   min-width: 720px;
 }
 
-.attendee-list .list-table th {
+.list-table th {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
   background: #faf6ec;
   letter-spacing: 0.03em;
 }
 
-.attendee-list .list-table td {
+.list-table td {
   padding: 7px var(--space-3);
   border-bottom-color: #f0e8d8;
   font-size: var(--text-sm);
 }
 
-.attendee-list .list-table tbody tr:hover td {
+.list-table tbody tr:hover td {
   background: rgba(25, 118, 184, 0.03);
 }
 
-.attendee-list .list-table tr.row--error td,
-.attendee-list .list-table tr.row--error:hover td {
+.list-table tr.row--error td,
+.list-table tr.row--error:hover td {
   background: rgba(253, 236, 234, 0.35);
 }
 
-.attendee-list .cell-person {
+.cell-person {
   gap: 1px;
 }
 
-.attendee-list .cell-person strong {
+.cell-person strong {
   color: var(--color-text);
   font-size: var(--text-sm);
   font-weight: var(--weight-semibold);
 }
 
-.attendee-list .cell-person__code,
-.attendee-list .cell-person__meta {
+.cell-person__code,
+.cell-person__meta {
   color: var(--color-muted);
   font-size: var(--text-xs);
 }
@@ -4375,11 +4377,11 @@ td.col-num {
   max-width: 220px;
 }
 
-.attendee-list .cell-checkin {
+.cell-checkin {
   font-weight: var(--weight-semibold);
 }
 
-.attendee-list .cell-checkin--none {
+.cell-checkin--none {
   color: var(--color-muted);
   font-weight: var(--weight-regular);
 }
@@ -4399,7 +4401,7 @@ td.col-num {
   color: var(--color-primary);
 }
 
-.attendee-list .row-menu__toggle {
+.row-menu__toggle {
   min-height: 30px;
   min-width: 30px;
   border-color: transparent;
@@ -4407,31 +4409,31 @@ td.col-num {
   color: var(--color-muted);
 }
 
-.attendee-list .row-menu__toggle:hover,
-.attendee-list .row-menu__toggle[aria-expanded="true"] {
+.row-menu__toggle:hover,
+.row-menu__toggle[aria-expanded="true"] {
   background: var(--linen);
   color: var(--color-text);
 }
 
 @media (max-width: 640px) {
-  .attendee-list .list-toolbar {
+  .list-toolbar {
     padding: var(--space-3);
   }
 
-  .attendee-list .chip,
-  .attendee-list .row-menu__toggle {
+  .chip,
+  .row-menu__toggle {
     min-height: 40px;
   }
 
-  .attendee-list .row-menu__toggle {
+  .row-menu__toggle {
     min-width: 40px;
   }
 
-  .attendee-list .list-search {
+  .list-search {
     width: 100%;
   }
 
-  .attendee-list .list-search input {
+  .list-search input {
     height: 40px;
     min-height: 40px;
   }
@@ -4439,6 +4441,7 @@ td.col-num {
 
 /* ===== Thống kê tổng quan gọn (admin/event_detail.html): 1 khối chia 4 vùng, chấm màu nhỏ thay cho thanh gradient ===== */
 .stat-grid--compact {
+  grid-template-columns: repeat(var(--stat-cols, 4), minmax(0, 1fr));
   gap: 0;
   overflow: hidden;
   border: 1px solid var(--color-border);
@@ -4505,6 +4508,7 @@ td.col-num {
 .stat-grid--compact .stat-card--checked { --stat-color: var(--color-accent); }
 .stat-grid--compact .stat-card--pending { --stat-color: #d99a2b; }
 .stat-grid--compact .stat-card--sent { --stat-color: #8aa6bd; }
+.stat-grid--compact .stat-card--failed { --stat-color: var(--color-danger); }
 
 /* tablet / điện thoại: lưới 2x2, kẻ ô bằng viền trong */
 @media (max-width: 960px) {
@@ -4519,6 +4523,10 @@ td.col-num {
   .stat-grid--compact .stat-card:nth-child(n + 3) {
     border-top: 1px solid var(--color-border);
   }
+
+  .stat-grid--compact .stat-card:nth-child(3):last-child {   /* khối 3 ô: ô thứ 3 trải hết hàng dưới */
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 640px) {
@@ -4530,4 +4538,10 @@ td.col-num {
   .stat-grid--compact .stat-card strong {
     font-size: 24px;
   }
+}
+
+/* thanh công cụ không khung (trang Danh sách sự kiện): giữ không padding/không viền sau quy chuẩn chung ở trên */
+.list-toolbar--plain {
+  padding: 0;
+  border-bottom: 0;
 }

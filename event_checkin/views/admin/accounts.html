@@ -9,7 +9,6 @@
   .acc-dialog label { display: grid; gap: var(--space-1); font-weight: 600; }
   .acc-dialog input, .acc-dialog select { width: 100%; }
   .acc-dialog__actions { display: flex; gap: var(--space-3); justify-content: flex-end; flex-wrap: wrap; }
-  .acc-row-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; }
   .acc-you { margin-left: var(--space-2); }
 </style>
 {% endblock %}
@@ -154,15 +153,15 @@
       state.append(el('span', 'badge ' + (acc.is_active ? 'badge--success' : 'badge--danger'), acc.is_active ? 'Hoạt động' : 'Đã khóa'));
       if (acc.must_change_password) { state.append(document.createTextNode(' ')); state.append(el('span', 'badge badge--warning', 'Chờ đổi mật khẩu')); }
       const last = el('td', '', acc.last_login_at || 'Chưa đăng nhập');
-      const actions = el('td', 'col-actions'); const box = el('div', 'acc-row-actions');
-      const mk = (label, cls, handler) => { const b = el('button', 'btn btn--sm ' + cls, label); b.type = 'button'; b.addEventListener('click', handler); return b; };
-      box.append(mk('Sửa', 'btn--ghost', () => openEdit(acc)));
+      // Thao tác gom vào menu ⋯ (đồng nhất với các danh sách khác); thao tác nguy hiểm màu đỏ, xếp cuối
+      const actions = el('td', 'col-actions');
+      const items = [{ label: 'Sửa', onClick: () => openEdit(acc) }];
       if (!acc.is_self) {
-        box.append(mk('Đặt lại mật khẩu', 'btn--ghost', () => resetPassword(acc)));
-        box.append(mk(acc.is_active ? 'Khóa' : 'Mở khóa', 'btn--ghost', () => toggleLock(acc)));
-        box.append(mk('Xóa', 'btn--danger', () => removeAccount(acc)));
+        items.push({ label: 'Đặt lại mật khẩu', onClick: () => resetPassword(acc) });
+        items.push({ label: acc.is_active ? 'Khóa tài khoản' : 'Mở khóa tài khoản', onClick: () => toggleLock(acc) });
+        items.push({ label: 'Xóa tài khoản', danger: true, divider: true, onClick: () => removeAccount(acc) });
       }
-      actions.append(box);
+      actions.append(window.listUi.rowMenu(`Thao tác cho ${acc.username}`, items));
       tr.append(who, email, role, state, last, actions);
       body.append(tr);
     });
