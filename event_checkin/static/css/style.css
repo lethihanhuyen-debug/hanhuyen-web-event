@@ -4436,3 +4436,98 @@ td.col-num {
     min-height: 40px;
   }
 }
+
+/* ===== Thống kê tổng quan gọn (admin/event_detail.html): 1 khối chia 4 vùng, chấm màu nhỏ thay cho thanh gradient ===== */
+.stat-grid--compact {
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.stat-grid--compact .stat-card {
+  --stat-color: var(--color-primary);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  min-height: 84px;
+  padding: var(--space-3) var(--space-5);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  transition: none;
+}
+
+.stat-grid--compact .stat-card + .stat-card {
+  border-left: 1px solid var(--color-border);
+}
+
+.stat-grid--compact .stat-card::before {
+  content: none;
+}
+
+.stat-grid--compact .stat-card:hover {
+  transform: none;
+  box-shadow: none;
+}
+
+.stat-grid--compact .stat-card span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 13px;
+  font-weight: var(--weight-semibold);
+  line-height: 1.3;
+}
+
+.stat-grid--compact .stat-card span::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--stat-color);
+}
+
+.stat-grid--compact .stat-card strong {
+  color: var(--color-text);
+  font-size: 28px;
+  font-weight: var(--weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.stat-grid--compact .stat-card--checked { --stat-color: var(--color-accent); }
+.stat-grid--compact .stat-card--pending { --stat-color: #d99a2b; }
+.stat-grid--compact .stat-card--sent { --stat-color: #8aa6bd; }
+
+/* tablet / điện thoại: lưới 2x2, kẻ ô bằng viền trong */
+@media (max-width: 960px) {
+  .stat-grid--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-grid--compact .stat-card:nth-child(3) {
+    border-left: 0;
+  }
+
+  .stat-grid--compact .stat-card:nth-child(n + 3) {
+    border-top: 1px solid var(--color-border);
+  }
+}
+
+@media (max-width: 640px) {
+  .stat-grid--compact .stat-card {
+    min-height: 72px;
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .stat-grid--compact .stat-card strong {
+    font-size: 24px;
+  }
+}

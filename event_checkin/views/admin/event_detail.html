@@ -29,20 +29,21 @@
 
   {{ event_media(event, 'detail', alt='Hình sự kiện ' ~ event.ten_su_kien, lazy=false) }}
 
-  <div class="stat-grid">
-    <div class="stat-card">
+  {# stat-grid--compact: 1 khối thống kê chia 4 vùng (CSS riêng, trang Danh sách check-in vẫn dùng thẻ .stat-card cũ) #}
+  <div class="stat-grid stat-grid--compact">
+    <div class="stat-card stat-card--registered">
       <span>Đã đăng ký</span>
       <strong id="statRegs">{{ totals.registrations }}</strong>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-card--checked">
       <span>Đã check-in</span>
       <strong id="statCheckins">{{ totals.checkins }}</strong>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-card--pending">
       <span>Chưa check-in</span>
       <strong id="statPending">{{ totals.pending }}</strong>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-card--sent">
       <span>Đã gửi chứng chỉ</span>
       <strong id="statSent">{{ totals.emails_sent }}/{{ totals.checkins }}</strong>
     </div>
