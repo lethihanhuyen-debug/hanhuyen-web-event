@@ -338,13 +338,13 @@
         if (p.status === 'failed') {
           actions.push({ label: 'Xem lý do gửi lỗi', onClick: () => window.infoDialog(`Lý do gửi lỗi – ${who}`, `${p.error || 'Chưa có chi tiết lỗi.'}\nEmail: ${p.email || 'chưa có'}`) });
         }
-        actions.push({ label: 'Xóa check-in', danger: true, divider: true, onClick: () => deleteCheckin(p) });
+        // Xóa check-in nằm ở trang Danh sách check-in (menu ⋯ của từng dòng / nút Xóa hàng loạt), không làm ở đây
       } else {
         actions.push({ label: 'Check-in thủ công', divider: true, onClick: () => manualCheckin(p) });
       }
       if (CAN_DELETE) {
         // người đã có chứng chỉ / trúng thưởng: vẫn bấm được, hộp thoại báo lý do không xóa được (như nút Xóa cũ)
-        actions.push({ label: 'Xóa đăng ký', danger: true, divider: !p.checkedIn, title: p.cancelBlocked || '', onClick: () => cancelPeople([p]) });
+        actions.push({ label: 'Xóa đăng ký', danger: true, divider: true, title: p.cancelBlocked || '', onClick: () => cancelPeople([p]) });
       }
       return rowMenu(`Thao tác cho ${who}`, actions);
     }
@@ -592,21 +592,6 @@
       } finally {
         p.sending = false;
         renderAll();
-      }
-    }
-
-    async function deleteCheckin(p) {
-      const who = p.name || p.code;
-      if (!await confirmAsync(`Xóa check-in của ${who}?`)) return;
-      message.hidden = true;
-      try {
-        const data = await api(`/api/admin/events/${EVENT_ID}/checkins/${encodeURIComponent(p.code)}`, { method: 'DELETE' });
-        if (!data.success) { showMessage('error', data.message || 'Không thể xóa check-in.'); return; }
-        p.checkedIn = false; p.status = ''; p.recordId = null; p.error = ''; p.checkinFull = ''; p.scans = 0;
-        updateRow(p);
-        showMessage('success', data.message || 'Đã xóa check-in.');
-      } catch (error) {
-        showMessage('error', 'Không thể kết nối máy chủ.');
       }
     }
 

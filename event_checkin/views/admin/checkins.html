@@ -372,6 +372,7 @@
 
       const actions = [{ label: 'Xem chứng chỉ', onClick: () => showRow(row) }];
       if (row.cert_status === 'sent') actions.push({ label: 'Gửi lại chứng chỉ', onClick: () => openResend(row) });
+      actions.push({ label: 'Xóa check-in', danger: true, divider: true, onClick: () => deleteOne(row) });
       const actionTd = el('td', 'col-actions');
       actionTd.appendChild(rowMenu(`Thêm thao tác cho ${row.patron_name || row.patron_code}`, actions));
       tr.appendChild(actionTd);
@@ -605,6 +606,15 @@
     showMessage(data.success ? 'success' : 'error', data.message || 'Không thể xóa.');
     load();
   });
+
+  // Xóa 1 dòng check-in từ menu ⋯ (cùng API với nút "Xóa" hàng loạt)
+  async function deleteOne(row) {
+    const who = row.patron_name ? `${row.patron_name} (mã ${row.patron_code})` : `mã ${row.patron_code}`;
+    if (!await confirmAsync(`Xóa dòng check-in của ${who}? Không thể hoàn tác.`, { okText: 'Xóa', danger: true })) return;
+    const data = await postJson(`/api/admin/events/${eventId()}/checkins/delete`, { ids: [row.id] });
+    showMessage(data.success ? 'success' : 'error', data.message || 'Không thể xóa.');
+    load();
+  }
 
   // Tải đúng danh sách đang hiển thị (theo bộ lọc trạng thái hiện tại)
   document.getElementById('exportButton').addEventListener('click', () => {
