@@ -918,7 +918,8 @@
     const align = config.align || 'left';
     el.style.left = `${config.x * scale}px`;
     el.style.top = `${config.y * scale}px`;
-    el.style.transform = align === 'center' ? 'translateX(-50%)' : (align === 'right' ? 'translateX(-100%)' : 'none');
+    // y là TÂM DỌC của chữ (khớp với khi vẽ chứng chỉ thật: neo giữa theo chiều dọc)
+    el.style.transform = align === 'center' ? 'translate(-50%, -50%)' : (align === 'right' ? 'translate(-100%, -50%)' : 'translateY(-50%)');
     el.style.textAlign = align;
     el.style.fontSize = `${(config.size || 48) * scale}px`;
     el.style.color = config.color || '#0646c8';

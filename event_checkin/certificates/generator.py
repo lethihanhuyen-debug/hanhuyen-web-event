@@ -1,4 +1,5 @@
-﻿from datetime import datetime
+﻿import copy
+from datetime import datetime
 from html import escape
 from pathlib import Path
 
@@ -110,8 +111,39 @@ FALLBACK_LAYOUT = {
     "certificate_code": {"x": 760, "y": 1405, "size": 18, "color": "#7c97b8", "bold": False, "align": "left"},
 }
 DEFAULT_FIELD_STYLE = {"size": 48, "color": BLUE, "bold": True, "align": "left"}
-ANCHOR_MAP = {"left": "lt", "center": "mt", "right": "rt"}
+# Neo chữ khi vẽ: y là TÂM DỌC của dòng chữ (giữa đỉnh và chân chữ), x theo căn trái/giữa/phải.
+# Trình thiết kế cũng đặt khung chữ theo tâm dọc (translateY(-50%)), nên chữ in ra trùng với mẫu.
+ANCHOR_MAP = {"left": "lm", "center": "mm", "right": "rm"}
 MIN_FONT_SIZE = 10
+# Layout lưu trước khi đổi sang neo giữa: y là mép TRÊN khung chữ trong trình thiết kế
+# (line-height 1.15) -> tâm dọc = y + 0.575 * cỡ chữ.
+LEGACY_TOP_TO_MIDDLE = 0.575
+
+
+def to_middle_anchor(layout):
+    """Bản sao layout với y = tâm dọc của chữ, đánh dấu _meta.anchor = "middle".
+    Layout cũ (chưa có dấu) lưu y theo mép trên -> cộng nửa dòng để chữ đứng đúng chỗ
+    admin đã đặt. Layout đã có dấu thì giữ nguyên. Không ghi vào DB; lần Lưu kế tiếp
+    trong trình thiết kế sẽ lưu luôn theo kiểu mới."""
+    if not isinstance(layout, dict):
+        return layout
+    meta = layout.get("_meta") if isinstance(layout.get("_meta"), dict) else {}
+    if meta.get("anchor") == "middle":
+        return layout
+    out = copy.deepcopy(layout)
+    for field in CERTIFICATE_FIELDS:
+        config = out.get(field)
+        if not isinstance(config, dict):
+            continue
+        y = config.get("y")
+        if isinstance(y, bool) or not isinstance(y, (int, float)):
+            continue
+        size = config.get("size")
+        if isinstance(size, bool) or not isinstance(size, (int, float)):
+            size = DEFAULT_FIELD_STYLE["size"]
+        config["y"] = int(round(y + size * LEGACY_TOP_TO_MIDDLE))
+    out["_meta"] = {**meta, "anchor": "middle"}
+    return out
 
 
 def certificate_values(student_name, ma_cbsv, don_vi, certificate_code, issued_at=None, event_name=None):
@@ -129,7 +161,7 @@ def certificate_values(student_name, ma_cbsv, don_vi, certificate_code, issued_a
 
 
 def _fields_to_draw(layout):
-    layout = layout if isinstance(layout, dict) else {}
+    layout = to_middle_anchor(layout if isinstance(layout, dict) else {})
     saved = {
         field: config for field, config in layout.items()
         if field in CERTIFICATE_FIELDS and isinstance(config, dict)
@@ -137,7 +169,7 @@ def _fields_to_draw(layout):
     }
     if saved:
         return saved
-    return {field: dict(config) for field, config in FALLBACK_LAYOUT.items()}
+    return {field: dict(config) for field, config in to_middle_anchor(dict(FALLBACK_LAYOUT)).items() if field in CERTIFICATE_FIELDS}
 
 
 def effective_layout(layout):
