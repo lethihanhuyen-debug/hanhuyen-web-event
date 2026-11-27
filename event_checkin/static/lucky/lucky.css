@@ -51,16 +51,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
   position: relative; overflow: hidden;
   display: flex; flex-direction: column;
   aspect-ratio: 16 / 9;
-  /* vùng nội dung nằm gọn trong khung mờ của hình nền */
-  padding: 22.2% 2.6% 9% 2.6%;
+  /* Vùng nội dung nằm gọn trong khung mờ của hình nền (khung mờ ở 39,4%–84,5% chiều cao ảnh 16:9),
+     không lấn lên phần chữ banner phía trên. Padding % tính theo chiều rộng: 23% rộng ≈ 40,9% cao;
+     9.8% rộng ≈ 17,4% cao. KHÔNG đặt padding % lên .stage: padding % tính theo chiều rộng của KHỐI CHA
+     (ở cửa sổ thường .page rộng hơn khung -> nội dung bị đẩy xuống, ép ô mã làm chữ đè/cắt). Thay vào đó
+     margin % của các khối con (tính theo chiều rộng khung) -- xem .stage > ... bên dưới. Không padding thì
+     1cqw = đúng 1% chiều rộng khung. Hai bên chừa 24% cho ô chọn giải (phải) và linh vật (trái). */
+  padding: 0;
+  gap: .7cqw;
   border-radius: 20px;
   color: var(--ink);
   background: #cfe0fb var(--stage-bg, url("background.jpg")) center / cover no-repeat; /* cover: không méo ảnh khác tỉ lệ khung */
   border: 1px solid #b9c9ee;
 }
 @media (max-width: 760px) {
-  .stage { aspect-ratio: auto; min-height: 560px; padding: 150px 12px 18px; background-size: cover; background-position: top center; }
-  .slots { background: rgba(255,255,255,.6); border-radius: 16px; padding-inline: 8px; }
+  .stage { aspect-ratio: auto; min-height: 560px; padding: 150px 12px 18px; gap: 8px; background-size: cover; background-position: top center; }
+  .slots { background: rgba(255,255,255,.6); border-radius: 16px; padding-inline: 8px; min-height: 140px; }
 }
 /* Viền đèn nhấp nháy như bảng hiệu sân khấu (giữ màu vàng) */
 .stage::after {
@@ -73,6 +79,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stage.drawing::after { animation-duration: .5s; }
 @keyframes bulbs { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
 .stage > .slots, .stage > .stage-bottom { position: relative; z-index: 1; }
+.stage > .stage-top, .stage > .slots, .stage > .stage-bottom { margin-inline: 24%; }
+.stage > .stage-top { margin-top: 23%; }
+.stage > .stage-bottom { margin-bottom: 9.8%; }
+@media (max-width: 760px) {
+  .stage > .stage-top, .stage > .slots, .stage > .stage-bottom { margin: 0; }
+  /* Điện thoại: ảnh nền bị cắt nên chữ banner có thể nằm sau tên giải -> nền trắng mờ cho dễ đọc */
+  .stage > .stage-top, .stage > .stage-prizes { background: rgba(255,255,255,.85); border-radius: 12px; padding: 6px 10px; }
+}
 
 .mascot {
   position: absolute; left: 4%; bottom: 17%; z-index: 1; font-size: clamp(1.6rem, 3.4cqw, 3.2rem);
@@ -85,7 +99,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @keyframes mascotIdle { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-8px) rotate(4deg); } }
 @keyframes mascotShake { 0%,100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
 @keyframes mascotJump { 0% { transform: translateY(0) scale(1); } 45% { transform: translateY(-46px) scale(1.2) rotate(-10deg); } 100% { transform: translateY(0) scale(1); } }
-.cheer { margin: 14px auto 0; max-width: 720px; font-size: clamp(1rem, 1.9cqw, 1.7rem); font-weight: 700; color: var(--green-dark); animation: cheerIn .5s ease-out; }
+.cheer { margin: 0 auto; max-width: 100%; font-size: clamp(.85rem, 1.5cqw, 1.7rem); line-height: 1.3; font-weight: 700; color: var(--green-dark); animation: cheerIn .5s ease-out; }
 @keyframes cheerIn { 0% { opacity: 0; transform: translateY(12px) scale(.9); } 100% { opacity: 1; transform: none; } }
 
 .stage:fullscreen, .stage.pseudo-full {
@@ -96,17 +110,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .stage.pseudo-full { position: fixed; inset: 0; z-index: 100; box-shadow: 0 0 0 100vmax #000; }
 @media (max-width: 760px) { .stage:fullscreen, .stage.pseudo-full { width: 100%; height: 100%; } }
 
-.stage-top { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 1.6cqw .8cqw 4px; }
+.stage-top { flex: none; display: flex; justify-content: center; align-items: center; padding-top: .6cqw; }
 .stage-top .btn { position: absolute; right: 14px; top: 12px; z-index: 3; }
-.stage-prize { text-align: center; font-size: clamp(1.1rem, 2.6cqw, 2.4rem); font-weight: 700; color: var(--blue-dark); letter-spacing: .02em; }
-.stage-prize small { display: block; color: var(--green-dark); font-weight: 600; font-size: max(12px, .5em); letter-spacing: 0; }
+.stage-prize { flex: 1; min-width: 0; text-align: center; color: var(--blue-dark); }
+/* Tên giải: giữ nguyên chữ admin nhập trong dữ liệu, chỉ hiển thị in hoa cho đồng bộ banner.
+   Tối đa 2 dòng; JS thu nhỏ cỡ chữ nếu dài (fitText). */
+.prize-name {
+  font-size: clamp(1rem, 2.3cqw, 2.6rem); font-weight: 700; line-height: 1.2; letter-spacing: .02em;
+  text-transform: uppercase; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.prize-left { margin-top: .2cqw; color: var(--green-dark); font-weight: 600; font-size: clamp(12px, 1.15cqw, 1.3rem); line-height: 1.3; }
+.prize-left:empty { display: none; }
 .stage .btn { background: rgba(255,255,255,.85); color: var(--blue-dark); border-color: #9db3ea; }
 .stage .btn:hover:not(:disabled) { background: #fff; }
 
+/* Ô hiển thị mã: chiếm phần cao còn lại giữa tên giải và nút QUAY; mã dài thì JS thu nhỏ chữ / xuống dòng */
 .slots {
-  flex: 1; display: grid; gap: 14px; align-content: center; justify-content: center;
-  padding: 4px 23cqw; /* chừa chỗ hai bên để ô chọn giải không đè lên mã */
-  --fs: clamp(1.8rem, 6cqw, 8rem); min-height: 0;
+  flex: 1 1 0; display: grid; gap: .8cqw; align-content: stretch;
+  grid-auto-rows: minmax(0, 1fr);
+  --fs: clamp(1.6rem, 5.6cqw, 7.5rem); min-height: 0;
   grid-template-columns: minmax(0, 1fr);
 }
 .slots[data-n="2"], .slots[data-n="3"], .slots[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); --fs: clamp(1.4rem, 3.8cqw, 5rem); }
@@ -120,11 +143,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot {
   text-align: center; padding: .6cqw 12px; border-radius: 16px;
   background: rgba(255,255,255,.55); border: 2px solid rgba(25,118,184,.25);
-  display: flex; flex-direction: column; justify-content: center; min-height: 3.2em;
+  display: flex; flex-direction: column; justify-content: center; min-height: 0; min-width: 0;
   position: relative; contain: layout paint;
 }
 .slots[data-n="1"] .slot { background: transparent; border-color: transparent; }
-.slot-name { font-size: var(--fs); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; }
+.slot-name { font-size: var(--fs); font-weight: 700; line-height: 1.15; overflow-wrap: anywhere; white-space: nowrap; }
+.slot-name.wrap { white-space: normal; }
+.slot.idle .slot-name { white-space: normal; }
 .slot.idle .slot-name { color: #4a6f8c; font-weight: 600; }
 .slot.spinning .slot-name { color: var(--blue-dark); }
 .slot.spinning { will-change: transform; animation: tremble .12s linear infinite; }
@@ -140,7 +165,14 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .slot.done .slot-name { color: var(--blue-dark); }
 @keyframes pop { 0% { transform: scale(.92); } 60% { transform: scale(1.05); } 100% { transform: scale(1); } }
 
-.stage-bottom { padding: 0 0 .6cqw; text-align: center; }
+.stage-bottom { flex: none; padding: 0 0 .4cqw; text-align: center; display: grid; gap: .5cqw; justify-items: center; }
+.stage-actions { display: flex; align-items: center; justify-content: center; gap: 1.2cqw; flex-wrap: wrap; }
+/* Dòng giải thích khi nút QUAY bị khóa (hết suất / hết người / chưa có ai check-in) */
+.draw-hint {
+  max-width: 100%; padding: .25em .9em; border-radius: 999px; line-height: 1.35;
+  font-size: clamp(12px, 1.15cqw, 1.3rem); font-weight: 600; color: var(--blue-dark);
+  background: rgba(255,255,255,.82); border: 1px solid rgba(25,118,184,.35);
+}
 .draw {
   font-size: clamp(1.1rem, 2.2cqw, 2.2rem); font-weight: 700; letter-spacing: .08em;
   padding: .45em 2.4em; border: 0; border-radius: 999px;
@@ -150,26 +182,43 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .draw:hover:not(:disabled) { transform: translateY(-2px); }
 .draw:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 #0f5a96, 0 4px 10px rgba(15,90,150,.35); }
-.draw:disabled { opacity: .6; cursor: not-allowed; }
+/* Khóa: mờ, xám, không bóng, không bấm được */
+.draw:disabled { opacity: .45; filter: grayscale(.6); box-shadow: none; cursor: not-allowed; }
 
-.stage-prizes { position: absolute; z-index: 3; right: 6%; top: 46%; width: 17cqw; display: grid; gap: .5cqw; }
-.stage-prizes label { font-size: clamp(12px, 1cqw, 1.05rem); font-weight: 700; color: var(--blue-dark); }
-.stage-prizes select, .stage-prizes input {
-  width: 100%; font: inherit; font-weight: 700; color: var(--blue-dark);
-  padding: .5cqw .8cqw; font-size: clamp(14px, 1.2cqw, 1.25rem);
-  background: rgba(255,255,255,.92); border: 2px solid var(--blue); border-radius: 10px;
+/* Ô chọn giải bên phải, nằm trong khung mờ (mép trên khung = 22,2cqw, mép dưới ≈ 47,5cqw) */
+.stage-prizes { position: absolute; z-index: 3; right: 4.4%; top: 24.2cqw; width: 17.6cqw; display: grid; gap: .45cqw; }
+.stage-prizes label { font-size: clamp(12px, 1.05cqw, 1.15rem); font-weight: 700; color: var(--blue-dark); }
+.prize-pick {
+  position: relative; border: 2px solid var(--blue); border-radius: 10px; background: rgba(255,255,255,.92);
+  padding: .45cqw 2.2cqw .45cqw .8cqw; min-height: 2.6cqw;
 }
-.stage-prizes select:disabled, .stage-prizes input:disabled { opacity: .6; cursor: not-allowed; }
-.stage-prizes .pool { font-size: clamp(12px, 1cqw, 1.05rem); color: var(--green-dark); font-weight: 600; }
+.prize-pick::after { /* mũi tên của ô chọn */
+  content: ""; position: absolute; right: .8cqw; top: 50%; width: .55cqw; height: .55cqw; min-width: 6px; min-height: 6px;
+  border: solid var(--blue-dark); border-width: 0 2px 2px 0; transform: translateY(-70%) rotate(45deg); pointer-events: none;
+}
+.prize-pick:focus-within { outline: 3px solid var(--gold); outline-offset: 2px; }
+.prize-pick__text {
+  font-weight: 700; color: var(--blue-dark); font-size: clamp(12px, 1.15cqw, 1.3rem); line-height: 1.3;
+  overflow-wrap: anywhere; /* tên giải dài xuống dòng, đọc được đủ tên và số đã trúng/tổng */
+}
+.prize-pick__text .count { display: block; font-weight: 600; color: var(--green-dark); }
+.prize-pick select {
+  position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer;
+  font: inherit; font-size: clamp(14px, 1.2cqw, 1.25rem); color: var(--blue-dark);
+}
+.prize-pick:has(select:disabled) { opacity: .6; }
+.prize-pick select:disabled { cursor: not-allowed; }
+.stage-prizes .pool { font-size: clamp(12px, 1.05cqw, 1.15rem); line-height: 1.35; color: var(--green-dark); font-weight: 600; }
 @media (max-width: 760px) {
-  .stage-prizes { position: static; width: auto; margin: 8px 0; }
-  .stage-prizes select { min-height: 44px; }
+  .stage-prizes { position: static; width: auto; margin: 0; }
+  .prize-pick { min-height: 44px; padding: 8px 36px 8px 12px; display: flex; align-items: center; }
+  .prize-pick::after { right: 14px; }
   .topbar { min-height: 56px; }
   .btn, .draw { min-height: 44px; }
 }
 
 .stage .btn-results { position: absolute; right: 22px; bottom: 22px; z-index: 3; font-weight: 700; font-size: 1.2rem; width: 44px; height: 44px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; }
-.confirm-box { display: inline-flex; gap: 12px; margin-left: 16px; vertical-align: middle; }
+.confirm-box { display: inline-flex; gap: 1.2cqw; }
 .stage .act-save, .stage .act-redo {
   font-size: clamp(.95rem, 1.8cqw, 1.8rem); font-weight: 700; padding: .45em 1.6em; border-radius: 999px; min-height: 0; border: 2px solid;
 }
@@ -198,7 +247,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .modal-box .btns { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
 .stage .modal-box .btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
 
-.msg { margin: 12px auto 0; max-width: 640px; padding: 8px 14px; border-radius: 10px; font-weight: 600; }
+#msg:empty { display: none; }
+.msg { margin: 0 auto; max-width: 100%; padding: .25em .9em; border-radius: 10px; font-weight: 600; font-size: clamp(12px, 1.15cqw, 1.3rem); line-height: 1.35; }
 .msg.error { background: rgba(255,255,255,.88); color: var(--danger); border: 1px solid rgba(198,40,40,.5); }
 .msg.info { background: rgba(255,255,255,.78); color: var(--blue-dark); }
 #confetti { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }

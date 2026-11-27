@@ -29,24 +29,35 @@
     <button class="btn btn-results" type="button" id="btnResults" aria-label="Xem các giải đã trúng" title="Xem các giải đã trúng">➜</button>
 
     <div class="stage-top">
-      <div class="stage-prize" id="stagePrize"></div>
+      <!-- Thứ tự từ trên xuống trong khung mờ: tên giải → số suất còn lại → ô mã trúng → nút QUAY -->
+      <div class="stage-prize" id="stagePrize">
+        <div class="prize-name" id="prizeName"></div>
+        <div class="prize-left" id="prizeLeft"></div>
+      </div>
       <button class="btn" type="button" id="btnFull">Toàn màn hình</button>
     </div>
 
     <div class="stage-prizes" aria-label="Chọn giải">
       <label for="prizeSelect">Giải</label>
-      <select id="prizeSelect"></select>
+      <!-- Ô chọn giải: chữ hiển thị (xuống dòng được) nằm dưới, select gốc trong suốt phủ lên trên để bấm/chọn bằng bàn phím -->
+      <div class="prize-pick">
+        <div class="prize-pick__text" id="prizePickText" aria-hidden="true"></div>
+        <select id="prizeSelect"></select>
+      </div>
       <div class="pool" id="poolText"></div>
     </div>
 
     <div class="slots" id="slots" data-n="1" aria-live="polite"></div>
 
     <div class="stage-bottom">
-      <button class="draw" type="button" id="btnDraw">QUAY</button>
-      <span class="confirm-box hidden" id="confirmBox">
-        <button class="btn act-save" type="button" id="btnSave">Lưu</button>
-        <button class="btn act-redo" type="button" id="btnRedo">Quay lại</button>
-      </span>
+      <div class="stage-actions">
+        <button class="draw" type="button" id="btnDraw" aria-describedby="drawHint">QUAY</button>
+        <span class="confirm-box hidden" id="confirmBox">
+          <button class="btn act-save" type="button" id="btnSave">Lưu</button>
+          <button class="btn act-redo" type="button" id="btnRedo">Quay lại</button>
+        </span>
+      </div>
+      <div class="draw-hint hidden" id="drawHint"></div>
       <div id="msg" role="alert"></div>
     </div>
 
