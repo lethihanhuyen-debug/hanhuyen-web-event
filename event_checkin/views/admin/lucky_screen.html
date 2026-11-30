@@ -23,6 +23,10 @@
     </div>
   </div>
   <section class="stage" id="stage" aria-label="Khu vực quay số">
+    <!-- Hình nền: hiện ĐỦ cả ảnh với mọi kích thước/tỉ lệ (như banner sự kiện); phần thừa lấp bằng chính ảnh làm mờ -->
+    <div class="stage-bg" aria-hidden="true"></div>
+    <!-- Khung mờ sau khu vực quay: chỉ hiện khi dùng hình nền riêng (ảnh mặc định đã có sẵn khung mờ) -->
+    <div class="stage-panel" aria-hidden="true"></div>
     <canvas id="confetti" aria-hidden="true"></canvas>
     <div class="mascot" aria-hidden="true">🦉</div>
     <div class="mascot r" aria-hidden="true">📖</div>
@@ -62,6 +66,7 @@
     </div>
 
     <div class="results-view hidden" id="resultsView" role="dialog" aria-label="Các giải đã trúng">
+      <div class="stage-bg" aria-hidden="true"></div>
       <button class="btn rv-close" type="button" id="btnResultsClose">✕ Đóng</button>
       <div class="rv-title">DANH SÁCH TRÚNG THƯỞNG</div>
       <div class="rv-body" id="rvBody"></div>

@@ -40,6 +40,7 @@
     state = data;
     pending = data.pending.map((w) => ({ id: w.id, patron_code: w.patron_code, prize_id: w.prize_id }));
     $('stage').style.setProperty('--stage-bg', `url("${data.hinh_nen_url}")`);
+    $('stage').classList.toggle('custom-bg', !!data.hinh_nen_tuy_chinh);
     return true;
   }
 

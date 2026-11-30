@@ -12,7 +12,7 @@
   .lucky-sec h3 { margin: 18px 0 8px; font-size: .98rem; }
   .lucky-grid { display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }  /* mục 1 và 2 xếp dọc, mục 2 nằm giữa mục 1 và 3 */
   .lucky-bg { display: flex; gap: 14px; align-items: flex-start; flex-wrap: wrap; }
-  .lucky-bg img { width: 256px; max-width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 10px; border: 1px solid var(--border); background: var(--linen); }
+  .lucky-bg img { width: 256px; max-width: 100%; aspect-ratio: 16 / 9; object-fit: contain; border-radius: 10px; border: 1px solid var(--border); background: var(--linen); }
   .lucky-inline { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
   .lucky-check { display: flex; gap: 8px; align-items: center; justify-content: flex-start; cursor: pointer; }
   .lucky-check input { width: auto; flex: none; margin: 0; }
@@ -94,7 +94,7 @@
           <button id="bgChoose" class="btn btn--ghost btn--sm" type="button">Chọn hình mới</button>
           <button id="bgReset" class="btn btn--ghost btn--sm" type="button">Khôi phục mặc định</button>
         </div>
-        <p class="muted"><strong>Kích thước khuyến nghị: 2560 × 1440 px</strong></p>
+        <p class="muted"><strong>Kích thước khuyến nghị: 2560 × 1440 px</strong> (16:9). Ảnh kích thước khác vẫn dùng được: luôn hiện đủ, không bị cắt.</p>
         <div id="bgWarn" class="lucky-warn" hidden></div>
         <p class="muted">Hình chỉ được tải lên khi bấm <strong>Lưu thiết lập</strong>.</p>
       </div>
@@ -257,7 +257,7 @@
       const warnings = [];
       if (probe.naturalWidth < 1920 || probe.naturalHeight < 1080) warnings.push(`Ảnh ${probe.naturalWidth}×${probe.naturalHeight} nhỏ hơn 1920×1080, có thể bị mờ khi chiếu.`);
       const ratio = probe.naturalWidth / probe.naturalHeight;
-      if (Math.abs(ratio - 16 / 9) / (16 / 9) > 0.1) warnings.push('Ảnh không phải tỉ lệ 16:9 nên sẽ bị cắt bớt hai bên hoặc trên dưới cho vừa khung.');
+      if (Math.abs(ratio - 16 / 9) / (16 / 9) > 0.1) warnings.push('Ảnh không phải tỉ lệ 16:9: vẫn hiện đủ cả ảnh, phần trống hai bên hoặc trên dưới được lấp bằng chính ảnh làm mờ.');
       bgWarn(warnings.join(' '));
       say('');
       renderBg(); updateDirty();

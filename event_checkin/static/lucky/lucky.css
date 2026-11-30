@@ -61,11 +61,31 @@ button { font: inherit; color: inherit; cursor: pointer; }
   gap: .7cqw;
   border-radius: 20px;
   color: var(--ink);
-  background: #cfe0fb var(--stage-bg, url("background.jpg")) center / cover no-repeat; /* cover: không méo ảnh khác tỉ lệ khung */
+  background: #cfe0fb;   /* ảnh nền vẽ ở .stage-bg bên dưới */
   border: 1px solid #b9c9ee;
 }
+/* Hình nền nhận mọi kích thước/tỉ lệ như banner sự kiện: ảnh luôn hiện ĐỦ (contain), không cắt chữ, không méo;
+   phần trống (ảnh dọc, vuông, ngang dài...) lấp bằng chính ảnh đó phóng to + làm mờ. Ảnh 16:9 thì phủ kín như cũ. */
+/* .stage / .results-view là stacking context (isolation) nên z-index -1 vẫn nằm trên màu nền của khung nhưng
+   dưới mọi nội dung, không cần đổi position của các khối nội dung (nút Toàn màn hình định vị theo .stage). */
+.stage, .results-view { isolation: isolate; }
+.stage-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; --bg-pos: center; }
+.stage-bg::before, .stage-bg::after { content: ""; position: absolute; inset: 0; }
+.stage-bg::before { /* lớp lấp chỗ trống: chính ảnh phóng to + làm mờ */
+  background: var(--stage-bg, url("background.jpg")) center / cover no-repeat;
+  filter: blur(22px) saturate(1.1); transform: scale(1.2); opacity: .9; }
+.stage-bg::after { /* ảnh chính, hiện đủ */
+  background: var(--stage-bg, url("background.jpg")) var(--bg-pos) / contain no-repeat; }
+/* Khung mờ sau khu vực quay -- trùng vị trí khung mờ có sẵn trong ảnh mặc định (39,4%–84,5% cao, 2,5% mỗi bên) */
+.stage-panel { display: none; position: absolute; z-index: -1; pointer-events: none;
+  left: 2.5%; right: 2.5%; top: 39.4%; bottom: 15.5%; border-radius: 1.6cqw;
+  background: rgba(255,255,255,.55); border: 1px solid rgba(255,255,255,.8);
+  box-shadow: 0 8px 30px rgba(15,90,150,.12); backdrop-filter: blur(6px); }
+.stage.custom-bg .stage-panel { display: block; }
 @media (max-width: 760px) {
-  .stage { aspect-ratio: auto; min-height: 560px; padding: 150px 12px 18px; gap: 8px; background-size: cover; background-position: top center; }
+  .stage { aspect-ratio: auto; min-height: 560px; padding: 150px 12px 18px; gap: 8px; }
+  .stage-bg { --bg-pos: top center; }
+  .stage-panel { display: none !important; }
   .slots { background: rgba(255,255,255,.6); border-radius: 16px; padding-inline: 8px; min-height: 140px; }
 }
 /* Viền đèn nhấp nháy như bảng hiệu sân khấu (giữ màu vàng) */
@@ -228,9 +248,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .results-view {
   position: absolute; inset: 0; z-index: 7; display: flex; flex-direction: column;
   padding: 22.2% 2.6% 9% 2.6%; color: var(--ink);
-  background: #cfe0fb var(--stage-bg, url("background.jpg")) center / cover no-repeat; /* cover: không méo ảnh khác tỉ lệ khung */
-}
-.results-view .rv-title { text-align: center; font-size: clamp(1.1rem, 2.6cqw, 2.6rem); font-weight: 700; color: var(--blue-dark); margin-bottom: .8cqw; }
+  background: #cfe0fb;   /* ảnh nền: .stage-bg bên trong, hiện đủ như màn hình quay */
+}.results-view .rv-title { text-align: center; font-size: clamp(1.1rem, 2.6cqw, 2.6rem); font-weight: 700; color: var(--blue-dark); margin-bottom: .8cqw; }
 .results-view .rv-body {
   flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 1cqw; align-content: start;
   grid-template-columns: repeat(auto-fit, minmax(16cqw, 1fr));
