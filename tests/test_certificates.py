@@ -1,6 +1,7 @@
 """Lỗ hổng chứng chỉ: file ngoài static, link token, link cũ phải xác nhận mã CB/SV, trang xác minh tối thiểu,
 giới hạn tần suất, quyền admin/staff, migration m007, ProxyFix chỉ tin IIS cùng máy."""
 import re
+import unittest
 import shutil
 import tempfile
 from datetime import datetime, timedelta
@@ -434,3 +435,33 @@ class ProxyIpTest(AppTestCase):
         self.assertEqual(normalize_ip("2001:db8::1"), "2001:db8::1")
         self.assertEqual(normalize_ip("[2001:db8::1]:8080"), "2001:db8::1")
         self.assertIsNone(normalize_ip(""))
+
+
+class CertificateVerticalAnchorTest(unittest.TestCase):
+    """Chữ trên chứng chỉ neo GIỮA theo chiều dọc: y là tâm dòng chữ (khớp trình thiết kế)."""
+
+    def test_legacy_layout_is_converted_once(self):
+        from event_checkin.certificates.generator import to_middle_anchor
+
+        legacy = {"_meta": {"width": 2000, "height": 1400}, "student_name": {"x": 10, "y": 100, "size": 80}}
+        out = to_middle_anchor(legacy)
+        self.assertEqual(out["student_name"]["y"], 146)          # 100 + 0.575 * 80
+        self.assertEqual(out["_meta"], {"width": 2000, "height": 1400, "anchor": "middle"})
+        self.assertEqual(legacy["student_name"]["y"], 100)       # không sửa bản gốc
+        self.assertEqual(to_middle_anchor(out)["student_name"]["y"], 146)  # đã quy đổi thì giữ nguyên
+
+    def test_rendered_text_is_vertically_centered_on_y(self):
+        from PIL import Image
+
+        from event_checkin.certificates.generator import render_certificate_image
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "blank.png"
+            Image.new("RGB", (800, 400), "white").save(path)
+            layout = {"_meta": {"width": 800, "height": 400, "anchor": "middle"},
+                      "student_name": {"x": 400, "y": 200, "size": 60, "align": "center", "color": "#000000", "bold": True}}
+            with app.app_context():
+                image = render_certificate_image(str(path), {"student_name": "Hg"}, layout)
+            rows = [y for y in range(image.height) if any(image.getpixel((x, y))[0] < 128 for x in range(image.width))]
+            self.assertTrue(rows)
+            self.assertLessEqual(abs((rows[0] + rows[-1]) / 2 - 200), 8)

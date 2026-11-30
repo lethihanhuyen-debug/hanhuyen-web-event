@@ -230,6 +230,8 @@ def _state(event, config, with_name):
         "tong_nguoi": len(participants),
         "cho_phep_trung_nhieu_giai": allow_multi,
         "hinh_nen_url": _background_url(config),
+        # Hình riêng (không phải ảnh mặc định có sẵn khung mờ) -> màn hình tự vẽ khung mờ sau khu vực quay
+        "hinh_nen_tuy_chinh": _background_url(config) != url_for("static", filename=DEFAULT_BACKGROUND),
         "prizes": prize_rows,
         "pending": [_winner_payload(w, with_name) for w in winners if w.trang_thai == "pending"],
         "winners": [_winner_payload(w, with_name) for w in winners if w.trang_thai == "confirmed"],

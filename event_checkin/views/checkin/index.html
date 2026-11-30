@@ -73,11 +73,11 @@
       if (token !== latestToken) return; // a newer scan already started
 
       if (response.status === 404) {
-        paint('error', '❌ Mã ' + ma_cbsv + ' chưa đăng ký tham gia chương trình');
+        paint('error', 'Mã ' + ma_cbsv + ' chưa đăng ký tham gia chương trình');
       } else if (data.success && data.already_checked_in) {
-        paint('warning', '⚠️ ' + data.message);
+        paint('warning', data.message);
       } else if (data.success) {
-        paint('success', '✅ ' + data.message);
+        paint('success', data.message);
       } else {
         paint('error', data.message || 'Đã xảy ra lỗi.');
       }

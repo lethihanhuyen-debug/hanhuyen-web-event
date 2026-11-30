@@ -22,7 +22,7 @@ from event_checkin.permissions import home_path_for_role, role_label
 from event_checkin.access import access, get_current_admin
 from event_checkin.audit import audited, client_ip, log_action
 from event_checkin.certificates import mailer
-from event_checkin.certificates.generator import CERTIFICATE_FIELDS, effective_layout
+from event_checkin.certificates.generator import CERTIFICATE_FIELDS, effective_layout, to_middle_anchor
 from event_checkin.certificates.service import CertificateError, get_certificate_file_path, render_preview_png
 from event_checkin.models import db
 from event_checkin.models.admin import Admin
@@ -117,6 +117,8 @@ def _parse_question_settings(payload, current=None):
 
 def _event_payload(event):
     certificate_layout = json.loads(event.certificate_layout) if event.certificate_layout else {}
+    # Trình thiết kế luôn nhận y = tâm dọc chữ (layout cũ được quy đổi, xem to_middle_anchor)
+    certificate_layout = to_middle_anchor(certificate_layout) if isinstance(certificate_layout, dict) else {}
     for config in certificate_layout.values():
         if isinstance(config, dict) and config.get("font_file"):
             config["font_url"] = url_for("static", filename=config["font_file"])
@@ -1890,6 +1892,8 @@ def _build_layout(event, payload):
     layout = json.loads(event.certificate_layout) if event.certificate_layout else {}
     if not isinstance(layout, dict):
         layout = {}
+    # Toạ độ gửi lên từ trình thiết kế là tâm dọc chữ; quy đổi phần đã lưu (nếu là kiểu cũ) cho cùng hệ
+    layout = to_middle_anchor(layout)
 
     errors = []
     meta = layout_payload.get("_meta")
@@ -1906,7 +1910,7 @@ def _build_layout(event, payload):
             height = int(meta.get("height"))
             if width <= 0 or height <= 0:
                 raise ValueError()
-            layout["_meta"] = {"width": width, "height": height}
+            layout["_meta"] = {"width": width, "height": height, "anchor": "middle"}
         except (TypeError, ValueError):
             return None, ({"success": False, "message": "_meta.width và _meta.height phải là số nguyên dương."}, 400)
 

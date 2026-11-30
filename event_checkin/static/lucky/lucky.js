@@ -40,6 +40,7 @@
     state = data;
     pending = data.pending.map((w) => ({ id: w.id, patron_code: w.patron_code, prize_id: w.prize_id }));
     $('stage').style.setProperty('--stage-bg', `url("${data.hinh_nen_url}")`);
+    $('stage').classList.toggle('custom-bg', !!data.hinh_nen_tuy_chinh);
     return true;
   }
 
@@ -70,6 +71,47 @@
     box.append(div);
   }
 
+  // ---------- Tự co chữ cho vừa ô (không tràn, không bị cắt) ----------
+  // Ô mã: 1 dòng, thu nhỏ dần đến 35% cỡ gốc; vẫn không vừa thì cho xuống dòng rồi thu nhỏ tiếp.
+  function fitSlot(e) {
+    const el = e.name, box = e.root;
+    el.style.fontSize = '';
+    el.classList.remove('wrap');
+    const cs = getComputedStyle(box);
+    const availW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const availH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    if (availW <= 0 || availH <= 0) return;
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    const over = () => el.scrollWidth > availW + 1 || el.offsetHeight > availH + 1;
+    let size = base;
+    while (over() && size > base * 0.35) { size *= 0.9; el.style.fontSize = size + 'px'; }
+    if (!over()) return;
+    el.classList.add('wrap');
+    while (over() && size > base * 0.18) { size *= 0.9; el.style.fontSize = size + 'px'; }
+  }
+
+  // Tên giải: tối đa 2 dòng, thu nhỏ đến 55% cỡ gốc (quá nữa thì CSS cắt bằng dấu …)
+  function fitTitle(el) {
+    el.style.fontSize = '';
+    if (!el.textContent) return;
+    const base = parseFloat(getComputedStyle(el).fontSize);
+    const over = () => el.scrollHeight > parseFloat(getComputedStyle(el).lineHeight) * 2 + 2;
+    let size = base;
+    while (over() && size > base * 0.55) { size *= 0.92; el.style.fontSize = size + 'px'; }
+  }
+
+  let slotEls = [];
+  function refit() {
+    fitTitle($('prizeName'));
+    slotEls.forEach(fitSlot);
+  }
+  let refitQueued = false;
+  new ResizeObserver(() => {
+    if (refitQueued) return;
+    refitQueued = true;
+    requestAnimationFrame(() => { refitQueued = false; refit(); });
+  }).observe($('stage'));
+
   function buildSlots(n) {
     const wrap = $('slots');
     wrap.replaceChildren();
@@ -81,6 +123,7 @@
       slot.append(name); wrap.append(slot);
       els.push({ root: slot, name });
     }
+    slotEls = els;
     return els;
   }
 
@@ -94,6 +137,17 @@
     return !!prize && prize.con_lai > 0 && prize.nguoi_con_lai > 0;
   }
 
+  // Lý do không quay được (hiện dưới nút QUAY đang bị khóa); '' = quay được
+  function blockReason(prize) {
+    if (!state) return '';
+    if (!state.tong_nguoi) return 'Chưa có người check-in nên chưa có danh sách để quay';
+    if (!state.prizes.length) return 'Chưa có giải thưởng. Hãy thêm giải ở trang thiết lập';
+    if (!prize) return '';
+    if (prize.con_lai <= 0) return state.prizes.every((p) => p.con_lai === 0) ? 'Tất cả giải đã hết suất' : 'Giải này đã hết suất';
+    if (prize.nguoi_con_lai <= 0) return 'Không còn người đủ điều kiện để quay';
+    return '';
+  }
+
   function renderIdle() {
     const els = buildSlots(1);
     els[0].root.classList.add('idle');
@@ -101,12 +155,14 @@
     els[0].name.textContent = !state || !state.tong_nguoi ? 'Chưa có người check-in'
       : !state.prizes.length ? 'Chưa có giải thưởng'
       : state.prizes.every((p) => p.con_lai === 0) ? 'Đã quay đủ tất cả giải'
-      : (prize && prize.con_lai === 0) ? 'Giải này đã quay đủ' : 'Sẵn sàng quay';
+      : (prize && prize.con_lai === 0) ? 'Giải này đã hết suất'
+      : (prize && prize.nguoi_con_lai === 0) ? 'Hết người để quay' : 'Sẵn sàng quay';
+    fitSlot(els[0]);
   }
 
   function renderPending() {
     const els = buildSlots(pending.length);
-    pending.forEach((w, i) => { els[i].root.classList.add('done'); els[i].name.textContent = w.patron_code; });
+    pending.forEach((w, i) => { els[i].root.classList.add('done'); els[i].name.textContent = w.patron_code; fitSlot(els[i]); });
   }
 
   function renderControls() {
@@ -128,13 +184,22 @@
 
   function refreshPrizeInfo() {
     const prize = currentPrize();
-    $('stagePrize').replaceChildren(document.createTextNode(prize ? prize.ten_giai : 'Quay số trúng thưởng'));
+    $('prizeName').textContent = prize ? prize.ten_giai : 'Quay số trúng thưởng';
+    $('prizeLeft').textContent = prize ? (prize.con_lai > 0 ? `Còn ${prize.con_lai} suất` : 'Hết suất') : '';
+    const pick = $('prizePickText');
+    pick.replaceChildren();
     if (prize) {
-      const small = document.createElement('small');
-      small.textContent = `Còn ${prize.con_lai} suất`;
-      $('stagePrize').append(small);
+      const count = document.createElement('span');
+      count.className = 'count';
+      count.textContent = `Đã trúng ${prize.da_quay}/${prize.so_luong}${prize.con_lai === 0 ? ' – đủ' : ''}`;
+      pick.append(document.createTextNode(prize.ten_giai), count);
+    } else {
+      pick.textContent = 'Chưa có giải';
     }
     $('poolText').textContent = prize ? `Còn ${prize.nguoi_con_lai} người trong danh sách quay` : '';
+    fitTitle($('prizeName'));
+    // Đổi giải khi đang rảnh: cập nhật chữ trạng thái trong ô (vd. "Giải này đã hết suất")
+    if (!drawing && !pending.length && slotEls.length && slotEls[0].root.classList.contains('idle')) renderIdle();
     updateLock();
   }
 
@@ -143,7 +208,9 @@
     const prize = currentPrize();
     $('btnDraw').disabled = busy || !canDraw(prize);
     $('prizeSelect').disabled = busy;
-    
+    const reason = busy ? '' : blockReason(prize);
+    $('drawHint').textContent = reason;
+    $('drawHint').classList.toggle('hidden', !reason);
     $('confirmBox').classList.toggle('hidden', !(pending.length && !drawing));
     $('btnResults').disabled = drawing;
   }
@@ -167,6 +234,7 @@
         if (s.done) continue;
         if (now >= s.stop) {
           s.e.name.textContent = s.code;
+          fitSlot(s.e);
           s.e.root.classList.remove('spinning');
           s.e.root.classList.add('done');
           s.done = true;
@@ -175,6 +243,7 @@
         waiting++;
         if (now >= s.next) {
           s.e.name.textContent = pool[randInt(pool.length)];
+          fitSlot(s.e);
           const p = Math.min(1, (now - t0) / (s.stop - t0));
           s.next = now + 45 + 520 * p * p * p;
         }

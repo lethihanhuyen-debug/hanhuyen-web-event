@@ -15,18 +15,18 @@
          trang trực tiếp, không có trang trước trong cùng web -- xem script cuối trang. #}
       <a id="backButton" class="btn btn--back" href="{{ back_url }}">← Quay lại</a>
         <div class="panel-actions panel-actions--row">
-          <button id="exportButton" class="btn btn--ghost" type="button">Tải file về</button>
+          <button id="exportButton" class="btn btn--ghost" type="button">Tải DS checkin</button>
           <button id="zipButton" class="btn btn--ghost" type="button" title="Tải về 1 file ZIP gồm các chứng chỉ của sự kiện đang lưu trên server">Tải ZIP chứng chỉ</button>
           <button id="purgeButton" class="btn btn--danger" type="button" title="Xóa các file chứng chỉ khỏi server cho nhẹ (nên tải ZIP về trước)" disabled>Xóa file trên server</button>
         </div>
     </div>
   </div>
 
-  <div class="stat-grid">
-    <div class="stat-card"><span>Đã check-in</span><strong id="countCheckedIn">0</strong></div>
-    <div class="stat-card"><span>Chưa gửi</span><strong id="countPending">0</strong></div>
-    <div class="stat-card"><span>Đã gửi</span><strong id="countSent">0</strong></div>
-    <div class="stat-card"><span>Lỗi</span><strong id="countFailed">0</strong></div>
+  <div class="stat-grid stat-grid--compact">
+    <div class="stat-card stat-card--checked"><span>Đã check-in</span><strong id="countCheckedIn">0</strong></div>
+    <div class="stat-card stat-card--pending"><span>Chưa gửi</span><strong id="countPending">0</strong></div>
+    <div class="stat-card stat-card--sent"><span>Đã gửi</span><strong id="countSent">0</strong></div>
+    <div class="stat-card stat-card--failed"><span>Lỗi</span><strong id="countFailed">0</strong></div>
   </div>
 
   <div id="pageMessage" class="message" hidden></div>
@@ -117,15 +117,15 @@
     <div class="list-toolbar">
       {# Số trên chip lấy từ dữ liệu API (đếm theo lượt check-in của cả sự kiện, không phụ thuộc ô tìm kiếm) #}
       <div class="chips" id="statusTabs" role="group" aria-label="Lọc theo trạng thái gửi chứng chỉ">
-        <button type="button" class="filter-tab chip is-active" data-status="">Tất cả · <span data-count="all">0</span></button>
+        <button type="button" class="filter-tab chip is-active" data-status="">Tất cả <span class="chip__count" data-count="all">0</span></button>
         {% for value, label in status_labels.items() %}
-          <button type="button" class="filter-tab chip{% if value == 'failed' %} chip--danger{% endif %}" data-status="{{ value }}">{{ 'Gửi lỗi' if value == 'failed' else label }} · <span data-count="{{ value }}">0</span></button>
+          <button type="button" class="filter-tab chip" data-status="{{ value }}">{{ 'Gửi lỗi' if value == 'failed' else label }} <span class="chip__count" data-count="{{ value }}">0</span></button>
         {% endfor %}
       </div>
       <label class="list-search">
-        <span class="sr-only">Tìm theo tên, mã CB/SV hoặc email</span>
+        <span class="sr-only">Tìm theo tên, mã số hoặc email</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"></path><path d="m21 21-4.3-4.3"></path></svg>
-        <input id="rowSearch" type="search" placeholder="Tìm tên, mã CB/SV, email…" autocomplete="off">
+        <input id="rowSearch" type="search" placeholder="Tìm tên, mã số, email..." autocomplete="off">
       </label>
     </div>
     <div class="table-scroll">
@@ -372,6 +372,7 @@
 
       const actions = [{ label: 'Xem chứng chỉ', onClick: () => showRow(row) }];
       if (row.cert_status === 'sent') actions.push({ label: 'Gửi lại chứng chỉ', onClick: () => openResend(row) });
+      actions.push({ label: 'Xóa check-in', danger: true, divider: true, onClick: () => deleteOne(row) });
       const actionTd = el('td', 'col-actions');
       actionTd.appendChild(rowMenu(`Thêm thao tác cho ${row.patron_name || row.patron_code}`, actions));
       tr.appendChild(actionTd);
@@ -605,6 +606,15 @@
     showMessage(data.success ? 'success' : 'error', data.message || 'Không thể xóa.');
     load();
   });
+
+  // Xóa 1 dòng check-in từ menu ⋯ (cùng API với nút "Xóa" hàng loạt)
+  async function deleteOne(row) {
+    const who = row.patron_name ? `${row.patron_name} (mã ${row.patron_code})` : `mã ${row.patron_code}`;
+    if (!await confirmAsync(`Xóa dòng check-in của ${who}? Không thể hoàn tác.`, { okText: 'Xóa', danger: true })) return;
+    const data = await postJson(`/api/admin/events/${eventId()}/checkins/delete`, { ids: [row.id] });
+    showMessage(data.success ? 'success' : 'error', data.message || 'Không thể xóa.');
+    load();
+  }
 
   // Tải đúng danh sách đang hiển thị (theo bộ lọc trạng thái hiện tại)
   document.getElementById('exportButton').addEventListener('click', () => {
@@ -908,7 +918,8 @@
     const align = config.align || 'left';
     el.style.left = `${config.x * scale}px`;
     el.style.top = `${config.y * scale}px`;
-    el.style.transform = align === 'center' ? 'translateX(-50%)' : (align === 'right' ? 'translateX(-100%)' : 'none');
+    // y là TÂM DỌC của chữ (khớp với khi vẽ chứng chỉ thật: neo giữa theo chiều dọc)
+    el.style.transform = align === 'center' ? 'translate(-50%, -50%)' : (align === 'right' ? 'translate(-100%, -50%)' : 'translateY(-50%)');
     el.style.textAlign = align;
     el.style.fontSize = `${(config.size || 48) * scale}px`;
     el.style.color = config.color || '#0646c8';

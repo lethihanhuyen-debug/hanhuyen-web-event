@@ -32,23 +32,23 @@
     <div class="message message--warning">Sự kiện đã kết thúc lúc {{ event.ended_label }}, đã quá thời gian check-in: chỉ xem danh sách. Cần bổ sung check-in thì báo admin.</div>
   {% endif %}
 
-  <div class="stat-grid">
-    <div class="stat-card"><span>Đã đăng ký</span><strong>{{ totals.registrations }}</strong></div>
-    <div class="stat-card"><span>Đã check-in</span><strong>{{ totals.checkins }}</strong></div>
-    <div class="stat-card"><span>Chưa check-in</span><strong>{{ totals.pending }}</strong></div>
+  <div class="stat-grid stat-grid--compact" style="--stat-cols: 3">
+    <div class="stat-card stat-card--registered"><span>Đã đăng ký</span><strong>{{ totals.registrations }}</strong></div>
+    <div class="stat-card stat-card--checked"><span>Đã check-in</span><strong>{{ totals.checkins }}</strong></div>
+    <div class="stat-card stat-card--pending"><span>Chưa check-in</span><strong>{{ totals.pending }}</strong></div>
   </div>
 
   <div class="table-card">
     <div class="list-toolbar">
       <div class="chips" id="staffFilterTabs" role="group" aria-label="Lọc theo trạng thái">
-        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả · {{ totals.registrations }}</button>
-        <button type="button" class="chip" data-filter="checked-in" aria-pressed="false">Đã check-in · {{ totals.checkins }}</button>
-        <button type="button" class="chip" data-filter="pending" aria-pressed="false">Chưa check-in · {{ totals.pending }}</button>
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả <span class="chip__count">{{ totals.registrations }}</span></button>
+        <button type="button" class="chip" data-filter="checked-in" aria-pressed="false">Đã check-in <span class="chip__count">{{ totals.checkins }}</span></button>
+        <button type="button" class="chip" data-filter="pending" aria-pressed="false">Chưa check-in <span class="chip__count">{{ totals.pending }}</span></button>
       </div>
       <label class="list-search">
-        <span class="sr-only">Tìm theo tên hoặc mã CB/SV</span>
+        <span class="sr-only">Tìm theo tên hoặc mã số</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"></path><path d="m21 21-4.3-4.3"></path></svg>
-        <input id="staffSearch" type="search" placeholder="Tìm tên, mã CB/SV…" autocomplete="off">
+        <input id="staffSearch" type="search" placeholder="Tìm tên, mã số..." autocomplete="off">
       </label>
     </div>
     <div class="table-scroll">

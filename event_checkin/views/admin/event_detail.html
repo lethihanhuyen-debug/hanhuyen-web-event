@@ -29,20 +29,21 @@
 
   {{ event_media(event, 'detail', alt='Hình sự kiện ' ~ event.ten_su_kien, lazy=false) }}
 
-  <div class="stat-grid">
-    <div class="stat-card">
+  {# stat-grid--compact: 1 khối thống kê chia 4 vùng (CSS riêng, trang Danh sách check-in vẫn dùng thẻ .stat-card cũ) #}
+  <div class="stat-grid stat-grid--compact">
+    <div class="stat-card stat-card--registered">
       <span>Đã đăng ký</span>
       <strong id="statRegs">{{ totals.registrations }}</strong>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-card--checked">
       <span>Đã check-in</span>
       <strong id="statCheckins">{{ totals.checkins }}</strong>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-card--pending">
       <span>Chưa check-in</span>
       <strong id="statPending">{{ totals.pending }}</strong>
     </div>
-    <div class="stat-card">
+    <div class="stat-card stat-card--sent">
       <span>Đã gửi chứng chỉ</span>
       <strong id="statSent">{{ totals.emails_sent }}/{{ totals.checkins }}</strong>
     </div>
@@ -66,25 +67,26 @@
     </div>
   </div>
 
-  <div class="table-card">
+  {# attendee-list: kiểu tối giản riêng cho bảng này (CSS ".attendee-list ..."), không đổi các trang khác dùng chung .chip/.list-table #}
+  <div class="table-card attendee-list">
     <div class="list-toolbar">
       {# Số trên chip tính trên TOÀN BỘ người đăng ký của sự kiện (trang không phân trang) #}
       <div class="chips" id="checkinFilterTabs" role="group" aria-label="Lọc theo trạng thái">
-        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả · <span data-count="all">{{ totals.registrations }}</span></button>
-        <button type="button" class="chip" data-filter="checked-in" aria-pressed="false">Đã check-in · <span data-count="checked-in">{{ totals.checkins }}</span></button>
-        <button type="button" class="chip" data-filter="pending" aria-pressed="false">Chưa check-in · <span data-count="pending">{{ totals.pending }}</span></button>
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả <span class="chip__count" data-count="all">{{ totals.registrations }}</span></button>
+        <button type="button" class="chip" data-filter="checked-in" aria-pressed="false">Đã check-in <span class="chip__count" data-count="checked-in">{{ totals.checkins }}</span></button>
+        <button type="button" class="chip" data-filter="pending" aria-pressed="false">Chưa check-in <span class="chip__count" data-count="pending">{{ totals.pending }}</span></button>
         {% if show_questions %}
-        <button type="button" class="chip" data-filter="has-question" aria-pressed="false" title="Chỉ người có gửi câu hỏi">Có câu hỏi · <span data-count="has-question">{{ totals.questions }}</span></button>
+        <button type="button" class="chip" data-filter="has-question" aria-pressed="false" title="Chỉ người có gửi câu hỏi">Có câu hỏi <span class="chip__count" data-count="has-question">{{ totals.questions }}</span></button>
         {% endif %}
-        <button type="button" class="chip chip--danger" data-filter="failed" aria-pressed="false">Gửi lỗi · <span data-count="failed">{{ rows|selectattr('cert_status', 'equalto', 'failed')|list|length }}</span></button>
+        <button type="button" class="chip" data-filter="failed" aria-pressed="false" title="Đã check-in nhưng gửi chứng nhận bị lỗi">Gửi lỗi <span class="chip__count" data-count="failed">{{ rows|selectattr('cert_status', 'equalto', 'failed')|list|length }}</span></button>
         {% if can_delete %}
-        <button type="button" class="chip" data-filter="cancelled" aria-pressed="false" title="Đăng ký đã xóa: xem lại hoặc khôi phục">Đã hủy · <span data-count="cancelled">{{ totals.cancelled }}</span></button>
+        <button type="button" class="chip" data-filter="cancelled" aria-pressed="false" title="Đăng ký đã xóa: xem lại hoặc khôi phục">Đã hủy <span class="chip__count" data-count="cancelled">{{ totals.cancelled }}</span></button>
         {% endif %}
       </div>
       <label class="list-search">
-        <span class="sr-only">Tìm theo tên, mã CB/SV hoặc email</span>
+        <span class="sr-only">Tìm theo tên, mã số, email hoặc giờ đăng ký</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"></path><path d="m21 21-4.3-4.3"></path></svg>
-        <input id="regSearch" type="search" placeholder="Tìm tên, mã CB/SV, email, giờ đăng ký…" autocomplete="off">
+        <input id="regSearch" type="search" placeholder="Tìm tên, mã số, email..." autocomplete="off">
       </label>
     </div>
     {% if can_delete %}
@@ -106,12 +108,12 @@
             <th>Đối tượng</th>
             {% if show_questions %}<th>Câu hỏi</th>{% endif %}
             <th>Check-in</th>
-            <th>Chứng nhận</th>
-            <th class="col-actions"><span class="sr-only">Thêm thao tác</span></th>
+            {# Cột "Chứng nhận" đã bỏ khỏi bảng: trạng thái hiện 1 dòng nhỏ dưới giờ check-in, thao tác nằm trong menu ⋯ #}
+            <th class="col-actions"><span class="sr-only">Thao tác</span></th>
           </tr>
         </thead>
         <tbody id="regRows">
-          <tr><td colspan="{{ 6 + (1 if show_questions else 0) + (1 if can_delete else 0) }}" class="table-empty">Đang tải…</td></tr>
+          <tr><td colspan="{{ 5 +(1 if show_questions else 0) + (1 if can_delete else 0) }}" class="table-empty">Đang tải…</td></tr>
         </tbody>
       </table>
     </div>
@@ -219,7 +221,7 @@
     const EVENT_ID = {{ event.id }};
     const SHOW_QUESTIONS = {{ show_questions|tojson }};
     const CAN_DELETE = {{ can_delete|tojson }};
-    const COLS = 6 +(SHOW_QUESTIONS ? 1 : 0) + (CAN_DELETE ? 1 : 0);
+    const COLS = 5 + (SHOW_QUESTIONS ? 1 : 0) + (CAN_DELETE ? 1 : 0);
     const selected = new Set();   // mã CB/SV đang được tích (chỉ các dòng cùng loại: đang hiệu lực / đã hủy)
     const tbody = document.getElementById('regRows');
     const searchInput = document.getElementById('regSearch');
@@ -269,53 +271,82 @@
       return node;
     }
 
-    function certCell(p) {
-      const td = el('td');
-      if (!p.checkedIn) {
-        td.appendChild(el('span', 'cell-muted', '—'));
-        return td;
-      }
-      const box = el('div', 'row-status');
-      if (p.status === 'sent') {
-        box.appendChild(badge('success', 'Đã gửi', `Gửi lúc ${p.sentAt || '—'} · đã gửi ${p.sendCount} lần`));
-      } else if (p.status === 'failed') {
-        box.appendChild(badge('danger', 'Gửi lỗi'));
-        // TODO: hệ thống chưa lưu giờ lỗi (checkin_records chỉ có error_msg) -> tooltip hiện lý do; thêm giờ lỗi khi backend có.
-        box.appendChild(infoButton(p.error || 'Chưa có chi tiết lỗi.', `Xem lý do gửi lỗi của ${p.name || p.code}`));
-        box.appendChild(sendButton(p, 'Gửi lại', 'btn--danger-solid'));
+    // Trạng thái chứng nhận (cột riêng đã bỏ): 1 dòng chữ nhỏ dưới giờ check-in. Gửi / gửi lại / xem lý do lỗi nằm trong menu ⋯
+    const CERT_TEXT = { sent: 'Đã gửi chứng nhận', failed: 'Gửi chứng nhận lỗi', pending: 'Chưa gửi chứng nhận' };
+    function certText(p) {
+      return p.sending ? 'Đang gửi chứng nhận…' : (CERT_TEXT[p.status] || CERT_TEXT.pending);
+    }
+    function certLine(p) {
+      const kind = p.sending ? 'sending' : (p.status || 'pending');
+      const node = el('div', `cell-cert cell-cert--${kind}`, certText(p));
+      if (p.status === 'sent') node.title = `Gửi lúc ${p.sentAt || '—'} · đã gửi ${p.sendCount} lần`;
+      // TODO: hệ thống chưa lưu giờ lỗi (checkin_records chỉ có error_msg); thêm giờ lỗi khi backend có.
+      if (p.status === 'failed') node.title = p.error || 'Chưa có chi tiết lỗi.';
+      return node;
+    }
+
+    // Hộp thoại "Xem chi tiết": toàn bộ thông tin của 1 người (gồm phần chứng nhận không còn hiện trên bảng)
+    function showDetail(p) {
+      const lines = [
+        `Họ tên: ${p.name || '—'}`,
+        `Mã số: ${p.code}`,
+        `Email: ${p.email || '—'}`,
+        `Đơn vị: ${p.unit || '—'}`,
+        `Đối tượng: ${p.role || '—'}`,
+        `Đăng ký lúc: ${p.regTime || '—'}`,
+      ];
+      if (p.cancelled) {
+        lines.push('', `Đã xóa lúc ${p.cancelledAt || '—'}${p.cancelledBy ? ' bởi ' + p.cancelledBy : ''}`);
+        if (p.cancelReason) lines.push(`Lý do: ${p.cancelReason}`);
+        if (p.blockedRereg) lines.push('Đang chặn mã này đăng ký lại sự kiện này');
+        if (p.cancelledCheckin) lines.push(`Đã check-in lúc ${p.cancelledCheckin} (không tính)`);
+      } else if (p.checkedIn) {
+        lines.push(`Check-in: ${p.checkinFull}${p.scans > 1 ? ` (quét ${p.scans} lần)` : ''}`);
+        lines.push(`Chứng nhận: ${certText(p)}`);
+        if (p.status === 'sent') lines.push(`Gửi lúc ${p.sentAt || '—'} · đã gửi ${p.sendCount} lần`);
+        if (p.status === 'failed') lines.push(`Lý do lỗi: ${p.error || 'chưa có chi tiết'}`);
+        if (p.certCode) lines.push(`Mã chứng nhận: ${p.certCode}`);
       } else {
-        box.appendChild(badge('muted', 'Chưa gửi'));
-        box.appendChild(sendButton(p, 'Gửi', 'btn--green'));
+        lines.push('Check-in: chưa check-in');
       }
-      td.appendChild(box);
-      return td;
+      if (p.question) lines.push('', 'Câu hỏi:', p.question);
+      window.infoDialog(`Chi tiết: ${p.name || p.code}`, lines.join('\n'));
     }
 
-    function sendButton(p, label, kind) {
-      const button = el('button', `btn btn--row ${kind}`, p.sending ? 'Đang gửi…' : label);
-      button.type = 'button';
-      if (p.sending) { button.disabled = true; button.classList.add('is-loading'); }
-      button.addEventListener('click', () => sendRow(p));
-      return button;
-    }
-
+    // Mọi thao tác của 1 dòng nằm trong menu ⋯ (thao tác nguy hiểm màu đỏ, xếp cuối, có đường kẻ ngăn)
     function menuFor(p) {
       const who = p.name || p.code;
-      const actions = [];
-      if (p.cancelled) return el('span');
+      const actions = [{ label: 'Xem chi tiết', onClick: () => showDetail(p) }];
+      if (p.question) actions.push({ label: 'Xem câu hỏi', onClick: () => window.infoDialog(`Câu hỏi của ${who}`, p.question) });
+      if (p.cancelled) {
+        if (CAN_DELETE) actions.push({ label: 'Khôi phục đăng ký', divider: true, onClick: () => restorePeople([p]) });
+        return rowMenu(`Thao tác cho ${who}`, actions);
+      }
       if (p.checkedIn) {
         actions.push({
           label: 'Xem chứng nhận',
+          divider: true,
           disabled: !p.certCode,
           title: p.certCode ? '' : 'Chưa có chứng nhận được tạo cho người này',
           onClick: () => openCertificatePreview(p.certCode),
         });
-        if (p.status === 'sent') actions.push({ label: 'Gửi lại chứng nhận', onClick: () => sendRow(p) });
-        actions.push({ label: 'Xóa check-in', danger: true, onClick: () => deleteCheckin(p) });
+        actions.push({
+          label: p.sending ? 'Đang gửi chứng nhận…' : (p.status === 'sent' || p.status === 'failed' ? 'Gửi lại chứng nhận' : 'Gửi chứng nhận'),
+          disabled: p.sending,
+          onClick: () => sendRow(p),
+        });
+        if (p.status === 'failed') {
+          actions.push({ label: 'Xem lý do gửi lỗi', onClick: () => window.infoDialog(`Lý do gửi lỗi – ${who}`, `${p.error || 'Chưa có chi tiết lỗi.'}\nEmail: ${p.email || 'chưa có'}`) });
+        }
+        // Xóa check-in nằm ở trang Danh sách check-in (menu ⋯ của từng dòng / nút Xóa hàng loạt), không làm ở đây
       } else {
-        actions.push({ label: 'Check-in thủ công', onClick: () => manualCheckin(p) });
+        actions.push({ label: 'Check-in thủ công', divider: true, onClick: () => manualCheckin(p) });
       }
-      return rowMenu(`Thêm thao tác cho ${who}`, actions);
+      if (CAN_DELETE) {
+        // người đã có chứng chỉ / trúng thưởng: vẫn bấm được, hộp thoại báo lý do không xóa được (như nút Xóa cũ)
+        actions.push({ label: 'Xóa đăng ký', danger: true, divider: true, title: p.cancelBlocked || '', onClick: () => cancelPeople([p]) });
+      }
+      return rowMenu(`Thao tác cho ${who}`, actions);
     }
 
     function buildRow(p) {
@@ -393,36 +424,14 @@
         tag.title = p.checkinFull + (p.scans > 1 ? ` · quét ${p.scans} lần` : '');
         tag.append(icon('check'), document.createTextNode(timeOnly(p.checkinFull) || p.checkinFull));
         checkin.appendChild(tag);
+        checkin.appendChild(certLine(p));
       } else {
         checkin.appendChild(el('span', 'cell-checkin--none', 'Chưa check-in'));
       }
       tr.appendChild(checkin);
 
-      if (p.cancelled) {
-        const td = el('td');
-        td.appendChild(el('span', 'cell-muted', '—'));
-        tr.appendChild(td);
-      } else {
-        tr.appendChild(certCell(p));
-      }
       const actions = el('td', 'col-actions');
-      const box = el('div', 'row-actions');
-      if (CAN_DELETE && p.cancelled) {
-        const restore = el('button', 'btn btn--row btn--outline', 'Khôi phục');
-        restore.type = 'button';
-        restore.setAttribute('aria-label', `Khôi phục đăng ký của ${p.name || p.code}`);
-        restore.addEventListener('click', () => restorePeople([p]));
-        box.appendChild(restore);
-      } else if (CAN_DELETE) {
-        const remove = el('button', 'btn btn--row btn--danger-ghost', 'Xóa');
-        remove.type = 'button';
-        remove.setAttribute('aria-label', `Xóa đăng ký của ${p.name || p.code}`);
-        if (p.cancelBlocked) remove.title = p.cancelBlocked;   // vẫn bấm được: hiện lý do không xóa được
-        remove.addEventListener('click', () => cancelPeople([p]));
-        box.appendChild(remove);
-      }
-      box.appendChild(menuFor(p));
-      actions.appendChild(box);
+      actions.appendChild(menuFor(p));
       tr.appendChild(actions);
       return tr;
     }
@@ -583,21 +592,6 @@
       } finally {
         p.sending = false;
         renderAll();
-      }
-    }
-
-    async function deleteCheckin(p) {
-      const who = p.name || p.code;
-      if (!await confirmAsync(`Xóa check-in của ${who}?`)) return;
-      message.hidden = true;
-      try {
-        const data = await api(`/api/admin/events/${EVENT_ID}/checkins/${encodeURIComponent(p.code)}`, { method: 'DELETE' });
-        if (!data.success) { showMessage('error', data.message || 'Không thể xóa check-in.'); return; }
-        p.checkedIn = false; p.status = ''; p.recordId = null; p.error = ''; p.checkinFull = ''; p.scans = 0;
-        updateRow(p);
-        showMessage('success', data.message || 'Đã xóa check-in.');
-      } catch (error) {
-        showMessage('error', 'Không thể kết nối máy chủ.');
       }
     }
 

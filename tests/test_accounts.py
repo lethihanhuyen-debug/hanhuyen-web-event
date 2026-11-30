@@ -255,20 +255,52 @@ class AccountManagementTest(AppTestCase):
         deleted = audit_rows("account.delete", target_id=str(acc["id"]))
         self.assertEqual(json.loads(deleted[0].detail)["username"], self.new_username("d1"))   # nhật ký vẫn nhớ tên dù đã xóa
 
-    def test_cannot_delete_account_with_related_data(self):
+    def test_delete_account_with_related_data_needs_confirm_and_keeps_data(self):
         sup = self.client_for("super_admin")
-        self.create(sup, "d2", "staff")
+        sup_id, sup_name = self.accounts["super_admin"]
+        self.create(sup, "d2", "admin")
         acc = sup.get("/api/admin/accounts", query_string={"q": self.new_username("d2")}).get_json()["data"][0]
+        now = now_vn_naive().replace(microsecond=0)
         with app.app_context():
             child = Admin(username=self.new_username("d2child"), password_hash="x", role="staff", created_by=acc["id"])
-            db.session.add(child)
+            event = Event(ten_su_kien=f"[TEST] sự kiện của {acc['username']}", dia_diem="Phòng thử", ngay_bat_dau=now + timedelta(days=2),
+                          ngay_ket_thuc=now + timedelta(days=2, hours=2), thang=now.month, nam=now.year,
+                          thoi_gian_mo_dang_ky=now, thoi_gian_dong_dang_ky=now + timedelta(days=1),
+                          created_by=acc["id"], updated_by=acc["id"])
+            db.session.add_all([child, event])
             db.session.commit()
             self.extra_admin_ids.append(child.id)
-        r = sup.delete(f"/api/admin/accounts/{acc['id']}")
-        self.assertEqual(r.status_code, 409)
-        self.assertIn("khóa tài khoản", r.get_json()["message"])
-        still = sup.get("/api/admin/accounts", query_string={"q": self.new_username("d2")}).get_json()["data"]
-        self.assertEqual([a["username"] for a in still], [self.new_username("d2")])      # vẫn còn nguyên
+            event_id = event.id
+        try:
+            # lần 1: chưa xác nhận -> 409, nói rõ dữ liệu bị ảnh hưởng, tài khoản vẫn còn
+            r = sup.delete(f"/api/admin/accounts/{acc['id']}")
+            self.assertEqual(r.status_code, 409)
+            body = r.get_json()
+            self.assertTrue(body["needs_confirm"])
+            self.assertEqual(body["counts"]["su_kien_da_tao"], 1)
+            self.assertEqual(body["counts"]["tai_khoan_da_tao"], 1)
+            self.assertIn(f"chuyển người tạo sang bạn ({sup_name})", body["message"])
+            still = sup.get("/api/admin/accounts", query_string={"q": self.new_username("d2")}).get_json()["data"]
+            self.assertEqual([a["username"] for a in still], [self.new_username("d2")])
+            # lần 2: đã xác nhận -> xóa được; sự kiện còn nguyên, chuyển người tạo sang người xóa
+            r = sup.delete(f"/api/admin/accounts/{acc['id']}?confirm=1")
+            self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
+            with app.app_context():
+                self.assertIsNone(db.session.get(Admin, acc["id"]))
+                kept = db.session.get(Event, event_id)
+                self.assertIsNotNone(kept)
+                self.assertEqual(kept.created_by, sup_id)
+                self.assertIsNone(kept.updated_by)
+                self.assertIsNone(db.session.get(Admin, child.id).created_by)
+            detail = json.loads(audit_rows("account.delete", target_id=str(acc["id"]))[0].detail)
+            self.assertEqual(detail["username"], self.new_username("d2"))
+            self.assertEqual(detail["chuyen_su_kien_cho"], sup_name)
+        finally:
+            with app.app_context():
+                item = db.session.get(Event, event_id)
+                if item:
+                    db.session.delete(item)
+                    db.session.commit()
 
 
 class AuditAndEventDeleteTest(AppTestCase):

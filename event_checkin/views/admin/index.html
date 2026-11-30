@@ -94,10 +94,10 @@
   <div class="list-toolbar list-toolbar--plain">
     {# Số trên chip đếm trên toàn bộ sự kiện đang có trên trang (không phân trang) #}
     <div class="chips" id="eventFilter" role="group" aria-label="Lọc theo trạng thái sự kiện">
-      <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả · <span data-count="all">0</span></button>
-      <button type="button" class="chip" data-filter="upcoming" aria-pressed="false">Sắp diễn ra · <span data-count="upcoming">0</span></button>
-      <button type="button" class="chip" data-filter="ongoing" aria-pressed="false">Đang diễn ra · <span data-count="ongoing">0</span></button>
-      <button type="button" class="chip" data-filter="ended" aria-pressed="false">Đã kết thúc · <span data-count="ended">0</span></button>
+      <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả <span class="chip__count" data-count="all">0</span></button>
+      <button type="button" class="chip" data-filter="upcoming" aria-pressed="false">Sắp diễn ra <span class="chip__count" data-count="upcoming">0</span></button>
+      <button type="button" class="chip" data-filter="ongoing" aria-pressed="false">Đang diễn ra <span class="chip__count" data-count="ongoing">0</span></button>
+      <button type="button" class="chip" data-filter="ended" aria-pressed="false">Đã kết thúc <span class="chip__count" data-count="ended">0</span></button>
     </div>
     <label class="list-search">
       <span class="sr-only">Tìm theo tên sự kiện</span>
@@ -573,14 +573,15 @@
     const align = config.align || 'left';
     el.style.left = `${config.x * scale}px`;
     el.style.top = `${config.y * scale}px`;
+    // y là TÂM DỌC của chữ (khớp với khi vẽ chứng chỉ thật: neo giữa theo chiều dọc)
     if (align === 'center') {
-      el.style.transform = 'translateX(-50%)';
+      el.style.transform = 'translate(-50%, -50%)';
       el.style.textAlign = 'center';
     } else if (align === 'right') {
-      el.style.transform = 'translateX(-100%)';
+      el.style.transform = 'translate(-100%, -50%)';
       el.style.textAlign = 'right';
     } else {
-      el.style.transform = 'none';
+      el.style.transform = 'translateY(-50%)';
       el.style.textAlign = 'left';
     }
     el.style.fontSize = `${(config.size || 64) * scale}px`;
@@ -698,14 +699,12 @@
     if (!designingTemplateUrl) return;
     if (!certificateLayout[field] || typeof certificateLayout[field].x !== 'number') {
       const defaultSize = 64;
-      // y is stored as the TOP of the text (matches the top-anchored rendering used when
-      // the certificate is actually generated), so offset by half a line height to make a
-      // freshly-added field look vertically centered on the image, not just horizontally.
+      // y là tâm dọc của chữ (khớp với khi vẽ thật) nên đặt đúng giữa ảnh theo chiều dọc
       // Mặc định căn trái: x là mép trái của chữ, đặt lệch trái giữa khung một chút
       certificateLayout[field] = {
         ...(certificateLayout[field] || {}),
         x: Math.round(naturalWidth * 0.3),
-        y: Math.round(naturalHeight / 2 - defaultSize * 0.6),
+        y: Math.round(naturalHeight / 2),
         size: defaultSize,
         color: '#6f1d1b',
         bold: true,
