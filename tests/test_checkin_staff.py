@@ -272,3 +272,56 @@ class TitlebarLayoutTest(AppTestCase):
         self.assertNotIn("checkin-back", html)
         switch = re.search(r'<div class="checkin-switch">\s*<a class="btn btn--outline" href="/staff/events">Chọn sự kiện khác</a>', html)
         self.assertIsNotNone(switch, html)
+
+
+class CheckinStatsTest(AppTestCase):
+    """Khối thống kê ở trang check-in: đếm đăng ký còn hiệu lực theo đối tượng, check-in mỗi người 1 lần."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        now = now_vn_naive()
+        cls.prefix = f"ST{cls.suffix}".upper()
+        people = [("Cán bộ", True, 2), ("Cán bộ", True, 0), ("Sinh viên", True, 1), ("SV", True, 0),
+                  ("Học viên sau đại học", True, 0), ("Ngoài trường", True, 1), ("Ngoài trường", False, 1), (None, True, 0)]
+        with app.app_context():
+            event = Event(
+                ten_su_kien=f"Sự kiện thử thống kê {cls.suffix}", ngay_bat_dau=now - timedelta(hours=1),
+                ngay_ket_thuc=now + timedelta(hours=3), thang=now.month, nam=now.year,
+                thoi_gian_mo_dang_ky=now - timedelta(days=2), thoi_gian_dong_dang_ky=now + timedelta(days=1),
+                trang_thai="ongoing", created_by=cls.accounts["super_admin"][0],
+            )
+            db.session.add(event)
+            db.session.flush()
+            cls.event_id = event.id
+            for i, (doi_tuong, active, scans) in enumerate(people):
+                code = f"{cls.prefix}{i:02d}"
+                db.session.add(User(ma_cbsv=code, ho_ten="Người Thử", email=f"st{i}@example.com", chuc_vu=doi_tuong))
+                db.session.flush()
+                db.session.add(Registration(ma_cbsv=code, event_id=event.id, trang_thai="active" if active else "cancelled"))
+                for _ in range(scans):
+                    db.session.add(CheckinRecord(event_id=event.id, patron_code=code, checkin_at=now, cert_status="pending"))
+            db.session.commit()
+
+    @classmethod
+    def tearDownClass(cls):
+        with app.app_context():
+            CheckinRecord.query.filter_by(event_id=cls.event_id).delete()
+            Registration.query.filter_by(event_id=cls.event_id).delete()
+            User.query.filter(User.ma_cbsv.like(f"{cls.prefix}%")).delete(synchronize_session=False)
+            Event.query.filter_by(id=cls.event_id).delete()
+            db.session.commit()
+        super().tearDownClass()
+
+    def test_stats_by_group(self):
+        data = self.client_for("staff").get(f"/api/checkin/{self.event_id}/stats").get_json()
+        self.assertEqual((data["dang_ky"], data["check_in"]), (7, 3))   # bỏ người đã hủy; quét trùng tính 1
+        groups = {g["key"]: (g["dang_ky"], g["check_in"]) for g in data["nhom"]}
+        self.assertEqual(groups, {"can_bo": (2, 1), "sinh_vien": (3, 1), "ngoai_truong": (1, 1), "chua_ro": (1, 0)})
+
+    def test_stats_on_page_and_login_required(self):
+        html = self.client_for("staff").get(f"/checkin/{self.event_id}").get_data(as_text=True)
+        self.assertIn('id="checkinStats"', html)
+        for label in ("Tổng đăng ký", "Cán bộ", "Sinh viên", "Ngoài trường", "Chưa rõ"):
+            self.assertIn(label, html)
+        self.assertEqual(self.client_for(None).get(f"/api/checkin/{self.event_id}/stats").status_code, 401)
