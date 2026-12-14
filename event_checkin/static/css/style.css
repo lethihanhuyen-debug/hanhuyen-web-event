@@ -791,28 +791,22 @@ a {
   letter-spacing: .03em;
 }
 
+/* Số "đã check-in/đã đăng ký": 2 số cùng cỡ, cùng độ đậm, chữ số đều độ rộng (tabular-nums) để các ô thẳng hàng */
 .checkin-stats__cell strong {
-  font-size: 26px;
-  line-height: 1.15;
-  color: var(--color-primary-dark);
-}
-
-.checkin-stats__cell--total strong {
-  color: var(--color-primary);
-}
-
-.checkin-stats__cell small {
-  font-size: var(--text-xs);
+  font-size: 24px;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
   color: var(--color-muted);
 }
 
-/* "đã check-in" màu xanh lá, "/đăng ký" màu xanh dương nhạt hơn */
 .checkin-stats__cell strong b {
+  font-weight: inherit;
   color: var(--color-accent-strong);
 }
 
 .checkin-stats__cell strong span {
-  font-size: .8em;
   color: var(--color-primary-dark);
 }
 
@@ -823,16 +817,16 @@ a {
   }
   .checkin-stats__cell {
     padding-inline: var(--space-1);
+    min-width: 30%;   /* tối đa 3 nhóm 1 hàng; có ô "Chưa rõ" thì ô đó xuống hàng riêng */
   }
   .checkin-stats__cell strong {
-    font-size: 22px;
+    font-size: 20px;
   }
+  /* tên nhóm 1 dòng để số ở các ô nằm cùng độ cao */
   .checkin-stats__label {
+    font-size: 11px;
     letter-spacing: 0;
-  }
-  /* ô nhóm hẹp: chú thích "check-in/đăng ký" chỉ để ở ô Tổng cộng */
-  .checkin-stats__cell:not(.checkin-stats__cell--total) small {
-    display: none;
+    white-space: nowrap;
   }
 }
 

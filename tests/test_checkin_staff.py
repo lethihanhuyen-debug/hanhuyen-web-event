@@ -322,6 +322,6 @@ class CheckinStatsTest(AppTestCase):
     def test_stats_on_page_and_login_required(self):
         html = self.client_for("staff").get(f"/checkin/{self.event_id}").get_data(as_text=True)
         self.assertIn('id="checkinStats"', html)
-        for label in ("Tổng cộng", "check-in/đăng ký", "Cán bộ", "Sinh viên", "Ngoài trường", "Chưa rõ"):
+        for label in ("Tổng cộng", "Cán bộ", "Sinh viên", "Ngoài trường", "Chưa rõ"):
             self.assertIn(label, html)
         self.assertEqual(self.client_for(None).get(f"/api/checkin/{self.event_id}/stats").status_code, 401)

@@ -21,13 +21,11 @@
       <div class="checkin-stats__cell checkin-stats__cell--total">
         <span class="checkin-stats__label">Tổng cộng</span>
         <strong><b data-stat="total-in">{{ stats.check_in }}</b>/<span data-stat="total">{{ stats.dang_ky }}</span></strong>
-        <small>check-in/đăng ký</small>
       </div>
       {% for g in stats.nhom %}
       <div class="checkin-stats__cell" data-group="{{ g.key }}">
         <span class="checkin-stats__label">{{ g.label }}</span>
         <strong><b data-stat="in">{{ g.check_in }}</b>/<span data-stat="reg">{{ g.dang_ky }}</span></strong>
-        <small>check-in/đăng ký</small>
       </div>
       {% endfor %}
     </div>
@@ -80,7 +78,7 @@
           cell.className = 'checkin-stats__cell';
           cell.dataset.group = g.key;
           cell.innerHTML = '<span class="checkin-stats__label"></span>'
-            + '<strong><b data-stat="in"></b>/<span data-stat="reg"></span></strong><small>check-in/đăng ký</small>';
+            + '<strong><b data-stat="in"></b>/<span data-stat="reg"></span></strong>';
           cell.querySelector('.checkin-stats__label').textContent = g.label;
           statsBox.appendChild(cell);
         });
