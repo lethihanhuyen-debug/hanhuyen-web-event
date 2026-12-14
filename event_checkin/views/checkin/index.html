@@ -16,18 +16,18 @@
     {% elif state == 'upcoming' %}
       <div class="message message--warning">Sự kiện bắt đầu lúc {{ event.started_label }}, chưa thể check-in.</div>
     {% endif %}
-    {# Thống kê đăng ký theo đối tượng; số "đã check-in" tự cập nhật sau mỗi lượt quét và mỗi 30 giây (nhiều máy cùng quét) #}
-    <div class="checkin-stats" id="checkinStats" aria-label="Thống kê đăng ký">
+    {# Thống kê theo đối tượng, dạng "đã check-in/đã đăng ký"; tự cập nhật sau mỗi lượt quét và mỗi 30 giây (nhiều máy cùng quét) #}
+    <div class="checkin-stats" id="checkinStats" aria-label="Thống kê: số đã check-in trên số đã đăng ký">
       <div class="checkin-stats__cell checkin-stats__cell--total">
-        <span class="checkin-stats__label">Tổng đăng ký</span>
-        <strong data-stat="total">{{ stats.dang_ky }}</strong>
-        <small>Đã check-in <b data-stat="total-in">{{ stats.check_in }}</b></small>
+        <span class="checkin-stats__label">Tổng cộng</span>
+        <strong><b data-stat="total-in">{{ stats.check_in }}</b>/<span data-stat="total">{{ stats.dang_ky }}</span></strong>
+        <small>check-in/đăng ký</small>
       </div>
       {% for g in stats.nhom %}
       <div class="checkin-stats__cell" data-group="{{ g.key }}">
         <span class="checkin-stats__label">{{ g.label }}</span>
-        <strong data-stat="reg">{{ g.dang_ky }}</strong>
-        <small>Đã check-in <b data-stat="in">{{ g.check_in }}</b></small>
+        <strong><b data-stat="in">{{ g.check_in }}</b>/<span data-stat="reg">{{ g.dang_ky }}</span></strong>
+        <small>check-in/đăng ký</small>
       </div>
       {% endfor %}
     </div>
@@ -79,8 +79,8 @@
           const cell = document.createElement('div');
           cell.className = 'checkin-stats__cell';
           cell.dataset.group = g.key;
-          cell.innerHTML = '<span class="checkin-stats__label"></span><strong data-stat="reg"></strong>'
-            + '<small>Đã check-in <b data-stat="in"></b></small>';
+          cell.innerHTML = '<span class="checkin-stats__label"></span>'
+            + '<strong><b data-stat="in"></b>/<span data-stat="reg"></span></strong><small>check-in/đăng ký</small>';
           cell.querySelector('.checkin-stats__label').textContent = g.label;
           statsBox.appendChild(cell);
         });

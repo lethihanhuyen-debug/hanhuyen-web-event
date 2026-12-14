@@ -806,8 +806,14 @@ a {
   color: var(--color-muted);
 }
 
-.checkin-stats__cell small b {
+/* "đã check-in" màu xanh lá, "/đăng ký" màu xanh dương nhạt hơn */
+.checkin-stats__cell strong b {
   color: var(--color-accent-strong);
+}
+
+.checkin-stats__cell strong span {
+  font-size: .8em;
+  color: var(--color-primary-dark);
 }
 
 /* Điện thoại: ô Tổng chiếm cả hàng, các nhóm chia đều hàng dưới */
@@ -823,6 +829,10 @@ a {
   }
   .checkin-stats__label {
     letter-spacing: 0;
+  }
+  /* ô nhóm hẹp: chú thích "check-in/đăng ký" chỉ để ở ô Tổng cộng */
+  .checkin-stats__cell:not(.checkin-stats__cell--total) small {
+    display: none;
   }
 }
 
