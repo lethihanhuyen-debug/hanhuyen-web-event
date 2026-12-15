@@ -755,6 +755,81 @@ a {
   min-height: 44px;
 }
 
+/* Thống kê đăng ký trên thẻ check-in: 1 khối chia ô (Tổng | Cán bộ | Sinh viên | Ngoài trường [| Chưa rõ]).
+   Đường kẻ giữa các ô = khe 1px để lộ màu nền khung, nên ô xuống dòng ở màn hẹp vẫn kẻ đúng. */
+.checkin-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: var(--space-4) 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.checkin-stats__cell {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-3) var(--space-2);
+  background: #fbf7ee;
+}
+
+.checkin-stats__cell--total {
+  background: #eaf3fb;
+}
+
+.checkin-stats__label {
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--color-muted);
+  text-transform: uppercase;
+  letter-spacing: .03em;
+}
+
+/* Số "đã check-in/đã đăng ký": 2 số cùng cỡ, cùng độ đậm, chữ số đều độ rộng (tabular-nums) để các ô thẳng hàng */
+.checkin-stats__cell strong {
+  font-size: 24px;
+  font-weight: var(--weight-bold);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--color-muted);
+}
+
+.checkin-stats__cell strong b {
+  font-weight: inherit;
+  color: var(--color-accent-strong);
+}
+
+.checkin-stats__cell strong span {
+  color: var(--color-primary-dark);
+}
+
+/* Điện thoại: ô Tổng chiếm cả hàng, các nhóm chia đều hàng dưới */
+@media (max-width: 560px) {
+  .checkin-stats__cell--total {
+    flex-basis: 100%;
+  }
+  .checkin-stats__cell {
+    padding-inline: var(--space-1);
+    min-width: 30%;   /* tối đa 3 nhóm 1 hàng; có ô "Chưa rõ" thì ô đó xuống hàng riêng */
+  }
+  .checkin-stats__cell strong {
+    font-size: 20px;
+  }
+  /* tên nhóm 1 dòng để số ở các ô nằm cùng độ cao */
+  .checkin-stats__label {
+    font-size: 11px;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+}
+
 .checkin-event-list {
   display: flex;
   flex-direction: column;

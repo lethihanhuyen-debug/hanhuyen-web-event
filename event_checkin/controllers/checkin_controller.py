@@ -47,6 +47,56 @@ def _duplicate_payload(first, ma_cbsv, now):
     }
 
 
+# Nhóm "Đối tượng" (users.chuc_vu) cho khối thống kê ở trang check-in. Giá trị cũ trước khi có ô chọn cố định
+# ("SV", "Học viên sau đại học") tính vào Sinh viên; còn lại (trống, giá trị lạ) vào "Chưa rõ".
+STAT_GROUPS = (("can_bo", "Cán bộ"), ("sinh_vien", "Sinh viên"), ("ngoai_truong", "Ngoài trường"), ("chua_ro", "Chưa rõ"))
+_GROUP_OF = {"cán bộ": "can_bo", "sinh viên": "sinh_vien", "sv": "sinh_vien", "học viên sau đại học": "sinh_vien",
+             "ngoài trường": "ngoai_truong"}
+
+
+def _group_key(chuc_vu):
+    return _GROUP_OF.get((chuc_vu or "").strip().lower(), "chua_ro")
+
+
+def registration_stats(event_id):
+    """Số đăng ký còn hiệu lực + số đã check-in (mỗi người tính 1 lần), tổng và theo nhóm đối tượng."""
+    from event_checkin.models.user import User
+
+    regs = (
+        db.session.query(User.chuc_vu, db.func.count(Registration.id))
+        .select_from(Registration).join(User, User.ma_cbsv == Registration.ma_cbsv)
+        .filter(Registration.event_id == event_id, Registration.trang_thai == "active")
+        .group_by(User.chuc_vu).all()
+    )
+    checked = (
+        db.session.query(User.chuc_vu, db.func.count(db.distinct(CheckinRecord.patron_code)))
+        .select_from(CheckinRecord)
+        .join(Registration, db.and_(Registration.ma_cbsv == CheckinRecord.patron_code,
+                                    Registration.event_id == CheckinRecord.event_id))
+        .join(User, User.ma_cbsv == Registration.ma_cbsv)
+        .filter(CheckinRecord.event_id == event_id, Registration.trang_thai == "active")
+        .group_by(User.chuc_vu).all()
+    )
+    groups = {key: {"key": key, "label": label, "dang_ky": 0, "check_in": 0} for key, label in STAT_GROUPS}
+    for chuc_vu, n in regs:
+        groups[_group_key(chuc_vu)]["dang_ky"] += n
+    for chuc_vu, n in checked:
+        groups[_group_key(chuc_vu)]["check_in"] += n
+    items = [g for g in groups.values() if g["key"] != "chua_ro" or g["dang_ky"]]   # "Chưa rõ" chỉ hiện khi có người
+    return {
+        "dang_ky": sum(g["dang_ky"] for g in groups.values()),
+        "check_in": sum(g["check_in"] for g in groups.values()),
+        "nhom": items,
+    }
+
+
+@checkin_bp.get("/api/checkin/<int:event_id>/stats")
+@access(perm.CHECKIN_PERFORM)
+def checkin_stats(event_id):
+    Event.query.get_or_404(event_id)
+    return jsonify({"success": True, **registration_stats(event_id)})
+
+
 @checkin_bp.get("/checkin")
 @access(perm.CHECKIN_PERFORM)
 def index():
@@ -63,7 +113,7 @@ def index():
 @access(perm.CHECKIN_PERFORM)
 def event_index(event_id):
     event = Event.query.get_or_404(event_id)
-    return render_template("checkin/index.html", event=event)
+    return render_template("checkin/index.html", event=event, stats=registration_stats(event_id))
 
 
 @checkin_bp.post("/api/checkin")

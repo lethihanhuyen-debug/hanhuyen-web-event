@@ -106,18 +106,19 @@ class RegisterProtectionTest(AppTestCase):
                 data["chuc_vu"] = value
             response = client.post("/api/register", json=data)
             self.assertEqual(response.status_code, 400, value)
-            self.assertIn("học viên sau đại học", response.get_json()["message"])
+            self.assertIn("ngoài trường", response.get_json()["message"])
         self.assertEqual(self.registered(20), 0)
         self.assertEqual(client.post("/api/register", json=self.payload(21, chuc_vu="Cán bộ")).status_code, 200)
         with app.app_context():
             self.assertEqual(db.session.get(User, f"{self.prefix}021").chuc_vu, "Cán bộ")
-        self.assertEqual(client.post("/api/register", json=self.payload(22, chuc_vu="Học viên sau đại học")).status_code, 200)
+        self.assertEqual(client.post("/api/register", json=self.payload(22, chuc_vu="Ngoài trường")).status_code, 200)
         with app.app_context():
-            self.assertEqual(db.session.get(User, f"{self.prefix}022").chuc_vu, "Học viên sau đại học")
+            self.assertEqual(db.session.get(User, f"{self.prefix}022").chuc_vu, "Ngoài trường")
         page = client.get(f"/events/{self.event_id}/register").get_data(as_text=True)
         self.assertIn("<span>Đối tượng</span>", page)
         self.assertIn('<option value="Sinh viên">Sinh viên</option>', page)
-        self.assertIn('<option value="Học viên sau đại học">Học viên sau đại học</option>', page)
+        self.assertIn('<option value="Ngoài trường">Ngoài trường</option>', page)
+        self.assertNotIn("Học viên sau đại học", page)
         self.assertNotIn("Chức vụ", page)
         self.assertIn('<option value="" disabled selected hidden>— Chọn đối tượng —</option>', page)
         self.assertIn('<option value="" disabled selected hidden>— Chọn đơn vị —</option>', page)

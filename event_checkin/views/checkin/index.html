@@ -16,6 +16,19 @@
     {% elif state == 'upcoming' %}
       <div class="message message--warning">Sự kiện bắt đầu lúc {{ event.started_label }}, chưa thể check-in.</div>
     {% endif %}
+    {# Thống kê theo đối tượng, dạng "đã check-in/đã đăng ký"; tự cập nhật sau mỗi lượt quét và mỗi 30 giây (nhiều máy cùng quét) #}
+    <div class="checkin-stats" id="checkinStats" aria-label="Thống kê: số đã check-in trên số đã đăng ký">
+      <div class="checkin-stats__cell checkin-stats__cell--total">
+        <span class="checkin-stats__label">Tổng cộng</span>
+        <strong><b data-stat="total-in">{{ stats.check_in }}</b>/<span data-stat="total">{{ stats.dang_ky }}</span></strong>
+      </div>
+      {% for g in stats.nhom %}
+      <div class="checkin-stats__cell" data-group="{{ g.key }}">
+        <span class="checkin-stats__label">{{ g.label }}</span>
+        <strong><b data-stat="in">{{ g.check_in }}</b>/<span data-stat="reg">{{ g.dang_ky }}</span></strong>
+      </div>
+      {% endfor %}
+    </div>
     <p class="muted">Quét hoặc nhập mã CB/SV. Hệ thống sẽ phản hồi ngay phía dưới và tự động sẵn sàng cho lần quét tiếp theo.</p>
 
     <div class="checkin-form">
@@ -48,6 +61,38 @@
     result.textContent = text;
   }
 
+  // Cập nhật khối thống kê. Nhóm "Chưa rõ" có thể mới xuất hiện -> khi danh sách nhóm đổi thì tải lại cả khối.
+  const statsBox = document.getElementById('checkinStats');
+  async function refreshStats() {
+    try {
+      const response = await fetch('/api/checkin/' + EVENT_ID + '/stats', { headers: { Accept: 'application/json' } });
+      if (!response.ok) return;
+      const data = await response.json();
+      statsBox.querySelector('[data-stat="total"]').textContent = data.dang_ky;
+      statsBox.querySelector('[data-stat="total-in"]').textContent = data.check_in;
+      const cells = statsBox.querySelectorAll('[data-group]');
+      if (cells.length !== data.nhom.length) {
+        cells.forEach((c) => c.remove());
+        data.nhom.forEach((g) => {
+          const cell = document.createElement('div');
+          cell.className = 'checkin-stats__cell';
+          cell.dataset.group = g.key;
+          cell.innerHTML = '<span class="checkin-stats__label"></span>'
+            + '<strong><b data-stat="in"></b>/<span data-stat="reg"></span></strong>';
+          cell.querySelector('.checkin-stats__label').textContent = g.label;
+          statsBox.appendChild(cell);
+        });
+      }
+      data.nhom.forEach((g) => {
+        const cell = statsBox.querySelector('[data-group="' + g.key + '"]');
+        if (!cell) return;
+        cell.querySelector('[data-stat="reg"]').textContent = g.dang_ky;
+        cell.querySelector('[data-stat="in"]').textContent = g.check_in;
+      });
+    } catch (error) { /* mất mạng tạm thời: giữ số cũ */ }
+  }
+  setInterval(() => { if (!document.hidden) refreshStats(); }, 30000);
+
   async function submitCheckin() {
     if (submitting) return; // ignore double-tap / double-Enter while a request is in flight
     const ma_cbsv = input.value.trim();
@@ -78,6 +123,7 @@
         paint('warning', data.message);
       } else if (data.success) {
         paint('success', data.message);
+        refreshStats();
       } else {
         paint('error', data.message || 'Đã xảy ra lỗi.');
       }
