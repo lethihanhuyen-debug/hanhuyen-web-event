@@ -35,7 +35,7 @@
   function barChart(host, items, colorVar, unit) {
     host.innerHTML = '';
     const n = items.length, mx = Math.max(...items.map(i => i.value), 1);
-    const pitch = Math.max(46, Math.min(90, 900 / Math.max(n, 1))), W = Math.max(520, n * pitch + 50), H = 250, top = 30, bot = 52, ph = H - top - bot, bw = Math.min(46, pitch * .62);
+    const pitch = Math.max(44, Math.min(70, 900 / Math.max(n, 1))), W = Math.max(440, n * pitch + 50), H = 250, top = 30, bot = 56, ph = H - top - bot, bw = Math.min(46, pitch * .62);
     const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': `Biểu đồ cột ${unit} theo tháng` }, host);
     [0, .5, 1].forEach(t => svgEl('line', { x1: 24, x2: W - 10, y1: top + ph * (1 - t), y2: top + ph * (1 - t), stroke: 'var(--bc-line)' }, svg));
     svgEl('line', { x1: 24, x2: W - 10, y1: top + ph, y2: top + ph, stroke: 'var(--bc-primary)', 'stroke-width': 1.2 }, svg);
@@ -43,9 +43,9 @@
       const cx = 30 + pitch * (i + .5), bh = it.value ? Math.max(3, it.value / mx * ph) : 0, y = top + ph - bh;
       const r = svgEl('rect', { x: cx - bw / 2, y, width: bw, height: bh, rx: 3, fill: colorVar, 'fill-opacity': .85 }, svg);
       tip(r, `<b>${esc(it.label)}</b><br>${nf(it.value)} ${esc(unit)}`);
-      const t = svgEl('text', { x: cx, y: y - 7, 'text-anchor': 'middle', 'font-size': 13, 'font-weight': 700, fill: 'var(--bc-ink)' }, svg); t.textContent = nf(it.value);
-      const l = svgEl('text', { x: cx, y: top + ph + 20, 'text-anchor': 'middle', 'font-size': 12.5, 'font-weight': 600, fill: 'var(--bc-muted)' }, svg); l.textContent = it.short;
-      const l2 = svgEl('text', { x: cx, y: top + ph + 36, 'text-anchor': 'middle', 'font-size': 11, fill: 'var(--bc-muted)' }, svg); l2.textContent = it.year;
+      const t = svgEl('text', { x: cx, y: y - 7, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 700, fill: 'var(--bc-ink)' }, svg); t.textContent = nf(it.value);
+      const l = svgEl('text', { x: cx, y: top + ph + 20, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: 'var(--bc-ink)' }, svg); l.textContent = it.short;
+      const l2 = svgEl('text', { x: cx, y: top + ph + 38, 'text-anchor': 'middle', 'font-size': 12.5, fill: 'var(--bc-muted)' }, svg); l2.textContent = it.year;
     });
   }
 

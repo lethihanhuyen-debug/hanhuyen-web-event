@@ -298,6 +298,7 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
 - [ ] `python -m event_checkin.migrations.m006_phan_quyen --check` và `python -m event_checkin.migrations.m007_certificate_token --check` đều báo `OK`
 - [ ] `python -m event_checkin.migrations.m008_event_image_size --check` báo `OK`
 - [ ] `python -m event_checkin.migrations.m009_huy_dang_ky --check` báo `OK`
+- [ ] `python -m event_checkin.migrations.m010_bao_cao_thong_ke --check` báo `OK` (module Báo cáo thống kê; thiếu m010 chỉ module này báo bảo trì)
 - [ ] Giới hạn đăng ký: **Nhật ký hoạt động** ghi IP thật của máy khác (không phải `127.0.0.1`) -- nếu không, giới hạn `REGISTER_RATE_LIMIT` sẽ tính cả trường là 1 IP
 - [ ] Xóa người đăng ký: đăng nhập admin, mở chi tiết 1 sự kiện thử, xóa 1 người → biến khỏi danh sách, số "Đã đăng ký" giảm 1, có trong mục "Đã hủy"; bấm Khôi phục → quay lại như cũ. Đăng nhập staff: không thấy nút Xóa
 - [ ] **Ảnh sau khi `git pull`**: trước pull đã sao lưu `event_checkin\static\events` và `instance\` (mục 9 → Cập nhật code); sau pull số file ảnh bằng số trước pull; thiếu thì chép lại từ bản sao lưu. Mở trang chủ: sự kiện nào có ảnh đều hiện đúng ảnh (không hiện ảnh mặc định ngoài ý muốn)
@@ -429,6 +430,27 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
      m009 chỉ **thêm** cột vào `registrations` (đăng ký cũ = đang hiệu lực), không sửa/xóa dữ liệu.
   4. Kiểm tra: trang chủ và trang Quản trị mở được; số "Đã đăng ký" của các sự kiện không đổi so với trước khi cập nhật.
   - **Chống đăng ký ảo** (cùng đợt, không cần migration): mỗi IP gửi form đăng ký tối đa `REGISTER_RATE_LIMIT` lần/phút (mặc định `30`, đặt trong `.env`; để cao vì sinh viên dùng chung Wi-Fi trường), quá thì báo "Bạn thao tác quá nhanh, vui lòng thử lại sau 1 phút". IP lấy theo IP thật sau ProxyFix (xem mục kiểm tra IP thật ở trên): nếu IP luôn là `127.0.0.1` thì **cả trường bị tính chung 1 IP** và giới hạn này chặn nhầm -- phải sửa cấu hình IP thật trước. Form có thêm 1 ô bẫy ẩn: bot điền vào thì web giả vờ báo thành công nhưng không lưu, ghi nhật ký "Chặn đăng ký tự động (ô bẫy)".
+- **Bản cập nhật Báo cáo thống kê (12/2026, migration m010)**: module mới trong Quản trị (thẻ "Báo cáo thống kê"): `/admin/bao-cao-thong-ke` (xem), `/so-sanh`, `/so-lieu` (nhập số liệu); API `/api/bao-cao-thong-ke/...`. Quyền mới `report.view` (xem, xuất Excel sự kiện) và `report.manage` (nhập/sửa số liệu, nhập/xuất JSON), cho `admin` và `super_admin`; staff không vào được. Số liệu nằm trong 2 bảng **mới** `bc_nam`, `bc_so_lieu` (không đụng bảng/cột/dữ liệu nào của event). **Năm báo cáo** ghi bằng một số: năm N = 01/10/N đến 30/9/N+1 (khác năm dương lịch). Từ năm báo cáo **2026**, "Số sự kiện" và "Lượt đăng ký tham dự" **tự đếm** từ `events`/`registrations` (theo `ngay_bat_dau`, chỉ đăng ký `active`), không nhập tay; năm 2025 trở về trước giữ số nhập tay ("số liệu đã báo cáo"). Làm **đúng thứ tự**:
+  1. **Sao lưu trước** (database và source), như các đợt trước: `C:\backups\backup-db.ps1` rồi sao chép thư mục source. **Không chạy migration khi chưa có bản sao lưu.**
+  2. Trên trang báo cáo **cũ** (`bao-cao-thong-ke\admin.html`), mở **bằng đúng trình duyệt đã nhập số liệu**, bấm **Xuất JSON** để có file `so-lieu-bao-cao.json` (số đã chỉnh sửa nằm trong localStorage của trình duyệt đó, script không đọc được). Chép file này lên máy chủ.
+  3. `git pull`, `pip install -r requirements.txt` (không có thư viện mới).
+  4. Chạy m010 (chạy lại nhiều lần vẫn an toàn; **không cần khởi động lại app**, trang báo cáo tự kiểm tra lại sau tối đa 30 giây):
+     ```powershell
+     cd C:\apps\eventcheckin
+     .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke --dry-run   # xem sẽ tạo bảng nào
+     .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke             # thực hiện
+     .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke --check     # mã thoát 0 + dòng "OK" là đạt
+     ```
+  5. Nhập số liệu cũ (chỉ THÊM phần còn thiếu, không ghi đè số đã sửa trên web, không xóa gì, chạy lại không trùng; khóa "2025-2026" tự thành 2025):
+     ```powershell
+     .venv\Scripts\python scripts\nhap_bao_cao_cu.py --dry-run --json C:\tam\so-lieu-bao-cao.json   # xem trước
+     .venv\Scripts\python scripts\nhap_bao_cao_cu.py --json C:\tam\so-lieu-bao-cao.json             # nhập
+     ```
+     Script đọc file JSON trước (bản đã chỉnh sửa), rồi `bao-cao-thong-ke\data.js` (nếu có trên máy chủ; chép thư mục này lên hoặc dùng `--data-js <đường dẫn>`) để bổ sung phần còn thiếu.
+  6. `Restart-Service EventCheckinApp` (để nạp code mới), rồi kiểm tra: mở `/admin/bao-cao-thong-ke`, chọn năm 2025 (số khớp báo cáo cũ), chọn 1 tháng và so số trong ô "Thống kê sự kiện" với `SELECT COUNT(*) ... FROM events WHERE ngay_bat_dau >= '...' AND ngay_bat_dau < '...'`; tải thử Excel.
+  - **Chưa chạy m010** thì **chỉ** module báo cáo báo bảo trì (503); mọi trang khác (đăng ký, check-in, chứng chỉ, quay số, quản trị) chạy bình thường. App ghi dòng `Chưa chạy migration m010` vào `logs\app.log` lúc khởi động. m010 **không** nằm trong banner đỏ/chặn toàn hệ thống như m006–m009.
+  - Số liệu báo cáo (bảng `bc_`) cần nằm trong bản sao lưu DB định kỳ như mọi bảng khác. Không còn file `data.js` hay `localStorage`; thư mục `bao-cao-thong-ke` cũ không được đưa lên web.
+  - Hai người cùng sửa một năm: người lưu sau nhận thông báo "vừa được ... sửa", số của họ chưa được lưu và có nút tải lại bản mới.
 - **Gia hạn SSL**: tự động qua Scheduled Task của win-acme, không cần làm gì thêm trừ khi domain đổi hoặc chứng chỉ gặp lỗi (kiểm tra bằng `wacs.exe` → renew manually nếu nghi ngờ).
 - **Giám sát**: định kỳ xem `Get-Service EventCheckinApp, MariaDB, W3SVC` để chắc cả 3 đang `Running`.
 

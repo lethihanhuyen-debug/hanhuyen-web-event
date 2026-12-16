@@ -154,6 +154,7 @@
         const vs = ys.map(y => mval(REPORTS[y], m));
         if (vs.every(v => v == null)) return '';
         const L = vs[vs.length - 1], p = dlt(vs[vs.length - 2], L);
+        if (L == null) return '';             // chỉ tiêu không áp dụng cho năm mới nhất (vd. số liệu đã báo cáo của năm tự động)
         return `<div class="cc"><div class="k">${esc(m.l)}</div><div class="row"><div class="v">${fv(L, m)}</div><span class="chip2 ${p == null ? 'na' : dcl(p)}" title="So với ${prev}">${fdl(p)}</span></div><small>${esc(m.u)} · ${last} so với ${prev}</small>${miniBars(vs)}</div>`;
       }).join('');
       cmpChart(ys, MET.find(m => m.id === mt.value)); cmpStack(ys); cmpTable(ys, T);
