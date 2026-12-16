@@ -71,8 +71,6 @@ def js_to_json(text):
 def parse_js_object(text):
     """Đọc `window.REPORTS = {...};` thành dict, không cần Node."""
     start = text.index("{", text.index("="))
-    depth, in_str, i = 0, False, start
-    # tìm dấu } đóng khớp (bỏ qua ngoặc nằm trong chuỗi/chú thích đơn giản bằng cách đổi sang JSON từng phần)
     candidate = text[start:text.rindex("}") + 1]
     return json.loads(js_to_json(candidate))
 
