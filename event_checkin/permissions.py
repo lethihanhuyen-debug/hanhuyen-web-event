@@ -56,6 +56,8 @@ CERTIFICATE_MANAGE = "certificate.manage"  # gửi/gửi lại/tạo chứng ch�
 DATA_EXPORT = "data.export"                # xuất Excel/CSV
 DONVI_MANAGE = "donvi.manage"              # quản lý đơn vị
 LUCKY_MANAGE = "lucky.manage"              # bốc thăm may mắn
+REPORT_VIEW = "report.view"                # xem báo cáo thống kê, số liệu sự kiện/đăng ký (không có thông tin cá nhân), xuất Excel
+REPORT_MANAGE = "report.manage"            # nhập/sửa số liệu báo cáo thống kê, nhập/xuất JSON
 
 # Quyền thêm của super_admin.
 EVENT_DELETE = "event.delete"              # xóa sự kiện
@@ -80,6 +82,8 @@ _ADMIN_EXTRA = frozenset({
     DATA_EXPORT,
     DONVI_MANAGE,
     LUCKY_MANAGE,
+    REPORT_VIEW,
+    REPORT_MANAGE,
 })
 
 _SUPER_ADMIN_EXTRA = frozenset({

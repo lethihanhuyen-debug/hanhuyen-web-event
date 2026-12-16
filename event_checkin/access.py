@@ -40,6 +40,8 @@ DENIED_MESSAGES = {
     perm.DATA_EXPORT: "Bạn không có quyền xuất dữ liệu.",
     perm.DONVI_MANAGE: "Bạn không có quyền quản lý đơn vị.",
     perm.LUCKY_MANAGE: "Bạn không có quyền sử dụng chức năng quay số may mắn.",
+    perm.REPORT_VIEW: "Bạn không có quyền xem báo cáo thống kê.",
+    perm.REPORT_MANAGE: "Bạn không có quyền sửa số liệu báo cáo thống kê.",
 }
 NO_PAGE_PERMISSION_MESSAGE = "Bạn không có quyền truy cập trang đó nên đã được chuyển về trang của bạn."
 
