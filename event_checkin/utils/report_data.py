@@ -161,6 +161,8 @@ def build_report(row, values, auto_totals=None):
             base[key] = content[key]
     data = _skeleton()
     for path in NUMERIC_PATHS:
+        if path.startswith(("tasks.", "plan.")):          # phần trăm nhiệm vụ/kế hoạch ghép riêng bên dưới
+            continue
         if path in values and values[path] is not None:
             set_path(data, path, _num(values[path]))
     tasks = [{"id": i + 1, "name": t.get("name", ""), "short": t.get("short", ""), "done": 0}
