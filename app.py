@@ -16,6 +16,7 @@ from event_checkin.controllers.checkin_controller import checkin_bp
 from event_checkin.controllers.lucky_draw_controller import lucky_bp
 from event_checkin.controllers.password_controller import password_bp
 from event_checkin.controllers.register_controller import register_bp
+from event_checkin.controllers.report_controller import report_bp
 from event_checkin.controllers.staff_controller import staff_bp
 from event_checkin.extensions import mail
 from event_checkin.models import db
@@ -140,6 +141,19 @@ def _configure_logging(app):
     root_logger.setLevel(logging.INFO)
 
 
+def _log_report_migration(app):
+    """m010 (module Báo cáo thống kê) thiếu thì CHỈ module đó bảo trì -- nên không đưa vào schema_status.CHECKS (sẽ hiện
+    banner đỏ và chặn cả hệ thống); ở đây chỉ ghi log để người vận hành biết."""
+    from event_checkin.migrations import m010_bao_cao_thong_ke
+
+    try:
+        found = m010_bao_cao_thong_ke.schema_problems()
+    except Exception as error:  # noqa: BLE001
+        found = [f"không kiểm tra được ({error.__class__.__name__})"]
+    if found:
+        app.logger.error("Chưa chạy migration m010 (module Báo cáo thống kê tạm bảo trì), xem DEPLOYMENT.md (%s).", "; ".join(found))
+
+
 def create_app():
     app = Flask(
         __name__,
@@ -204,11 +218,13 @@ def create_app():
     app.register_blueprint(staff_bp)
     app.register_blueprint(password_bp)
     app.register_blueprint(account_bp)
+    app.register_blueprint(report_bp)
 
     with app.app_context():
         db.create_all()
         ensure_schema_upgrades()
         pending = record_pending_migrations(app)
+        _log_report_migration(app)
         if "m006" in pending:
             # ensure_default_records đọc bảng admins (cần các cột của m006) -> bỏ qua để app vẫn khởi động được
             app.logger.error("Bỏ qua tạo tài khoản/sự kiện mặc định vì chưa chạy m006.")

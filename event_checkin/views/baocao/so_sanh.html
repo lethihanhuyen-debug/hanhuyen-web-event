@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}So sánh các năm | Báo cáo thống kê{% endblock %}
+{% block container_class %}container--wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='baocao/baocao.css') }}">{% endblock %}
+
+{% block content %}
+<div class="bc-root" id="bcRoot">
+<div class="bc-wrap">
+  <div class="bc-bar noprint">
+    <div class="bc-title">So sánh các năm báo cáo<small>Năm N tính từ 01/10/N đến hết 30/9/N+1, khác năm dương lịch</small></div>
+    <a class="bc-btn" href="{{ url_for('report.report_page') }}">← Về báo cáo</a>
+    {% if can_manage %}<a class="bc-btn" href="{{ url_for('report.entry_page') }}">Nhập số liệu</a>{% endif %}
+    <nav class="bc-toc" aria-label="Mục lục">
+      <a href="#pick"><b>01</b>Chọn năm</a><a href="#cards"><b>02</b>Chỉ tiêu chính</a><a href="#chart"><b>03</b>Diễn biến</a><a href="#stack"><b>04</b>Cơ cấu</a><a href="#table"><b>05</b>Bảng so sánh</a>
+    </nav>
+  </div>
+
+  <header class="bc-hero">
+    <div class="bc-eyebrow">Trung tâm Thông tin, Thư viện và Bảo tàng · Trường ĐH Khoa học Xã hội và Nhân văn, ĐHQG-HCM</div>
+    <h1>So sánh các <em>năm báo cáo</em></h1>
+    <div class="pick-card" id="pick" style="margin-top:20px">
+      <h2>Chọn các năm báo cáo muốn gộp xem chung</h2>
+      <p>Tích chọn từ 2 năm trở lên. Biểu đồ và bảng bên dưới cập nhật ngay khi bạn chọn.</p>
+      <div class="yrs" id="yrs"></div>
+      <div class="cmp-info" id="cmp-info"></div>
+      <div class="warn" id="cmp-warn" hidden></div>
+    </div>
+    <div class="card" id="cmp-empty" hidden style="margin-top:24px"></div>
+  </header>
+
+  <div id="cmp-results" hidden>
+    <div class="bc-note" id="cmp-note" style="margin:0 0 8px"></div>
+    <section id="cards"><div class="sh nonum"><h2>Chỉ tiêu chính</h2></div><div class="cmp-cards" id="cmp-cards"></div></section>
+    <section id="chart"><div class="sh nonum"><h2>Diễn biến một chỉ tiêu</h2></div>
+      <div class="card"><div class="cmp-head"><div><h3>Biểu đồ theo năm báo cáo</h3><div class="sub" id="cmp-unit"></div></div>
+        <label class="cmp-pick">Chỉ tiêu <select id="cmp-metric"></select></label></div>
+        <div class="cmp-chart" id="cmp-chart"></div></div></section>
+    <section id="stack"><div class="sh nonum"><h2>Cơ cấu lượt phục vụ theo năm</h2></div>
+      <div class="card"><div class="sub">tỷ trọng từng kênh trong tổng lượt của năm đó</div><div id="cmp-stack"></div><div class="legend" id="cmp-stack-lg"></div></div></section>
+    <section id="table"><div class="sh nonum"><h2>Bảng so sánh tất cả chỉ tiêu</h2></div>
+      <div class="card"><div class="sub" id="cmp-tsub"></div><div class="tw"><table id="cmp-table"></table></div>
+        <p style="margin-top:16px"><button class="bc-btn noprint" id="cmp-csv" type="button">Tải CSV so sánh</button></p></div></section>
+  </div>
+</div>
+<div class="tt" id="bc-tt"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='baocao/common.js') }}"></script>
+<script src="{{ url_for('static', filename='baocao/compare.js') }}"></script>
+{% endblock %}
