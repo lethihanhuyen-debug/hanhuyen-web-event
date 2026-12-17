@@ -21,3 +21,8 @@ event_checkin/static/certificates/generated/
 
 # Ảnh (banner) sự kiện do admin tải lên (từ m008). Sao lưu riêng -- xem DEPLOYMENT.md mục 2.3.
 event_checkin/static/events/
+
+# Báo cáo thống kê: thư mục tĩnh gốc của người dùng (chưa thuộc repo) và file JSON số liệu xuất ra (số liệu thật).
+# Chỉ chặn đúng thư mục gốc /bao-cao-thong-ke/ ; code module mới nằm ở event_checkin/ nên không bị chặn.
+/bao-cao-thong-ke/
+so-lieu-bao-cao*.json
