@@ -22,6 +22,7 @@ from event_checkin.extensions import mail
 from event_checkin.models import db
 from event_checkin.models.admin import Admin
 from event_checkin.models.event import Event
+from event_checkin.startup_checks import admin_password_problem, secret_key_problem
 from event_checkin.schema_status import init_schema_status, record_pending_migrations
 from event_checkin.utils.event_image import init_event_images
 
@@ -86,21 +87,38 @@ def ensure_schema_upgrades():
 def ensure_default_records():
     from datetime import datetime, timedelta
 
+    from flask import current_app
+
+    production = current_app.config["IS_PRODUCTION"]
     admin_username = Config.ADMIN_DEFAULT_USERNAME
     admin_password = Config.ADMIN_DEFAULT_PASSWORD
     admin = Admin.query.filter_by(username=admin_username).first()
-    if not admin:
-        admin = Admin(
-            username=admin_username,
-            password_hash=generate_password_hash(admin_password),
-            role="super_admin",
-            is_active=True,
-            created_at=datetime.utcnow(),
-        )
-        db.session.add(admin)
-        db.session.flush()
-    elif admin.password_hash == "not-used":
-        admin.password_hash = generate_password_hash(admin_password)
+
+    if production and Admin.query.filter_by(role="super_admin", is_active=True).first():
+        # Đã có super_admin đang hoạt động: không tự tạo lại tài khoản mặc định, không cần ADMIN_DEFAULT_PASSWORD.
+        pass
+    else:
+        if production:
+            problem = admin_password_problem(admin_password)
+            if problem:
+                raise RuntimeError("Từ chối khởi động (APP_ENV=production): " + problem)
+        if not admin:
+            admin = Admin(
+                username=admin_username,
+                password_hash=generate_password_hash(admin_password),
+                role="super_admin",
+                is_active=True,
+                created_at=datetime.utcnow(),
+            )
+            db.session.add(admin)
+            db.session.flush()
+        elif admin.password_hash == "not-used":
+            admin.password_hash = generate_password_hash(admin_password)
+
+    if production:
+        # Chạy thật: không tạo sự kiện mẫu (sẽ lẫn vào số liệu báo cáo)
+        db.session.commit()
+        return
 
     if not Event.query.first():
         now = datetime.utcnow()
@@ -164,6 +182,9 @@ def create_app():
     app.config.from_object(Config)
 
     if app.config["IS_PRODUCTION"]:
+        problem = secret_key_problem(app.config.get("SECRET_KEY"))
+        if problem:
+            raise RuntimeError("Từ chối khởi động (APP_ENV=production): " + problem)
         # IIS terminates TLS and forwards to waitress over plain HTTP on
         # localhost -- restore the original scheme/host/client IP from the
         # X-Forwarded-* headers IIS's ARR reverse proxy sets, one hop deep.
