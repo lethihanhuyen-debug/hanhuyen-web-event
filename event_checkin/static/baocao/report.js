@@ -211,7 +211,7 @@
       + (D.events > 0 ? stat(Math.round(D.eventAttendance / D.events), (D.tu_dong ? 'lượt đăng ký' : 'lượt tham gia') + '/sự kiện (trung bình)') : '');
     $('#ev-sub').innerHTML = `${esc(yearLabel(D.nam))}<span class="bc-badge ${ev.cls}">${ev.src}</span>`;
     $('#ev-note').textContent = D.tu_dong
-      ? 'Số sự kiện và lượt đăng ký của năm này tự đếm từ hệ thống sự kiện (không nhập tay): một người đăng ký 3 sự kiện tính là 3 lượt; đăng ký đã hủy không tính.'
+      ? `Số liệu tính đến ${D.tinh_den} (giờ Việt Nam). Số sự kiện và lượt đăng ký của năm này tự đếm từ hệ thống sự kiện (không nhập tay): chỉ tính sự kiện đã bắt đầu, không tính sự kiện hủy/nháp; một người đăng ký 3 sự kiện tính là 3 lượt, trong cùng một sự kiện chỉ 1 lượt; đăng ký đã hủy không tính.`
       : '"Lượt tham gia" là số do đơn vị báo cáo, khác với "Lượt đăng ký tham dự" tự động của các năm từ 2026 trở đi: không so sánh phần trăm giữa hai loại.';
     cabinets(D.bookCabinets, D);
     $$('[data-task]').forEach(el => { const t = D.tasks[+el.dataset.task]; el.innerHTML = `<span class="no">${String(t.id).padStart(2, '0')}</span><h2>${esc(t.name)}</h2><span class="done${t.done >= 100 ? '' : ' part'}">Hoàn thành ${t.done}%</span>`; });

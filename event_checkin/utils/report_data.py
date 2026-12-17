@@ -193,6 +193,7 @@ def build_report(row, values, auto_totals=None):
         "org": row.don_vi, "school": row.truong, "date": row.ngay_lap, "signer": row.nguoi_ky,
         "phien_ban": row.phien_ban, "tu_dong": auto,
         "nguon_su_kien": "auto" if auto else "nhap_tay",
+        "tinh_den": now_vn_naive().strftime("%d/%m/%Y %H:%M") if auto else "",
         "updated_by": row.updated_by_name, "updated_at": row.updated_at.strftime("%d/%m/%Y %H:%M") if row.updated_at else "",
     })
     return data

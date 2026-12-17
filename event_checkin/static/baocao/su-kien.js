@@ -60,6 +60,7 @@
     if (my !== seq) return;                       // đã có lần lọc mới hơn
     if (!res.ok) { err.hidden = false; err.textContent = res.json.message || 'Không tải được số liệu sự kiện.'; return; }
     const d = res.json;
+    $('#ev-range').innerHTML += `<small>Số liệu tính đến: <b>${esc(d.tinh_den)}</b> (giờ Việt Nam) · chỉ tính sự kiện đã bắt đầu</small>`;
     $('#ev-total-events').textContent = nf(d.total_events);
     $('#ev-total-regs').textContent = nf(d.total_registrations);
     const excel = $('#ev-excel');
