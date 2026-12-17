@@ -2,6 +2,7 @@
 khi cập nhật. Chỉ chạy trên DB thử; mọi thay đổi DB trong test được hoàn tác (rollback)."""
 import importlib.util
 import io
+import tempfile
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -139,8 +140,15 @@ class StartupChecksTest(AppTestCase):
         output = io.StringIO()
         with mock.patch.dict("os.environ", env, clear=False), mock.patch.object(module, "load_env"), \
                 mock.patch.object(module, "read_admins", return_value=admins), redirect_stdout(output):
-            code = module.main()
+            code = module.main(["--thu-muc", self.project_with_env()])
         return code, output.getvalue()
+
+    def project_with_env(self):
+        """Thư mục dự án giả có file .env rỗng (script chỉ cần thấy file; load_env đã bị mock)."""
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        (Path(directory.name) / ".env").write_text("", encoding="utf-8")
+        return directory.name
 
     def test_preflight_script_pass_and_fail_without_printing_secrets(self):
         secret = "S3cret-" + "k" * 40
@@ -167,9 +175,21 @@ class StartupChecksTest(AppTestCase):
         with mock.patch.dict("os.environ", {"APP_ENV": "production", "SECRET_KEY": "k" * 40}), \
                 mock.patch.object(module, "load_env"), \
                 mock.patch.object(module, "read_admins", side_effect=OSError("mật-khẩu-giả")), redirect_stdout(output):
-            code = module.main()
+            code = module.main(["--thu-muc", self.project_with_env()])
         self.assertEqual(code, 1)
         self.assertNotIn("mật-khẩu-giả", output.getvalue())
+
+    def test_preflight_script_accepts_custom_project_dir_and_reports_missing_env(self):
+        module = load_script()
+        empty = tempfile.TemporaryDirectory()
+        self.addCleanup(empty.cleanup)
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = module.main(["--thu-muc", empty.name])
+        self.assertEqual(code, 1)
+        self.assertIn("Không thấy file .env", output.getvalue())
+        self.assertEqual(module.project_dir(["--thu-muc", empty.name]), Path(empty.name).resolve())
+        self.assertEqual(module.project_dir([]), Path(module.__file__).resolve().parent.parent)
 
     def test_preflight_script_rules_match_the_app_rules(self):
         module = load_script()

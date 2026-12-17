@@ -1,8 +1,9 @@
 """Kiểm tra bảo mật TRƯỚC khi cập nhật server -- CHỈ ĐỌC, chỉ báo ĐẠT / KHÔNG ĐẠT, không in giá trị bí mật.
 
-Chạy trên server, trong thư mục dự án (đọc .env cùng cách app đọc; biến môi trường đã đặt sẵn thì ưu tiên hơn .env):
+Chạy trên server (đọc .env cùng cách app đọc; biến môi trường đã đặt sẵn thì ưu tiên hơn .env). Có thể chạy khi server CHƯA git pull:
+chép file này ra thư mục ngoài dự án (ví dụ C:\\tam\\kiemtra) rồi chỉ đường dẫn dự án bằng --thu-muc (mặc định: thư mục cha của thư mục chứa file):
 
-    .venv\\Scripts\\python scripts\\kiem_tra_truoc_cap_nhat.py
+    <dự án>\\.venv\\Scripts\\python kiem_tra_truoc_cap_nhat.py --thu-muc <dự án>
 
 Kiểm tra:
   1. APP_ENV có phải production không.
@@ -32,12 +33,22 @@ def report(ok, text):
     return ok
 
 
-def load_env():
+def project_dir(argv=None):
+    """Thư mục dự án (chứa .env): --thu-muc <đường dẫn>, mặc định là thư mục cha của thư mục chứa file này."""
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Kiểm tra bảo mật trước khi cập nhật (chỉ đọc).")
+    parser.add_argument("--thu-muc", default=None, help="Thư mục dự án có file .env (mặc định: thư mục cha của scripts)")
+    args = parser.parse_args(argv)
+    return Path(args.thu_muc).resolve() if args.thu_muc else Path(__file__).resolve().parent.parent
+
+
+def load_env(directory=None):
     try:
         from dotenv import load_dotenv
     except ImportError:
         return
-    load_dotenv(Path(__file__).resolve().parent.parent / ".env")
+    load_dotenv((Path(directory) if directory else Path(__file__).resolve().parent.parent) / ".env")
 
 
 def read_admins():
@@ -66,8 +77,12 @@ def uses_default_password(password_hash):
         return False
 
 
-def main():
-    load_env()
+def main(argv=None):
+    directory = project_dir(argv)
+    if not (directory / ".env").is_file():
+        print(f"[KHÔNG ĐẠT] Không thấy file .env trong {directory} (dùng --thu-muc <thư mục dự án>)")
+        return 1
+    load_env(directory)
     results = []
     app_env = os.getenv("APP_ENV", "development")
     results.append(report(app_env == "production", "APP_ENV là production" if app_env == "production"

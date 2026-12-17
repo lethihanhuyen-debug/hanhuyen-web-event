@@ -1,6 +1,7 @@
 -- Kiểm tra CHỈ ĐỌC: migration m006, m007, m008, m009 đã THẬT SỰ chạy trên database này chưa.
 -- Chỉ có SELECT (đọc information_schema và đếm dòng); không ghi, không sửa gì. Không dựa vào commit hay phiên bản code.
--- Chạy trong MySQL/MariaDB, đã chọn đúng database của app (hoặc: mysql -u <user> -p <tên_db> < scripts/kiem_tra_migration.sql).
+-- Cách chạy khuyên dùng (PowerShell, không lộ mật khẩu): python scripts\kiem_tra_migration.py --thu-muc <thư mục dự án>
+-- Hoặc trong client MySQL/MariaDB đã chọn đúng database: source <đường dẫn file này>   (PowerShell không hỗ trợ `< file.sql`).
 -- Kết quả: mỗi dòng một mục, cột ket_qua = DAT hoặc CHUA. Mọi dòng DAT thì migration đó đã chạy đủ.
 -- Lưu ý: "cấu trúc có đủ" nghĩa là cột/bảng/chỉ mục đã tồn tại; các dòng bắt đầu bằng "du_lieu" kiểm thêm phần dữ liệu
 -- mà migration phải điền (role hợp lệ, token, kích thước ảnh).
