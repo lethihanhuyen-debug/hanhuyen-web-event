@@ -26,3 +26,6 @@ event_checkin/static/events/
 # Chỉ chặn đúng thư mục gốc /bao-cao-thong-ke/ ; code module mới nằm ở event_checkin/ nên không bị chặn.
 /bao-cao-thong-ke/
 so-lieu-bao-cao*.json
+
+# Bản sao lưu DB/source (có dữ liệu thật): không bao giờ đưa lên repo
+/backups/
