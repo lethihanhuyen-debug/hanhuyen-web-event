@@ -14,8 +14,8 @@
 
 /* ---- đầu trang (giữ nguyên chức năng: menu, nút Đăng nhập/Đăng xuất; chỉ đổi màu theo mẫu) ---- */
 .cm-home .site-header { background: #fff; border-bottom: 1px solid #e6edf3; }
-.cm-home .brand__eyebrow { color: #667781; }
-.cm-home .brand__title { color: #173953; }
+.cm-home .brand__eyebrow { color: #667781; font-size: 13px; letter-spacing: .03em; }
+.cm-home .brand__title { color: #173953; font-size: 13px; letter-spacing: .03em; }
 .cm-home .primary-nav__list a { color: var(--cm-ink); }
 .cm-home .primary-nav__list a:hover, .cm-home .primary-nav__list a.is-active { color: var(--cm-blue); }
 .cm-home .header-auth { border-color: #9ccbe8; color: #0877bd; background: #fff; }
