@@ -3,7 +3,7 @@
 {% block title %}{{ 'Đăng ký' if selected_event else 'Trang chủ' }} | Event Check-in{% endblock %}
 {% block head %}{% if not selected_event %}<link rel="stylesheet" href="{{ url_for('static', filename='register-theme/home.css') }}">{% endif %}{% endblock %}
 {% block body_class %}{% if not selected_event %}cm-home{% endif %}{% endblock %}
-{% block nav_extra %}{% if not selected_event %}<li><a href="#su-kien">Sự kiện</a></li><li><a href="#gioi-thieu">Về chương trình</a></li>{% endif %}{% endblock %}
+{% block nav_extra %}{% if not selected_event %}<li><a href="#su-kien">Sự kiện</a></li>{% endif %}{% endblock %}
 
 {% block content %}
 {% if not selected_event %}
