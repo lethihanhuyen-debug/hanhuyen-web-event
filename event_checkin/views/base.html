@@ -34,6 +34,7 @@
         </button>
         <ul class="primary-nav__list">
           <li><a class="{% if request.path == '/' %}is-active{% endif %}" href="{{ url_for('register.index') }}">Trang chủ</a></li>
+          {% block nav_extra %}{% endblock %}
           {% if current_admin %}
           <li><a class="{% if request.path.startswith(('/admin', '/staff')) and request.path != '/admin/login' %}is-active{% endif %}" href="{{ admin_home_path }}">{{ 'Sự kiện' if admin_home_path == '/staff/events' else 'Quản trị' }}</a></li>
           {% endif %}
@@ -61,6 +62,7 @@
       {% block content %}{% endblock %}
     </div>
   </main>
+  {% block site_footer %}{% endblock %}
 
   {% block scripts %}{% endblock %}
 </body>

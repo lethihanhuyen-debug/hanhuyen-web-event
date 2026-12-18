@@ -1,28 +1,29 @@
 ﻿{% extends 'base.html' %}
 {% from '_event_media.html' import event_media %}
 {% block title %}{{ 'Đăng ký' if selected_event else 'Trang chủ' }} | Event Check-in{% endblock %}
+{% block head %}{% if not selected_event %}<link rel="stylesheet" href="{{ url_for('static', filename='register-theme/home.css') }}">{% endif %}{% endblock %}
+{% block body_class %}{% if not selected_event %}cm-home{% endif %}{% endblock %}
+{% block nav_extra %}{% if not selected_event %}<li><a href="#su-kien">Sự kiện</a></li><li><a href="#gioi-thieu">Về chương trình</a></li>{% endif %}{% endblock %}
 
 {% block content %}
 {% if not selected_event %}
-<!-- ===================================================================
-     Intro splash — chạy đúng 1 lần/phiên khi vào trang đăng ký lần đầu
-     (xem sessionStorage trong scripts block bên dưới). Thuần CSS, không
-     phụ thuộc script bên ngoài -- icon quyển sách "tự vẽ" bằng stroke-dash.
-=================================================================== -->
-<div class="intro-splash" id="introSplash" aria-hidden="true">
-  <svg class="intro-splash__icon" viewBox="0 0 120 90" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <path class="intro-splash__stroke" d="M60 20 C 42 9, 14 10, 7 16 L7 72 C 14 66, 42 65, 60 76" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="intro-splash__stroke" d="M60 20 C 78 9, 106 10, 113 16 L113 72 C 106 66, 78 65, 60 76" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <path class="intro-splash__stroke intro-splash__spine" d="M60 20 L60 76" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/>
-  </svg>
-  <p class="intro-splash__text">Đang mở cổng đăng ký...</p>
-</div>
-<!-- ===================================================================
-     CILM Hero Slider — nội dung lấy tự động từ 3 sự kiện mới tạo gần đây
-     nhất (xem register_controller._hero_events), không cần admin nhập tay.
-     Nút CTA mỗi slide link thẳng tới trang đăng ký của đúng sự kiện đó.
-=================================================================== -->
-{% if hero_events %}
+{% set icons = url_for('static', filename='register-theme/icons.svg') %}
+<section class="cm-hero">
+  <div class="cm-hero__copy">
+    <div class="cm-kicker">Hội thảo, tập huấn và trải nghiệm</div>
+    <h1>Kết nối tri thức.<br>Mở rộng trải nghiệm.</h1>
+    <p>Khám phá các hoạt động dành cho sinh viên, giảng viên và cộng đồng Trường Đại học Khoa học Xã hội và Nhân văn.</p>
+    <div class="cm-hero__actions"><a class="cm-btn cm-btn--primary" href="#su-kien">Khám phá sự kiện</a><a class="cm-textlink" href="#gioi-thieu">Tìm hiểu thêm</a></div>
+    <div class="cm-hero__note"><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg></span><span>Dễ dàng tìm kiếm và đăng ký hoạt động phù hợp.</span></div>
+  </div>
+  {% if hero_events %}
+  <div class="cm-hero__visual">
+    <article class="cm-feature" aria-label="Sự kiện nổi bật">
+      <div class="cm-feature__head">
+        <div class="cm-feature__brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>SỰ KIỆN CILM</span></div>
+        <span class="cm-feature__label">SỰ KIỆN NỔI BẬT</span>
+      </div>
+      {# Băng chiếu: nội dung lấy từ 3 sự kiện mới tạo gần nhất (register_controller._hero_events); bấm vào ảnh mở trang đăng ký #}
 <div class="hero-slider" id="heroSlider">
   {% for event in hero_events %}
     {# Chỉ hiện ảnh (đủ, contain, trên nền mờ); bấm vào ảnh mở trang đăng ký của sự kiện #}
@@ -41,11 +42,17 @@
     </div>
   {% endif %}
 </div>
-{% endif %}
+    </article>
+  </div>
+  {% endif %}
+</section>
 
-<!-- ===================================================================
-     Thanh tìm kiếm + lọc theo tháng / cơ sở / trạng thái
-=================================================================== -->
+<section class="cm-events" id="su-kien">
+  <div class="cm-heading">
+    <div class="cm-eyebrow"><span></span> CÙNG KHÁM PHÁ</div>
+    <h2>Sự kiện dành cho bạn</h2>
+    <p>Chọn một hoạt động phù hợp và bắt đầu hành trình khám phá.</p>
+  </div>
 <div class="filter-panel">
   <div class="filter-row">
     <div class="search-box">
@@ -71,7 +78,9 @@
     <button type="button" class="filter-tab" data-status="ended">Đã kết thúc</button>
   </div>
 </div>
+</section>
 {% endif %}
+
 <section class="admin-panel" id="events">
   <div class="panel-head">
     <div>
@@ -184,7 +193,28 @@
     {% endif %}
   {% endif %}
 </section>
+{% if not selected_event %}
+<section class="cm-about" id="gioi-thieu">
+  <div>
+    <div class="cm-eyebrow"><span></span> HỌC HỎI CÙNG NHAU</div>
+    <h2>Gặp gỡ, khám phá<br>và trưởng thành.</h2>
+    <p>Thư viện không chỉ là nơi lưu giữ tri thức, mà còn là không gian để mỗi ý tưởng được chia sẻ và phát triển.</p>
+  </div>
+  <div class="cm-about__items">
+    <div><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#book"></use></svg></span><div><strong>Tri thức hữu ích</strong><p>Những buổi chia sẻ gắn với học tập và nghiên cứu.</p></div></div>
+    <div><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#people"></use></svg></span><div><strong>Cộng đồng kết nối</strong><p>Gặp gỡ bạn bè, giảng viên và các chuyên gia.</p></div></div>
+    <div><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#spark"></use></svg></span><div><strong>Trải nghiệm mới</strong><p>Khám phá thư viện và những câu chuyện thú vị.</p></div></div>
+  </div>
+</section>
+{% endif %}
 {% endblock %}
+
+{% block site_footer %}{% if not selected_event %}
+<footer class="cm-footer"><div class="cm-footer__inner">
+  <div class="cm-footer__brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><div><strong>Trung tâm Thông tin, Thư viện và Bảo tàng</strong><span>Trường Đại học Khoa học Xã hội và Nhân văn, ĐHQG-HCM</span></div></div>
+  <div class="cm-footer__side"><span>CỔNG SỰ KIỆN CILM</span></div>
+</div></footer>
+{% endif %}{% endblock %}
 
 {% block scripts %}
 {% if not selected_event %}
