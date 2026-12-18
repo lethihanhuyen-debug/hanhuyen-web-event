@@ -2,17 +2,17 @@
   /* ===== BỘ QUY CHUẨN GIAO DIỆN (dùng chung cho mọi trang) ===== */
   /* Màu thương hiệu: kem - xanh dương - xanh lá. Nền nút xanh lá dùng --color-accent-strong
      (đủ tương phản với chữ trắng); --color-accent chỉ dùng cho viền, chấm, biểu tượng. */
-  --color-primary: #1976b8;
-  --color-primary-hover: #125c92;
-  --color-primary-dark: #0f5a96;
-  --color-accent: #2e9a5f;
-  --color-accent-strong: #1f7a4d;
-  --color-accent-strong-hover: #175f3b;
-  --color-bg: #f6f0e2;
-  --color-surface: #fffdf8;
-  --color-border: #e6dcc6;
-  --color-text: #1b5683;
-  --color-muted: #4a6f8c;
+  --color-primary: #0a78c2;
+  --color-primary-hover: #0862a0;
+  --color-primary-dark: #0862a0;
+  --color-accent: #2dacee;
+  --color-accent-strong: #0a78c2;
+  --color-accent-strong-hover: #0862a0;
+  --color-bg: #ffffff;
+  --color-surface: #ffffff;
+  --color-border: #dee7ef;
+  --color-text: #1d1d1f;
+  --color-muted: #5e6d77;
   /* màu trạng thái: xanh lá = thành công, vàng = chờ/cảnh báo, đỏ = lỗi */
   --color-success: #1d7a45;
   --color-success-bg: #e3f4ea;
@@ -50,7 +50,7 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
   --shadow-sm: 0 4px 12px rgba(20, 60, 100, 0.1);
-  --shadow-md: 0 12px 32px rgba(40, 90, 130, 0.12);
+  --shadow-md: 0 12px 32px rgba(32, 87, 130, 0.09);
   --shadow-lg: 0 22px 50px -12px rgba(25, 118, 184, 0.24);
   --control-h: 44px;
   --backdrop: rgba(15, 45, 80, 0.55);
@@ -60,7 +60,7 @@
   /* ===== Tên biến cũ giữ làm bí danh để các selector cũ không phải sửa ===== */
   --cloud-dancer: var(--color-bg);
   --mist-gray: var(--color-border);
-  --linen: #efe3c8;
+  --linen: #e7f4fd;
   --warm-taupe: var(--color-primary-dark);
   --cocoa-brown: var(--color-accent-strong);
   --sage-gray: var(--color-primary);
@@ -1007,7 +1007,7 @@ textarea:focus {
 }
 
 .btn--ghost {
-  background: #f6ecd6;
+  background: #f6faff;
   color: var(--warm-taupe);
 }
 
@@ -1153,7 +1153,7 @@ textarea:focus {
 .send-progress {
   height: 12px;
   border-radius: var(--radius-pill);
-  background: #f6ecd6;
+  background: #f6faff;
   overflow: hidden;
 }
 
@@ -2166,7 +2166,7 @@ th {
 
 .badge--muted {
   color: var(--soft-taupe);
-  background: #ede0c5;
+  background: #e7f4fd;
 }
 
 .certificate-summary {
@@ -2370,7 +2370,7 @@ a.hero-slide:focus-visible {
   gap: var(--space-2);
   padding: 6px 10px;
   border-radius: var(--radius-pill);
-  background: rgba(253, 250, 242, 0.7);
+  background: rgba(246, 250, 255, 0.7);
   backdrop-filter: blur(4px);
 }
 
@@ -4371,7 +4371,7 @@ td.col-num {
 }
 
 .chip:hover {
-  border-color: #cbbd9c;
+  border-color: #c3d6e3;
   color: var(--color-text);
 }
 
@@ -4413,13 +4413,13 @@ td.col-num {
 .list-table th {
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--color-border);
-  background: #faf6ec;
+  background: #f6faff;
   letter-spacing: 0.03em;
 }
 
 .list-table td {
   padding: 7px var(--space-3);
-  border-bottom-color: #f0e8d8;
+  border-bottom-color: #edf3f5;
   font-size: var(--text-sm);
 }
 
