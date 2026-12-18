@@ -1,0 +1,118 @@
+{% extends 'base.html' %}
+{% block title %}Khóa API | Quản trị{% endblock %}
+
+{% block head %}
+<style>
+  .key-box { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+  .key-box dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--text-sm); }
+  .key-box dt { color: var(--muted); }
+  .key-box dd { margin: 0; overflow-wrap: anywhere; }
+  .key-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+  .key-once { padding: var(--space-4); border: 2px solid var(--color-primary); border-radius: var(--radius-md); background: var(--linen); }
+  .key-once code { display: block; margin: var(--space-3) 0; padding: var(--space-3); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-md); overflow-wrap: anywhere; user-select: all; }
+  .key-box [hidden], .key-once[hidden] { display: none !important; }
+  .key-help pre { padding: var(--space-3); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-size: var(--text-sm); }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="staff-titlebar">
+    <p class="eyebrow">Quản trị</p>
+    <a class="btn btn--back" href="{{ url_for('admin.index') }}">← Quay lại</a>
+  </div>
+  <div class="panel-head">
+    <div>
+      <h1>Khóa API</h1>
+      <p class="muted">Khóa cho hệ thống thống kê/KPI bên ngoài lấy <strong>số sự kiện</strong> và <strong>lượt đăng ký</strong>. API chỉ đọc, không có dữ liệu cá nhân. Chỉ quản trị cao cấp thấy trang này.</p>
+    </div>
+  </div>
+
+  <div id="pageMessage" class="message message--error" hidden></div>
+
+  <div id="newKey" class="key-once" hidden>
+    <strong>Khóa mới — hãy sao chép ngay, khóa chỉ hiện MỘT LẦN.</strong>
+    <code id="newKeyText"></code>
+    <div class="key-actions">
+      <button class="btn btn--primary" type="button" id="copyButton">Sao chép khóa</button>
+    </div>
+    <p class="muted">Đưa khóa này cho bên thống kê và lưu ở phía máy chủ của họ. Đóng hoặc tải lại trang là không xem lại được; khi đó hãy tạo khóa mới.</p>
+  </div>
+
+  <div class="key-box">
+    <div id="statusEmpty" hidden><strong>Chưa có khóa nào đang hoạt động.</strong> API KPI đang tắt.</div>
+    <dl id="statusInfo" hidden>
+      <dt>Khóa đang dùng</dt><dd><code id="infoPrefix"></code>…</dd>
+      <dt>Tạo bởi</dt><dd id="infoBy"></dd>
+      <dt>Tạo lúc</dt><dd id="infoAt"></dd>
+      <dt>Lần dùng gần nhất</dt><dd id="infoUsed"></dd>
+    </dl>
+    <div class="key-actions">
+      <button class="btn btn--primary" type="button" id="createButton">Tạo khóa mới</button>
+      <button class="btn btn--ghost" type="button" id="revokeButton" hidden>Thu hồi khóa</button>
+    </div>
+    <p class="muted">Tạo khóa mới sẽ <strong>thu hồi khóa cũ ngay</strong> (bên thống kê phải cập nhật khóa mới).</p>
+  </div>
+
+  <div class="key-help">
+    <h2>Cách gọi</h2>
+    <pre>GET {{ request.host_url }}api/kpi/tong-quan?nam=2026
+Authorization: Bearer &lt;khóa&gt;</pre>
+    <p class="muted">Gọi từ máy chủ của web thống kê qua HTTPS, không đặt khóa trong JavaScript của trình duyệt. <code>nam</code> là năm báo cáo N = 01/10/(N−1) – 30/9/N; bỏ trống thì lấy năm hiện tại.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  function say(text, kind) {
+    const box = $('pageMessage');
+    box.hidden = !text;
+    box.className = 'message message--' + (kind || 'success');
+    box.textContent = text || '';
+  }
+  async function call(url, options) {
+    const response = await apiFetchQuiet(url, options);
+    return response.json().catch(() => ({ success: false, message: 'Phản hồi không hợp lệ từ máy chủ.' }));
+  }
+  function show(info) {
+    $('statusEmpty').hidden = !!info;
+    $('statusInfo').hidden = !info;
+    $('revokeButton').hidden = !info;
+    if (info) {
+      $('infoPrefix').textContent = info.prefix;
+      $('infoBy').textContent = info.created_by || '—';
+      $('infoAt').textContent = info.created_at || '—';
+      $('infoUsed').textContent = info.last_used_at || 'Chưa dùng';
+    }
+  }
+  async function load() {
+    const data = await call('/api/admin/api-key');
+    if (!data.success) { say(data.message || 'Không tải được thông tin khóa.', 'error'); return; }
+    show(data.data);
+  }
+  $('createButton').addEventListener('click', async () => {
+    if (!confirm('Tạo khóa mới? Khóa cũ (nếu có) sẽ bị thu hồi ngay.')) return;
+    const data = await call('/api/admin/api-key', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    if (!data.success) { say(data.message || 'Không tạo được khóa.', 'error'); return; }
+    say(data.message, 'success');
+    $('newKeyText').textContent = data.key;
+    $('newKey').hidden = false;
+    show(data.data);
+  });
+  $('revokeButton').addEventListener('click', async () => {
+    if (!confirm('Thu hồi khóa? API KPI sẽ tắt cho đến khi tạo khóa mới.')) return;
+    const data = await call('/api/admin/api-key/revoke', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    say(data.message, data.success ? 'success' : 'error');
+    if (data.success) { $('newKey').hidden = true; $('newKeyText').textContent = ''; show(null); }
+  });
+  $('copyButton').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('newKeyText').textContent); say('Đã sao chép khóa.', 'success'); }
+    catch (e) { say('Không tự sao chép được, hãy bôi đen khóa và sao chép thủ công.', 'error'); }
+  });
+  load();
+})();
+</script>
+{% endblock %}

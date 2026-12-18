@@ -5,6 +5,7 @@ db = SQLAlchemy()
 
 from event_checkin.models.admin import Admin  # noqa: E402,F401
 from event_checkin.models.audit_log import AuditLog  # noqa: E402,F401
+from event_checkin.models.api_key import ApiKey  # noqa: E402,F401
 from event_checkin.models.password_reset import PasswordReset  # noqa: E402,F401
 from event_checkin.models.certificate import Certificate  # noqa: E402,F401
 from event_checkin.models.checkin import CheckIn  # noqa: E402,F401

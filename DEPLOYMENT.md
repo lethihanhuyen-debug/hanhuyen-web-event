@@ -442,15 +442,9 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
 
 ## 10. API KPI cho hệ thống thống kê bên ngoài (tùy chọn)
 
-API chỉ đọc, trả **số sự kiện** và **lượt đăng ký** theo năm báo cáo. Không có dữ liệu cá nhân. Mặc định TẮT.
+API chỉ đọc, trả **số sự kiện** và **lượt đăng ký** theo năm báo cáo. Không có dữ liệu cá nhân. Mặc định TẮT (chưa có khóa nào).
 
-**Bật:** tạo khóa rồi đặt vào `.env` trên server, khởi động lại service.
-
-```powershell
-python -c "import secrets; print(secrets.token_urlsafe(32))"   # in ra khóa; dán vào .env: KPI_API_KEY=<khóa>
-```
-
-Khóa phải từ 24 ký tự trở lên, không đưa lên GitHub. Không đặt khóa (hoặc quá ngắn) thì API trả 404. Giới hạn mặc định 60 lần/phút mỗi IP (`KPI_API_RATE_LIMIT`), tính cả lần sai khóa.
+**Tạo khóa:** đăng nhập bằng tài khoản **super_admin** → trang Quản trị → thẻ **Khóa API** (`/admin/api-key`) → **Tạo khóa mới**. Khóa chỉ hiện MỘT LẦN, hãy sao chép ngay; DB chỉ lưu băm sha256 nên không xem lại được. Tạo khóa mới thì khóa cũ bị thu hồi ngay; có nút **Thu hồi khóa** để tắt API. Mọi thao tác ghi vào Nhật ký hoạt động. Bảng `api_keys` là bảng mới, tự tạo khi app khởi động (không cần chạy migration, không đụng bảng cũ). Không cần sửa `.env`.
 
 **Gọi (từ backend của web thống kê, qua HTTPS; không đặt khóa trong JavaScript của trình duyệt):**
 
@@ -466,4 +460,4 @@ Authorization: Bearer <khóa>        (hoặc header X-API-Key: <khóa>)
  "so_su_kien": 12, "luot_dang_ky": 340, "tinh_den": "2026-12-18T10:30:00"}
 ```
 
-Quy tắc đếm: chỉ sự kiện đã bắt đầu (giờ Việt Nam), bỏ sự kiện hủy/nháp, chỉ đăng ký còn hiệu lực, một người trong một sự kiện tính 1 lượt (3 sự kiện = 3 lượt). Lỗi: 401 sai/thiếu khóa, 400 `nam` không hợp lệ, 429 quá giới hạn. Gợi ý: web thống kê gọi mỗi 1–5 phút và lưu tạm kết quả. Đổi khóa: sửa `.env` và khởi động lại service, báo bên thống kê cập nhật khóa mới.
+Quy tắc đếm: chỉ sự kiện đã bắt đầu (giờ Việt Nam), bỏ sự kiện hủy/nháp, chỉ đăng ký còn hiệu lực, một người trong một sự kiện tính 1 lượt (3 sự kiện = 3 lượt). Lỗi: 404 chưa có khóa (API tắt), 401 sai/thiếu khóa, 400 `nam` không hợp lệ, 429 quá giới hạn (mặc định 60 lần/phút mỗi IP, `KPI_API_RATE_LIMIT`, tính cả lần sai khóa). Gợi ý: web thống kê gọi mỗi 1–5 phút và lưu tạm kết quả.
