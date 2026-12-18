@@ -21,6 +21,12 @@ class HomePageTest(AppTestCase):
         self.assertNotIn("Giao diện minh họa", html)
         self.assertNotIn("chưa kết nối", html)
 
+    def test_featured_slide_shows_event_info(self):
+        html = app.test_client().get("/").get_data(as_text=True)
+        if 'id="heroSlider"' in html:  # chỉ có khi DB có sự kiện
+            for cls in ("hero-slide__title", "hero-slide__meta", "hero-slide__cta"):
+                self.assertIn(cls, html)
+
     def test_api_returns_cards_and_keeps_json_shape(self):
         c = app.test_client()
         for url in ("/api/events/month-groups", "/api/events/search?status=all"):

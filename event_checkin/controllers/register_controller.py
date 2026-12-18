@@ -32,6 +32,14 @@ HONEYPOT_FIELD = "ghi_chu_noi_bo"
 register_limiter = PerIpRateLimiter()
 
 
+def _hero_date_text(event):
+    """Ngày hiển thị trên thẻ sự kiện nổi bật: 18/12/2026, hoặc 18/12 – 19/12/2026 nếu kéo dài nhiều ngày."""
+    start, end = event.ngay_bat_dau, event.ngay_ket_thuc
+    if end and end.date() != start.date():
+        return f"{start.strftime('%d/%m')} – {end.strftime('%d/%m/%Y')}"
+    return start.strftime("%d/%m/%Y")
+
+
 def _hero_events():
     """Banner trang đăng ký lấy nội dung từ 3 sự kiện mới tạo gần đây nhất --
     thay cho banner tĩnh admin phải tự nhập tay. Chỉ hiện ảnh; bấm vào ảnh mở trang
@@ -46,6 +54,9 @@ def _hero_events():
             "title": event.ten_su_kien,
             "hinh": event.hinh,  # ảnh hiển thị: xem _event_media.html (ảnh mặc định nếu trống)
             "link": url_for("register.event_register", event_id=event.id),
+            "status": event.computed_status,
+            "date_text": _hero_date_text(event),
+            "co_so": event.co_so or "",
         })
     return result
 
