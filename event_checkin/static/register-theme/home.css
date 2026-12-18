@@ -66,13 +66,22 @@
 .cm-heading h2, .cm-about h2 { margin: 12px 0 8px; background: none; color: var(--cm-ink); -webkit-text-fill-color: currentColor; font-size: clamp(26px, 3vw, 36px); line-height: 1.22; letter-spacing: -.035em; }
 .cm-heading p, .cm-about > div > p { margin: 0; color: #697783; font-size: 15px; }
 
-/* bộ lọc: giữ nguyên id/class mà script dùng, chỉ đổi màu và bo góc theo mẫu */
-.cm-home .filter-panel { background: #fff; border: 1px solid var(--cm-line); border-radius: 9px; box-shadow: var(--cm-shadow); animation: none; }
-.cm-home .search-input, .cm-home .filter-select { height: 44px; border: 1px solid #d5e4eb; border-radius: 6px; background: #f4f7fa; color: #244e63; font-family: CmSans, "Segoe UI", sans-serif; }
-.cm-home .search-input:focus, .cm-home .filter-select:focus { border-color: #2dacee; box-shadow: 0 0 0 3px #e4f4fd; background: #fff; }
-.cm-home .filter-tab { border: 1px solid transparent; border-radius: 6px; background: transparent; color: #526f80; font-family: CmSans, "Segoe UI", sans-serif; }
-.cm-home .filter-tab:hover { background: #f0f8fd; color: var(--cm-blue); border-color: transparent; }
-.cm-home .filter-tab.is-active { background: var(--cm-blue); border-color: var(--cm-blue); color: #fff; }
+/* bộ lọc: 1 hàng như mẫu (ô tìm kiếm + 2 ô chọn + nút trạng thái); giữ nguyên id/class mà script dùng */
+.cm-home .filter-panel { display: flex; align-items: center; gap: 12px; padding: 12px; margin-bottom: 26px; background: #fff; border: 1px solid #dfe8ef; border-radius: 9px; box-shadow: 0 4px 16px rgba(30, 87, 132, .045); animation: none; }
+.cm-home .filter-row { flex: 1 1 auto; min-width: 0; margin: 0; grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.cm-home .search-input, .cm-home .filter-select { height: 44px; border: 1px solid #d5e4eb; border-radius: 6px; background-color: #f4f7fa; color: #244e63; font-family: CmSans, "Segoe UI", sans-serif; font-size: 14px; }
+.cm-home .search-input { padding-left: 40px; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2368869a' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: 13px center; background-size: 18px; }
+.cm-home .search-input:focus, .cm-home .filter-select:focus { border-color: #2dacee; box-shadow: 0 0 0 3px #e4f4fd; background-color: #fff; }
+.cm-home .filter-tabs { flex: 0 0 auto; flex-wrap: nowrap; gap: 2px; }
+.cm-home .filter-tab { padding: 10px 14px; border: 0; border-radius: 6px; background: transparent; color: #526f80; font-family: CmSans, "Segoe UI", sans-serif; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.cm-home .filter-tab:hover { background: #f0f8fd; color: var(--cm-blue); }
+.cm-home .filter-tab.is-active { background: #e4f4fd; color: #0a6aae; }
+@media (max-width: 1100px) {
+  .cm-home .filter-panel { flex-wrap: wrap; }
+  .cm-home .filter-row { flex: 1 1 100%; }
+  .cm-home .filter-tabs { flex-wrap: wrap; width: 100%; padding-top: 6px; border-top: 1px solid #edf3f4; }
+}
+@media (max-width: 640px) { .cm-home .filter-row { grid-template-columns: minmax(0, 1fr); } }
 
 .cm-home #events.admin-panel { padding: 0; background: none; border: 0; box-shadow: none; }
 .cm-home #events .panel-head { display: none; }
@@ -83,21 +92,22 @@
 .cm-card:hover { transform: translateY(-2px); box-shadow: 0 16px 36px rgba(32, 87, 130, .14); }
 .cm-card__media { display: block; }
 .cm-card__media .event-media { border-radius: 0; }
-.cm-card__body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 18px 20px 20px; }
-.cm-status { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; font-size: 12px; font-weight: 700; }
+.cm-card__body { display: flex; flex-direction: column; gap: 10px; flex: 1; padding: 20px 20px 0; }
+.cm-status { display: inline-flex; align-items: center; gap: 7px; align-self: flex-start; font-size: 14px; font-weight: 700; }
 .cm-status > span { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-.cm-status--upcoming { color: #0877b9; }
-.cm-status--ongoing { color: #1b8c5a; }
+.cm-status--upcoming { color: #68869a; }
+.cm-status--ongoing { color: #0a78c2; }
 .cm-status--ended { color: #7a8794; }
-.cm-card h3 { margin: 0; font-size: 18px; line-height: 1.35; letter-spacing: -.02em; background: none; -webkit-text-fill-color: currentColor; }
+.cm-card h3 { margin: 0; font-size: 19px; line-height: 1.4; letter-spacing: -.02em; background: none; -webkit-text-fill-color: currentColor; }
 .cm-card h3 a { color: var(--cm-ink); text-decoration: none; overflow-wrap: anywhere; }
 .cm-card h3 a:hover { color: var(--cm-blue); }
-.cm-card__desc { margin: 0; color: var(--cm-text); font-size: 14px; line-height: 1.65; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
-.cm-card__meta { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: #5a6b77; }
-.cm-card__meta span { display: inline-flex; align-items: center; gap: 6px; }
+.cm-card__desc { margin: 0; color: #7b8791; font-size: 14px; line-height: 1.6; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+.cm-card__meta { display: flex; flex-direction: column; gap: 9px; margin-top: 8px; padding-top: 16px; border-top: 1px solid #e9eff3; font-size: 14px; color: #6f7c86; }
+.cm-card__meta span { display: inline-flex; align-items: center; gap: 9px; }
 .cm-card__meta svg { width: 16px; height: 16px; color: var(--cm-blue); }
-.cm-card__reg { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #7a8d99; }
-.cm-card__link { margin-top: auto; padding-top: 4px; color: #126fb1; font-weight: 700; font-size: 14px; text-decoration: none; }
+.cm-card__reg { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: #8a98a3; }
+.cm-card__link { margin: auto -20px 0; padding: 14px 20px 16px; border-top: 1px solid #e9eff3; color: #126fb1; font-weight: 700; font-size: 14px; text-decoration: none; }
+.cm-card__reg { margin-bottom: 14px; }
 .cm-card__link:hover { text-decoration: underline; }
 
 .cm-home .event-load-more .btn { border: 1px solid #9ccbe8; border-radius: 5px; background: #fff; color: #0877bd; font-family: CmSans, "Segoe UI", sans-serif; font-weight: 700; }

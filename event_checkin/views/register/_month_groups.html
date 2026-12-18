@@ -21,10 +21,13 @@
             </span>
             <h3><a href="{{ link }}">{{ event.ten_su_kien }}</a></h3>
             <p class="cm-card__desc">{{ event.mo_ta or 'Chưa có mô tả.' }}</p>
+            {% set d1 = event.ngay_bat_dau %}{% set d2 = event.ngay_ket_thuc %}
             <div class="cm-card__meta">
               <span><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg>
-                {%- if event.ngay_ket_thuc and event.ngay_bat_dau.date() != event.ngay_ket_thuc.date() %} {{ event.ngay_bat_dau.strftime('%d/%m') }} – {{ event.ngay_ket_thuc.strftime('%d/%m/%Y') }}
-                {%- else %} {{ event.ngay_bat_dau.strftime('%d/%m/%Y') }}{% endif %}</span>
+                {%- if d2 and d1.date() != d2.date() -%}
+                  {%- if d1.month == d2.month and d1.year == d2.year %} {{ d1.day }} – {{ d2.day }} tháng {{ d1.month }}, {{ d1.year }}
+                  {%- else %} {{ d1.day }} tháng {{ d1.month }}, {{ d1.year }} – {{ d2.day }} tháng {{ d2.month }}, {{ d2.year }}{% endif -%}
+                {%- else %} {{ d1.day }} tháng {{ d1.month }}, {{ d1.year }}{% endif %}</span>
               {# Chỉ hiện cơ sở ở danh sách; địa điểm cụ thể (dia_diem) hiện ở trang chi tiết sự kiện #}
               <span><svg aria-hidden="true"><use href="{{ icons }}#pin"></use></svg> {{ event.co_so or 'Chưa cập nhật' }}</span>
             </div>
