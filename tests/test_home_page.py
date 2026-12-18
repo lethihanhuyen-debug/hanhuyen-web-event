@@ -17,6 +17,7 @@ class HomePageTest(AppTestCase):
         self.assertIn("register-theme/home.css", html)
         self.assertIn("cm-home", html)
         self.assertIn("/login", html)  # nút đăng nhập còn
+        self.assertIn('href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer"', html)  # nút về thư viện
         self.assertNotIn("Giao diện minh họa", html)
         self.assertNotIn("chưa kết nối", html)
 
