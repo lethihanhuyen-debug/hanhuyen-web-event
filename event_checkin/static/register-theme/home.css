@@ -47,6 +47,17 @@
 .cm-feature__label { font-size: 11px; font-weight: 700; color: var(--cm-blue); background: #e4f4fd; border-radius: 4px; padding: 4px 8px; }
 .cm-feature .hero-slider { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
 
+/* ---- dải 3 mục dưới phần mở đầu ---- */
+.cm-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 36px; padding: 16px 0 18px; border-top: 1px solid #dceaf3; border-bottom: 1px solid #dceaf3; }
+.cm-strip > div { padding: 0 24px; border-left: 1px solid #dceaf3; }
+.cm-strip > div:first-child { padding-left: 0; border-left: 0; }
+.cm-strip strong { display: block; color: #30363b; font-size: 13px; }
+.cm-strip span { display: block; margin-top: 3px; color: #71808b; font-size: 13px; }
+@media (max-width: 640px) {
+  .cm-strip { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .cm-strip > div, .cm-strip > div:first-child { padding: 0; border-left: 0; }
+}
+
 /* ---- danh sách sự kiện ---- */
 .cm-events { padding-top: 12px; scroll-margin-top: 100px; }
 .cm-heading { margin-bottom: 22px; }
