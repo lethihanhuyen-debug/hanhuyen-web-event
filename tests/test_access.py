@@ -21,6 +21,7 @@ EXPECTED_PUBLIC = {
     "certificates.download", "certificates.view_certificate", "certificates.verify",
     "certificates.token_download", "certificates.token_view", "certificates.token_verify",
     "admin.login_page", "admin.me", "admin.login", "admin.logout",
+    "kpi.overview",
     "password.forgot_page", "password.forgot_api", "password.reset_page", "password.reset_api",
 }
 # Mọi tài khoản đã đăng nhập (kể cả đang bị bắt đổi mật khẩu tạm)

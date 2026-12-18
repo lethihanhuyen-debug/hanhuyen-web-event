@@ -66,6 +66,10 @@ class Config:
     # Số lần gửi form đăng ký tối đa mỗi phút cho MỖI IP (/register và /api/register, tính cả lần bị từ chối). Để 30
     # vì sinh viên dùng chung Wi-Fi trường (chung 1 IP công cộng). Quá mức -> 429 "Bạn thao tác quá nhanh...".
     REGISTER_RATE_LIMIT = int(os.getenv("REGISTER_RATE_LIMIT", "30"))
+    # API KPI chỉ đọc (/api/kpi/tong-quan) cho hệ thống thống kê bên ngoài. Không đặt KPI_API_KEY (hoặc ngắn hơn 24 ký tự)
+    # thì API tắt. Tạo khóa: python -c "import secrets; print(secrets.token_urlsafe(32))"
+    KPI_API_KEY = os.getenv("KPI_API_KEY", "")
+    KPI_API_RATE_LIMIT = int(os.getenv("KPI_API_RATE_LIMIT", "60"))
     # Ảnh (banner) sự kiện: IIS/Flask phục vụ qua /static/events/... nên trên server PHẢI để mặc định. Biến môi trường
     # chỉ dùng khi chạy thử m008 trên một bản sao thư mục ảnh.
     EVENT_IMAGE_DIR = Path(os.getenv("EVENT_IMAGE_DIR") or (BASE_DIR / "event_checkin" / "static" / "events"))

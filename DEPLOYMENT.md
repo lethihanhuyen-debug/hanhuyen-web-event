@@ -439,3 +439,31 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
   - **Quên mật khẩu qua email** dùng đúng cấu hình gửi thư sẵn có (`MAIL_USERNAME`, `MAIL_PASSWORD` trong `.env`). Chưa cấu hình thì người dùng vẫn thấy câu "Đã gửi liên kết đặt lại mật khẩu…" nhưng không có thư nào được gửi; khi đó dùng chức năng "Đặt lại mật khẩu" của super_admin. Ở môi trường dev (không phải production) liên kết đặt lại được in vào cửa sổ log để thử.
   - Đường dẫn trong thư là địa chỉ tuyệt đối dựng từ domain mà người dùng đang truy cập; sau IIS/ARR cần giữ cấu hình `X-Forwarded-Proto/Host` hiện có thì liên kết mới đúng `https://…`.
   - Chỉ mục `audit_logs (action, created_at)` dùng cho giới hạn quên mật khẩu **đã có sẵn trong m006**.
+
+## 10. API KPI cho hệ thống thống kê bên ngoài (tùy chọn)
+
+API chỉ đọc, trả **số sự kiện** và **lượt đăng ký** theo năm báo cáo. Không có dữ liệu cá nhân. Mặc định TẮT.
+
+**Bật:** tạo khóa rồi đặt vào `.env` trên server, khởi động lại service.
+
+```powershell
+python -c "import secrets; print(secrets.token_urlsafe(32))"   # in ra khóa; dán vào .env: KPI_API_KEY=<khóa>
+```
+
+Khóa phải từ 24 ký tự trở lên, không đưa lên GitHub. Không đặt khóa (hoặc quá ngắn) thì API trả 404. Giới hạn mặc định 60 lần/phút mỗi IP (`KPI_API_RATE_LIMIT`), tính cả lần sai khóa.
+
+**Gọi (từ backend của web thống kê, qua HTTPS; không đặt khóa trong JavaScript của trình duyệt):**
+
+```
+GET https://<tên-miền>/api/kpi/tong-quan?nam=2026
+Authorization: Bearer <khóa>        (hoặc header X-API-Key: <khóa>)
+```
+
+`nam` là năm báo cáo N = 01/10/(N-1) – 30/9/N; bỏ trống thì lấy năm báo cáo hiện tại. Kết quả:
+
+```json
+{"success": true, "nam": 2026, "ky": {"tu": "2025-10-01", "den": "2026-09-30"},
+ "so_su_kien": 12, "luot_dang_ky": 340, "tinh_den": "2026-12-18T10:30:00"}
+```
+
+Quy tắc đếm: chỉ sự kiện đã bắt đầu (giờ Việt Nam), bỏ sự kiện hủy/nháp, chỉ đăng ký còn hiệu lực, một người trong một sự kiện tính 1 lượt (3 sự kiện = 3 lượt). Lỗi: 401 sai/thiếu khóa, 400 `nam` không hợp lệ, 429 quá giới hạn. Gợi ý: web thống kê gọi mỗi 1–5 phút và lưu tạm kết quả. Đổi khóa: sửa `.env` và khởi động lại service, báo bên thống kê cập nhật khóa mới.
