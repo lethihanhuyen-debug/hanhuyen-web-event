@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% block title %}Sự kiện đã tổ chức | Quản trị{% endblock %}
+
+{% block head %}
+<style>
+  .past-form { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-3); margin-bottom: var(--space-5); }
+  .past-form label { display: grid; gap: var(--space-1); font-weight: 600; font-size: var(--text-sm); }
+  .past-form input, .past-form select { width: 100%; height: var(--control-h); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; font: inherit; }
+  .past-form .wide { grid-column: span 2; }
+  .past-form__actions { grid-column: 1 / -1; display: flex; gap: var(--space-3); flex-wrap: wrap; }
+  .past-totals { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; margin-bottom: var(--space-4); }
+  .past-totals select { height: var(--control-h); padding: 0 var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); font: inherit; }
+  @media (max-width: 760px) { .past-form { grid-template-columns: minmax(0, 1fr); } .past-form .wide { grid-column: auto; } }
+</style>
+{% endblock %}
+
+{% block container_class %}container--wide{% endblock %}
+
+{% block content %}
+<section class="admin-panel admin-panel--wide">
+  <div class="staff-titlebar">
+    <p class="eyebrow">Quản trị</p>
+    <a class="btn btn--back" href="{{ url_for('admin.index') }}">← Quay lại</a>
+  </div>
+  <div class="panel-head">
+    <div>
+      <h1>Sự kiện đã tổ chức</h1>
+      <p class="muted">Nhập các sự kiện đã làm mà không đăng ký qua web. Chỉ dùng cho số liệu: không hiện ở trang chủ. Sự kiện đã có trên hệ thống thì được đếm tự động, đừng nhập lại.</p>
+    </div>
+  </div>
+
+  <div id="pageMessage" class="message message--error" hidden></div>
+
+  <form id="pastForm" class="past-form" novalidate>
+    <label class="wide">Tên sự kiện <input name="ten_su_kien" maxlength="255" required autocomplete="off"></label>
+    <label>Ngày tổ chức <input name="ngay" type="date" max="{{ today }}" required></label>
+    <label>Số người đăng ký <input name="so_dang_ky" type="number" min="0" max="100000" step="1" inputmode="numeric" required></label>
+    <label>Cơ sở
+      <select name="co_so">
+        <option value="">—</option>
+        {% for choice in co_so_choices %}<option value="{{ choice }}">{{ choice }}</option>{% endfor %}
+      </select>
+    </label>
+    <label class="wide">Ghi chú <input name="ghi_chu" maxlength="500" autocomplete="off"></label>
+    <div class="past-form__actions">
+      <button class="btn btn--primary" type="submit" id="saveButton">Thêm sự kiện</button>
+      <button class="btn btn--ghost" type="button" id="cancelButton" hidden>Hủy sửa</button>
+    </div>
+  </form>
+
+  <div class="past-totals">
+    <label>Năm báo cáo
+      <select id="yearSelect">
+        {% for y in range(current_year, current_year - 6, -1) %}<option value="{{ y }}">{{ y }} (01/10/{{ y - 1 }} – 30/9/{{ y }})</option>{% endfor %}
+      </select>
+    </label>
+    <div id="totals" class="muted" aria-live="polite"></div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-scroll">
+      <table class="list-table">
+        <thead><tr><th>Ngày</th><th>Tên sự kiện</th><th>Cơ sở</th><th>Số đăng ký</th><th>Ghi chú</th><th class="col-actions"><span class="sr-only">Thao tác</span></th></tr></thead>
+        <tbody id="rows"><tr><td colspan="6" class="table-empty">Đang tải…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const form = $('pastForm');
+  const API = '/api/admin/su-kien-bo-sung';
+  let editing = null;
+  function say(text, kind) {
+    const box = $('pageMessage');
+    box.hidden = !text;
+    box.className = 'message message--' + (kind || 'success');
+    box.textContent = text || '';
+  }
+  async function call(url, data) {
+    const options = data === undefined ? undefined
+      : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
+    const response = await apiFetchQuiet(url, options);
+    return response.json().catch(() => ({ success: false, message: 'Phản hồi không hợp lệ từ máy chủ.' }));
+  }
+  function el(tag, text, className) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+  const vn = (iso) => iso.split('-').reverse().join('/');
+  function reportYear(iso) { const [y, m] = iso.split('-').map(Number); return m >= 10 ? y + 1 : y; }
+  function stopEditing() {
+    editing = null; form.reset();
+    $('saveButton').textContent = 'Thêm sự kiện'; $('cancelButton').hidden = true;
+  }
+  async function load() {
+    const data = await call(API + '?nam=' + $('yearSelect').value);
+    if (!data.success) { say(data.message || 'Không tải được danh sách.', 'error'); return; }
+    const t = data.totals;
+    $('totals').textContent = `Tổng: ${t.he_thong.su_kien + t.bo_sung.su_kien} sự kiện, ${t.he_thong.dang_ky + t.bo_sung.dang_ky} lượt đăng ký `
+      + `(tự đếm trên web: ${t.he_thong.su_kien} / ${t.he_thong.dang_ky}; nhập bổ sung: ${t.bo_sung.su_kien} / ${t.bo_sung.dang_ky})`;
+    const body = $('rows'); body.replaceChildren();
+    if (!data.data.length) {
+      const tr = el('tr'); const td = el('td', 'Chưa nhập sự kiện nào trong năm này.', 'table-empty'); td.colSpan = 6; tr.append(td); body.append(tr); return;
+    }
+    data.data.forEach((row) => {
+      const tr = el('tr');
+      [vn(row.ngay), row.ten_su_kien, row.co_so || '—', String(row.so_dang_ky), row.ghi_chu].forEach((v) => tr.append(el('td', v)));
+      const actions = el('td', undefined, 'col-actions');
+      const edit = el('button', 'Sửa', 'btn btn--ghost btn--sm'); edit.type = 'button';
+      edit.addEventListener('click', () => {
+        editing = row.id;
+        ['ten_su_kien', 'ngay', 'so_dang_ky', 'co_so', 'ghi_chu'].forEach((k) => { form.elements[k].value = row[k]; });
+        $('saveButton').textContent = 'Lưu thay đổi'; $('cancelButton').hidden = false;
+        form.scrollIntoView({ behavior: 'smooth' });
+      });
+      const remove = el('button', 'Xóa', 'btn btn--ghost btn--sm'); remove.type = 'button';
+      remove.addEventListener('click', async () => {
+        if (!confirm(`Xóa "${row.ten_su_kien}" khỏi số liệu?`)) return;
+        const result = await call(`${API}/${row.id}/delete`, {});
+        say(result.message, result.success ? 'success' : 'error');
+        if (editing === row.id) stopEditing();
+        load();
+      });
+      actions.append(edit, ' ', remove); tr.append(actions); body.append(tr);
+    });
+  }
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const payload = Object.fromEntries(new FormData(form));
+    $('saveButton').disabled = true;
+    const result = await call(editing ? `${API}/${editing}` : API, payload);
+    $('saveButton').disabled = false;
+    say(result.message, result.success ? 'success' : 'error');
+    if (!result.success) return;
+    const year = String(reportYear(result.data.ngay));
+    if ([...$('yearSelect').options].some((o) => o.value === year)) $('yearSelect').value = year;
+    stopEditing();
+    load();
+  });
+  $('cancelButton').addEventListener('click', stopEditing);
+  $('yearSelect').addEventListener('change', load);
+  load();
+})();
+</script>
+{% endblock %}

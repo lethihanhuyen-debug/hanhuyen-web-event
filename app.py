@@ -16,6 +16,7 @@ from event_checkin.controllers.checkin_controller import checkin_bp
 from event_checkin.controllers.kpi_controller import kpi_bp
 from event_checkin.controllers.lucky_draw_controller import lucky_bp
 from event_checkin.controllers.password_controller import password_bp
+from event_checkin.controllers.past_event_controller import past_event_bp
 from event_checkin.controllers.register_controller import register_bp
 from event_checkin.controllers.staff_controller import staff_bp
 from event_checkin.extensions import mail
@@ -205,6 +206,7 @@ def create_app():
     app.register_blueprint(staff_bp)
     app.register_blueprint(password_bp)
     app.register_blueprint(kpi_bp)
+    app.register_blueprint(past_event_bp)
     app.register_blueprint(account_bp)
 
     with app.app_context():
