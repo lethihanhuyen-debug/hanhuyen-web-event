@@ -11,7 +11,14 @@
 <section class="cm-hero">
   <div class="cm-hero__copy">
     <div class="cm-kicker">Hội thảo, tập huấn và trải nghiệm</div>
+    {# Tiêu đề = tên sự kiện đang hiện ở banner (script băng chiếu đổi cùng lúc); chưa có sự kiện nào thì dùng khẩu hiệu #}
+    {% if hero_events %}
+    <h1 class="cm-hero__title" id="heroTitle">
+      {% for event in hero_events %}<span class="cm-hero__name{% if loop.first %} is-active{% endif %}">{{ event.title }}</span>{% endfor %}
+    </h1>
+    {% else %}
     <h1>Kết nối tri thức.<br>Mở rộng trải nghiệm.</h1>
+    {% endif %}
     <p>Khám phá các hoạt động dành cho sinh viên, giảng viên và cộng đồng Trường Đại học Khoa học Xã hội và Nhân văn.</p>
     <div class="cm-hero__actions"><a class="cm-btn cm-btn--primary" href="#su-kien">Khám phá sự kiện</a><a class="cm-textlink" href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer">Tìm hiểu về thư viện</a></div>
     <div class="cm-hero__note"><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg></span><span>Dễ dàng tìm kiếm và đăng ký hoạt động phù hợp.</span></div>
@@ -274,6 +281,7 @@
         if (i === current) slide.removeAttribute('tabindex'); else slide.setAttribute('tabindex', '-1');  // Tab chỉ vào slide đang hiện
       });
       dots.forEach((dot, i) => dot.classList.toggle('is-active', i === current));
+      document.querySelectorAll('#heroTitle .cm-hero__name').forEach((name, i) => name.classList.toggle('is-active', i === current));
     }
 
     function restartAutoplay() {
