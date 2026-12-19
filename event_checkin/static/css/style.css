@@ -876,7 +876,10 @@ a {
 h1 {
   margin: 0;
   font-size: clamp(2rem, 3vw, 3.2rem);
-  line-height: 1.05;
+  /* Chữ tô gradient (background-clip: text): phần dấu/đuôi chữ tiếng Việt lòi ra ngoài khung dòng sẽ trong suốt
+     -> khung dòng phải đủ cao */
+  line-height: 1.3;
+  padding-bottom: 0.08em;
   background: linear-gradient(100deg, var(--blue-900) 35%, var(--gold) 100%);
   background-clip: text;
   -webkit-background-clip: text;
