@@ -1,65 +1,69 @@
-"""Sự kiện nhập bổ sung: phân quyền, kiểm tra dữ liệu, chống trùng, cộng vào số liệu KPI.
+"""Sự kiện đã tổ chức nhập bổ sung ở form tạo sự kiện: ngày quá khứ, số người đăng ký nhập tay, hiện trên web."""
+from datetime import timedelta
 
-Dùng năm báo cáo 2012 (01/10/2011 – 30/9/2012, đã qua và không có dữ liệu khác); dữ liệu tạo ra được xóa khi xong."""
-from event_checkin.models.past_event import PastEvent
-from event_checkin.utils.kpi_totals import year_totals
+from event_checkin.models.event import Event
+from event_checkin.models.event_manual_count import EventManualCount
+from event_checkin.utils.timezone import now_vn_naive
 from tests.base import AppTestCase, app, db
-
-API = "/api/admin/su-kien-bo-sung"
 
 
 class PastEventTest(AppTestCase):
     def setUp(self):
         super().setUp()
         self.addCleanup(self._clear)
-        self._clear()
         self.admin = self.client_for("admin")
+        self.start = (now_vn_naive() - timedelta(days=20)).replace(second=0, microsecond=0)
 
     def _clear(self):
         with app.app_context():
-            PastEvent.query.filter(PastEvent.ten_su_kien.like(f"%{self.suffix}%")).delete(synchronize_session=False)
+            Event.query.filter(Event.ten_su_kien.like(f"%{self.suffix}%")).delete(synchronize_session=False)
             db.session.commit()
 
-    def add(self, name="Hội thảo", ngay="2012-03-05", so=40, **extra):
-        return self.admin.post(API, json={"ten_su_kien": f"{name} {self.suffix}", "ngay": ngay, "so_dang_ky": so, **extra})
+    def body(self, so=1200, start=None, past=True, **extra):
+        start = start or self.start
+        return {"ten_su_kien": f"Ngày hội {self.suffix}", "ngay_bat_dau": start.isoformat(),
+                "ngay_ket_thuc": (start + timedelta(hours=3)).isoformat(),
+                "da_to_chuc": "1" if past else "0", "so_dang_ky_nhap_tay": so, **extra}
 
-    def totals(self, year=2012):
+    def create(self, **kwargs):
+        return self.admin.post("/api/admin/events", json=self.body(**kwargs))
+
+    def test_past_event_appears_on_web_with_manual_count(self):
+        response = self.create()
+        self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
+        event_id = response.get_json()["data"]["id"]
         with app.app_context():
-            return year_totals(year)
+            event = db.session.get(Event, event_id)
+            self.assertEqual((event.registration_count, event.computed_status, event.is_registration_open), (1200, "ended", False))
+        anon = app.test_client()
+        page = anon.get(f"/events/{event_id}/register").get_data(as_text=True)
+        self.assertIn("Số người đăng ký: 1200", page)
+        found = anon.get(f"/api/events/search?q={self.suffix}&status=all").get_json()["data"]["html"]
+        self.assertIn("Số người đăng ký: 1200", found)
+        # Không chiếm khung "Sự kiện nổi bật"
+        self.assertNotIn(f"Ngày hội {self.suffix}", anon.get("/").get_data(as_text=True).split('id="su-kien"')[0])
 
-    def test_added_events_count_in_their_report_year(self):
-        before = self.totals()
-        self.assertEqual(self.add(so=40, co_so="Sài Gòn").status_code, 200)
-        self.assertEqual(self.add("Tập huấn", "2011-10-01", "25").status_code, 200)   # ngày đầu năm báo cáo 2012
-        self.assertEqual(self.add("Năm trước", "2011-09-30", 7).status_code, 200)     # thuộc năm báo cáo 2011
-        after = self.totals()
-        self.assertEqual((after[0] - before[0], after[1] - before[1]), (2, 65))
-        data = self.admin.get(API + "?nam=2012").get_json()
-        self.assertEqual(data["totals"]["bo_sung"], {"su_kien": 2, "dang_ky": 65})
-
-    def test_update_and_delete(self):
-        before = self.totals()
-        row = self.add(so=10).get_json()["data"]
-        r = self.admin.post(f"{API}/{row['id']}", json={**row, "so_dang_ky": 15})
+    def test_edit_keeps_and_changes_count(self):
+        event_id = self.create(so=5).get_json()["data"]["id"]
+        r = self.admin.put(f"/api/admin/events/{event_id}", json=self.body(so=80))
         self.assertEqual(r.status_code, 200, r.get_data(as_text=True))
-        self.assertEqual(self.totals()[1] - before[1], 15)
-        self.assertEqual(self.admin.post(f"{API}/{row['id']}/delete", json={}).status_code, 200)
-        self.assertEqual(self.totals(), before)
+        self.assertEqual(r.get_json()["data"]["so_dang_ky_nhap_tay"], 80)
 
-    def test_invalid_input_rejected(self):
-        for body in ({"so": -1}, {"so": "abc"}, {"so": "1.5"}, {"so": 100001}, {"ngay": "2999-01-01"},
-                     {"ngay": "05/03/2012"}, {"co_so": "Hà Nội"}):
-            self.assertEqual(self.add(**body).status_code, 400, body)
-        self.assertEqual(self.admin.post(API, json={"ngay": "2012-03-05", "so_dang_ky": 1}).status_code, 400)
+    def test_validation(self):
+        for so in ("", "-1", "abc", "100001"):
+            self.assertEqual(self.create(so=so).status_code, 400, so)
+        self.assertEqual(self.create(start=now_vn_naive() + timedelta(days=2)).status_code, 400)  # chưa tổ chức
+        normal = self.create(past=False, thoi_gian_mo_dang_ky=self.start.isoformat(), thoi_gian_dong_dang_ky=self.start.isoformat())
+        self.assertEqual(normal.status_code, 400)  # sự kiện thường vẫn không được ở quá khứ
 
-    def test_same_name_and_day_not_counted_twice(self):
-        self.assertEqual(self.add().status_code, 200)
-        self.assertEqual(self.add().status_code, 400)
+    def test_deleting_event_removes_manual_count(self):
+        event_id = self.create().get_json()["data"]["id"]
+        with app.app_context():
+            db.session.execute(Event.__table__.delete().where(Event.id == event_id))
+            db.session.commit()
+            self.assertIsNone(db.session.get(EventManualCount, event_id))
 
-    def test_permissions(self):
-        for client in (self.client_for("staff"), app.test_client()):
-            self.assertIn(client.get(API).status_code, (401, 403))
-            self.assertIn(client.post(API, json={}).status_code, (401, 403))
-            self.assertIn(client.post(f"{API}/1/delete", json={}).status_code, (401, 403))
-        self.assertEqual(self.client_for("super_admin").get("/admin/su-kien-bo-sung").status_code, 200)
-        self.assertIn("/admin/su-kien-bo-sung", self.admin.get("/admin").get_data(as_text=True))
+    def test_form_has_the_switch(self):
+        html = self.admin.get("/admin/events").get_data(as_text=True)
+        self.assertIn('name="da_to_chuc"', html)
+        self.assertIn('name="so_dang_ky_nhap_tay"', html)

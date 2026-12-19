@@ -21,6 +21,20 @@
 
   <div id="eventFormCard" class="form-card" hidden>
     <form id="eventForm" class="form-grid">
+      <div class="field-wide question-setting">
+        <label class="switch-field">
+          <input type="checkbox" id="pastEvent" name="da_to_chuc" role="switch">
+          <span class="switch-field__track" aria-hidden="true"></span>
+          <span class="switch-field__text">
+            <strong>Sự kiện đã tổ chức (nhập bổ sung)</strong>
+            <small>Bật khi thêm sự kiện đã làm xong: không mở đăng ký, chỉ ghi số người đã đăng ký.</small>
+          </span>
+        </label>
+        <label id="pastCountField" class="question-setting__title" hidden>
+          <span>Số người đã đăng ký</span>
+          <input name="so_dang_ky_nhap_tay" id="pastCount" type="number" min="0" max="100000" step="1" inputmode="numeric">
+        </label>
+      </div>
       <label>
         <span>Tên sự kiện</span>
         <input name="ten_su_kien" required>
@@ -42,7 +56,7 @@
         <span>Số lượng tham gia</span>
         <input name="so_luong_toi_da" type="number" min="1" step="1" placeholder="Để trống nếu không giới hạn">
       </label>
-      <label>
+      <label class="js-reg-field">
         <span>Mở đăng ký</span>
         <input name="thoi_gian_mo_dang_ky" type="datetime-local" required>
       </label>
@@ -50,7 +64,7 @@
         <span>Ngày bắt đầu sự kiện</span>
         <input name="ngay_bat_dau" type="datetime-local" required>
       </label>
-      <label>
+      <label class="js-reg-field">
         <span>Đóng đăng ký</span>
         <input name="thoi_gian_dong_dang_ky" type="datetime-local" required>
       </label>
@@ -338,12 +352,29 @@
   }
   allowQuestion.addEventListener('change', syncQuestionSetting);
 
+  // Công tắc "sự kiện đã tổ chức": ẩn hai ô đăng ký, hiện ô số người, cho chọn ngày quá khứ
+  const pastEvent = document.getElementById('pastEvent');
+  const pastCount = document.getElementById('pastCount');
+  function syncPastSetting() {
+    const past = pastEvent.checked;
+    document.getElementById('pastCountField').hidden = !past;
+    pastCount.required = past;
+    document.querySelectorAll('.js-reg-field').forEach((label) => {
+      label.hidden = past;
+      label.querySelector('input').required = !past;
+    });
+    const min = past || editingEventId ? '' : nowLocalString();
+    [form.ngay_bat_dau, form.ngay_ket_thuc, form.thoi_gian_mo_dang_ky, form.thoi_gian_dong_dang_ky].forEach((input) => { input.min = min; });
+  }
+  pastEvent.addEventListener('change', syncPastSetting);
+
   function resetForm() {
     editingEventId = null;
     editingEventData = null;
     submitButton.textContent = 'Lưu sự kiện';
     form.reset();
     syncQuestionSetting();
+    syncPastSetting();
     eventImagePreview.hidden = true;
     eventImagePreview.removeAttribute('src');
     message.hidden = true;
@@ -396,10 +427,6 @@
   openButton.addEventListener('click', () => {
     formCard.hidden = false;
     resetForm();
-    const minValue = nowLocalString();
-    [form.ngay_bat_dau, form.ngay_ket_thuc, form.thoi_gian_mo_dang_ky, form.thoi_gian_dong_dang_ky].forEach((input) => {
-      input.min = minValue;
-    });
   });
 
   cancelButton.addEventListener('click', () => {
@@ -411,6 +438,7 @@
     event.preventDefault();
     const formData = new FormData(form);
     const payload = Object.fromEntries(formData.entries());
+    payload.da_to_chuc = pastEvent.checked ? '1' : '0';
     payload.cho_phep_cau_hoi = allowQuestion.checked ? '1' : '0';  // checkbox bỏ chọn không có trong FormData
     message.hidden = true;
 
@@ -464,6 +492,9 @@
       allowQuestion.checked = !!event.cho_phep_cau_hoi;
       form.tieu_de_cau_hoi.value = event.tieu_de_cau_hoi || '';
       syncQuestionSetting();
+      pastEvent.checked = event.so_dang_ky_nhap_tay !== null && event.so_dang_ky_nhap_tay !== undefined;
+      pastCount.value = pastEvent.checked ? event.so_dang_ky_nhap_tay : '';
+      syncPastSetting();
       eventImageInput.value = '';
       setImagePreview(event.hinh_url);
       message.hidden = true;

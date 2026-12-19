@@ -13,7 +13,7 @@ from sqlalchemy import distinct, func
 
 from event_checkin.models import db
 from event_checkin.models.event import Event
-from event_checkin.models.past_event import PastEvent
+from event_checkin.models.event_manual_count import EventManualCount
 from event_checkin.models.registration import STATUS_ACTIVE, Registration
 from event_checkin.utils.timezone import now_vn_naive
 
@@ -33,18 +33,7 @@ def year_range(year):
 
 
 def year_totals(year, now=None):
-    """(số sự kiện, lượt đăng ký) của năm báo cáo `year`: đếm trên hệ thống + sự kiện nhập bổ sung (su_kien_bo_sung)."""
-    now = now or now_vn_naive()
-    events, registrations = system_totals(year, now)
-    start, end = year_range(year)
-    extra_events, extra_registrations = db.session.query(
-        func.count(PastEvent.id), func.coalesce(func.sum(PastEvent.so_dang_ky), 0)
-    ).filter(PastEvent.ngay >= start, PastEvent.ngay <= end, PastEvent.ngay <= now.date()).one()
-    return events + int(extra_events), registrations + int(extra_registrations)
-
-
-def system_totals(year, now=None):
-    """(số sự kiện, lượt đăng ký) đếm TỰ ĐỘNG từ hệ thống của năm báo cáo `year`, tính đến `now` (giờ Việt Nam)."""
+    """(số sự kiện, lượt đăng ký) của năm báo cáo `year`, tính đến `now` (giờ Việt Nam)."""
     now = (now or now_vn_naive()).replace(microsecond=0)
     start, end = year_range(year)
     conditions = (
@@ -60,4 +49,10 @@ def system_totals(year, now=None):
         .filter(*conditions, Registration.trang_thai == STATUS_ACTIVE)
         .scalar() or 0
     )
-    return int(event_count), int(registration_count)
+    manual = (
+        db.session.query(func.coalesce(func.sum(EventManualCount.so_dang_ky), 0))
+        .join(Event, Event.id == EventManualCount.event_id)
+        .filter(*conditions)
+        .scalar() or 0
+    )
+    return int(event_count), int(registration_count) + int(manual)

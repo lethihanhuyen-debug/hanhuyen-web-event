@@ -50,17 +50,6 @@
       </span>
     </a>
     {% endif %}
-    {% if can('event.manage') %}
-    <a class="hub-card" href="{{ url_for('past_event.past_events_page') }}">
-      <span class="hub-card__icon" aria-hidden="true">
-        <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"></path><path d="M3 4v4h4"></path><path d="M12 8v4l3 2"></path></svg>
-      </span>
-      <span class="hub-card__body">
-        <strong>Sự kiện đã tổ chức</strong>
-        <span>Nhập bổ sung sự kiện không đăng ký qua web, kèm số người đăng ký, để đủ số liệu.</span>
-      </span>
-    </a>
-    {% endif %}
     {% if can('account.manage') %}
     <a class="hub-card" href="{{ url_for('kpi.api_key_page') }}">
       <span class="hub-card__icon" aria-hidden="true">

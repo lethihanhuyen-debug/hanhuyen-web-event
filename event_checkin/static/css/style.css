@@ -4620,3 +4620,6 @@ td.col-num {
   padding: 0;
   border-bottom: 0;
 }
+
+/* Ô trong form bị ẩn bằng thuộc tính hidden (vd. giờ đăng ký của sự kiện đã tổ chức) */
+.form-grid label[hidden] { display: none; }
