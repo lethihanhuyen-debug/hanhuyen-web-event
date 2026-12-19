@@ -16,6 +16,11 @@
   let cao = 0;
   let khungHinh = 0;    // id requestAnimationFrame, 0 = đang không chạy
   let lanTruoc = 0;
+  let goc = '';          // địa chỉ file JSON, để tìm ảnh cùng thư mục
+  let dayTreo = null;    // ảnh trang trí treo góc trên bên phải
+  let xe = null;         // ảnh đang chạy ngang màn hình
+  let chuyen = null;     // Animation của xe
+  let henXe = 0;         // id setTimeout của lượt xe kế tiếp
 
   /* Vẽ sẵn mỗi hình ra 1 ảnh nhỏ (tọa độ khai báo: -50..50), khi chạy chỉ việc dán -> nhẹ máy */
   function veHinh(hinh, coLonNhat, tiLe) {
@@ -108,7 +113,53 @@
     });
   }
 
+  /* Ảnh SVG phủ lên trang, không chặn bấm. Chuyển động bên trong (lắc lư, chân chạy) nằm ngay trong file SVG. */
+  function taoAnh(cauHinh) {
+    const anh = document.createElement('img');
+    anh.className = 'hieu-ung-mua-anh';
+    anh.alt = '';
+    anh.setAttribute('aria-hidden', 'true');
+    anh.src = new URL(cauHinh.anh, goc).href;
+    anh.style.cssText = 'position:fixed;pointer-events:none;z-index:50;height:auto';
+    anh.style.width = (manHinhNho.matches ? cauHinh.rong.dien_thoai : cauHinh.rong.may_tinh) + 'px';
+    return anh;
+  }
+
+  function datDayTreo() {
+    if (!dayTreo) return;
+    const dau = document.querySelector('.site-header');   // treo ngay dưới thanh đầu trang
+    dayTreo.style.top = Math.max(0, dau ? dau.getBoundingClientRect().bottom : 0) + 'px';
+    dayTreo.style.width = (manHinhNho.matches ? khaiBao.trang_tri.rong.dien_thoai : khaiBao.trang_tri.rong.may_tinh) + 'px';
+  }
+
+  /* "Lâu lâu" 1 lượt: chạy từ trái sang phải, hơi bay lên, xong thì chờ `cach` giây rồi chạy lại */
+  function henLuotXe(giay) {
+    window.clearTimeout(henXe);
+    henXe = window.setTimeout(chayXe, giay * 1000);
+  }
+
+  function chayXe() {
+    const cauHinh = khaiBao.chay_ngang;
+    xe = taoAnh(cauHinh);
+    xe.style.left = '0';
+    xe.style.top = '62%';
+    const rongXe = parseFloat(xe.style.width);
+    document.body.appendChild(xe);
+    chuyen = xe.animate([
+      { transform: `translate(${-rongXe}px, 40px)` },
+      { transform: `translate(${(window.innerWidth - rongXe) / 2}px, -20px)` },
+      { transform: `translate(${window.innerWidth}px, -90px)` },
+    ], { duration: cauHinh.thoi_gian * 1000, easing: 'linear', fill: 'both' });
+    chuyen.onfinish = () => {
+      xe.remove();
+      xe = chuyen = null;
+      henLuotXe(cauHinh.cach);
+    };
+  }
+
   function tamDung() {
+    window.clearTimeout(henXe);
+    if (chuyen) chuyen.pause();
     if (khungHinh) window.cancelAnimationFrame(khungHinh);
     khungHinh = 0;
   }
@@ -117,12 +168,17 @@
     if (khungHinh || !canvas || document.hidden) return;
     lanTruoc = window.performance.now();
     khungHinh = window.requestAnimationFrame(ve);
+    if (chuyen) chuyen.play();
+    else if (khaiBao.chay_ngang) henLuotXe(khaiBao.chay_ngang.lan_dau);
   }
 
   function goBo() {
     tamDung();
     if (canvas) canvas.remove();
-    canvas = ctx = null;
+    if (dayTreo) dayTreo.remove();
+    if (chuyen) chuyen.cancel();
+    if (xe) xe.remove();
+    canvas = ctx = dayTreo = xe = chuyen = null;
     cacHat = [];
   }
 
@@ -139,6 +195,12 @@
     document.body.appendChild(canvas);
     ctx = canvas.getContext('2d');
     datKichThuoc();
+    if (khaiBao.trang_tri) {
+      dayTreo = taoAnh(khaiBao.trang_tri);
+      dayTreo.style.right = '0';
+      datDayTreo();
+      document.body.appendChild(dayTreo);
+    }
     tiepTuc();
   }
 
@@ -152,6 +214,7 @@
     const data = await response.json();
     if (cuaToi !== luot) return false;
     khaiBao = data;
+    goc = new URL(url, window.location.href);
     hien();
     return true;
   }
@@ -163,7 +226,8 @@
   }
 
   document.addEventListener('visibilitychange', () => (document.hidden ? tamDung() : tiepTuc()));
-  window.addEventListener('resize', () => { if (canvas) datKichThuoc(); });
+  window.addEventListener('resize', () => { if (canvas) { datKichThuoc(); datDayTreo(); } });
+  window.addEventListener('scroll', datDayTreo, { passive: true });
 
   const tuDong = document.currentScript && document.currentScript.dataset.khaiBao;
   const chay = () => batDau(tuDong).catch((error) => console.warn(error.message));

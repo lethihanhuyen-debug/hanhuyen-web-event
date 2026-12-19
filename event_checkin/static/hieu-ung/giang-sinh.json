@@ -2,6 +2,9 @@
   "ten": "Giáng sinh / mùa đông", "thu_tu": 1,
   "chuyen_dong": "roi", "so_hat": {"may_tinh": 55, "dien_thoai": 22},
   "kich_thuoc": [9, 22], "toc_do": [28, 60], "gio": 8, "lac": 18, "xoay": 0.6, "do_mo": [0.55, 0.9],
+  "trang_tri": {"anh": "noel-day-treo.svg", "rong": {"may_tinh": 420, "dien_thoai": 160}},
+  "chay_ngang": {"anh": "noel-xe-tuan-loc.svg", "rong": {"may_tinh": 320, "dien_thoai": 180},
+                 "lan_dau": 3, "cach": 30, "thoi_gian": 13},
   "hinh": [
     {"ty_le": 3, "lop": [{"d": "M0 0V-45M0-27l-11-11M0-27l11-11", "vien": "#62a9e0", "net": 7, "lap": 6}]},
     {"ty_le": 2, "kich_thuoc": [5, 10], "lop": [{"d": "M-42 0a42 42 0 1 0 84 0a42 42 0 1 0-84 0z", "to": "#b4d9f6", "vien": "#7ab6e4", "net": 8}]}

@@ -127,6 +127,15 @@ class EffectAppTest(AppTestCase):
             self.assertEqual(response.status_code, 200, url)
             self.assertNotIn(ENGINE, response.get_data(as_text=True), url)
 
+    def test_decoration_images_exist(self):
+        client = app.test_client()
+        for _key, item in fx.declarations():
+            for part in ("trang_tri", "chay_ngang"):
+                if part in item:
+                    with client.get(f"/static/hieu-ung/{item[part]['anh']}") as response:
+                        self.assertEqual(response.status_code, 200, item[part]["anh"])
+                        self.assertEqual(response.mimetype, "image/svg+xml")
+
     def test_static_files_are_served(self):
         client = app.test_client()
         for name in ["engine.js"] + [f"{key}.json" for key in KEYS]:
