@@ -40,8 +40,14 @@ class PastEventTest(AppTestCase):
         self.assertIn("Số người đăng ký: 1200", page)
         found = anon.get(f"/api/events/search?q={self.suffix}&status=all").get_json()["data"]["html"]
         self.assertIn("Số người đăng ký: 1200", found)
-        # Không chiếm khung "Sự kiện nổi bật"
-        self.assertNotIn(f"Ngày hội {self.suffix}", anon.get("/").get_data(as_text=True).split('id="su-kien"')[0])
+
+    def test_recent_past_event_is_in_banner_by_event_date(self):
+        self.assertEqual(self.create(start=now_vn_naive().replace(second=0, microsecond=0) - timedelta(hours=5)).status_code, 200)
+        with app.app_context():
+            newer = Event.query.order_by(Event.ngay_bat_dau.desc(), Event.id.desc()).limit(3).all()
+            expected = any(e.ten_su_kien == f"Ngày hội {self.suffix}" for e in newer)
+        banner = app.test_client().get("/").get_data(as_text=True).split('id="su-kien"')[0]
+        self.assertEqual(f"Ngày hội {self.suffix}" in banner, expected)
 
     def test_edit_keeps_and_changes_count(self):
         event_id = self.create(so=5).get_json()["data"]["id"]
