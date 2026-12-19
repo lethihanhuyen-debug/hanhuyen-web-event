@@ -197,7 +197,7 @@
     datKichThuoc();
     if (khaiBao.trang_tri) {
       dayTreo = taoAnh(khaiBao.trang_tri);
-      dayTreo.style.right = '0';
+      dayTreo.style.right = ((manHinhNho.matches ? khaiBao.trang_tri.cach_phai?.dien_thoai : khaiBao.trang_tri.cach_phai?.may_tinh) || 0) + 'px';
       datDayTreo();
       document.body.appendChild(dayTreo);
     }
