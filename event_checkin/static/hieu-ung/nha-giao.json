@@ -1,0 +1,10 @@
+{
+  "ten": "Nhà giáo Việt Nam 20/11", "mo_ta": "Cánh hoa và ngôi sao", "thu_tu": 5,
+  "lich": {"tu": "15/11", "den": "21/11"},
+  "chuyen_dong": "roi", "so_hat": {"may_tinh": 34, "dien_thoai": 14},
+  "kich_thuoc": [11, 21], "toc_do": [26, 50], "gio": 10, "lac": 22, "xoay": 1, "do_mo": [0.65, 0.95],
+  "hinh": [
+    {"ty_le": 3, "lop": [{"d": "M0 46C-40 22-38-34-6-44C2-30 14-44 24-36C42-14 30 24 0 46z", "to": "#f0607a", "vien": "#c93655", "net": 4}]},
+    {"ty_le": 2, "lop": [{"d": "M0-46L12-15L45-14L19 7L28 39L0 21L-28 39L-19 7L-45-14L-12-15z", "to": "#ffc61a", "vien": "#d99400", "net": 4}]}
+  ]
+}

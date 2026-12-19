@@ -57,6 +57,8 @@ DATA_EXPORT = "data.export"                # xuất Excel/CSV
 DONVI_MANAGE = "donvi.manage"              # quản lý đơn vị
 LUCKY_MANAGE = "lucky.manage"              # bốc thăm may mắn
 
+EFFECT_MANAGE = "effect.manage"            # hiệu ứng theo mùa ở trang chủ
+
 # Quyền thêm của super_admin.
 EVENT_DELETE = "event.delete"              # xóa sự kiện
 SYSTEM_RESET = "system.reset"              # /admin/reset: xóa toàn bộ dữ liệu
@@ -80,6 +82,7 @@ _ADMIN_EXTRA = frozenset({
     DATA_EXPORT,
     DONVI_MANAGE,
     LUCKY_MANAGE,
+    EFFECT_MANAGE,
 })
 
 _SUPER_ADMIN_EXTRA = frozenset({

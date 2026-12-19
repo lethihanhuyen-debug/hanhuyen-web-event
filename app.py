@@ -13,6 +13,7 @@ from event_checkin.controllers.account_controller import account_bp
 from event_checkin.controllers.admin_controller import admin_bp
 from event_checkin.controllers.certificate_controller import certificate_bp
 from event_checkin.controllers.checkin_controller import checkin_bp
+from event_checkin.controllers.effect_controller import effect_bp
 from event_checkin.controllers.kpi_controller import kpi_bp
 from event_checkin.controllers.lucky_draw_controller import lucky_bp
 from event_checkin.controllers.password_controller import password_bp
@@ -206,6 +207,7 @@ def create_app():
     app.register_blueprint(password_bp)
     app.register_blueprint(kpi_bp)
     app.register_blueprint(account_bp)
+    app.register_blueprint(effect_bp)
 
     with app.app_context():
         db.create_all()

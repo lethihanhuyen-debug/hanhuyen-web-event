@@ -109,7 +109,7 @@ class AnonymousTest(AppTestCase):
                 db.session.commit()
 
     def test_protected_pages_redirect_to_login_with_next(self):
-        for url in ("/admin", "/admin/events", "/admin/lucky-draw", "/staff/events"):
+        for url in ("/admin", "/admin/events", "/admin/lucky-draw", "/admin/hieu-ung", "/staff/events"):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 302, url)
             self.assertTrue(response.headers["Location"].startswith("/admin/login?next="), url)

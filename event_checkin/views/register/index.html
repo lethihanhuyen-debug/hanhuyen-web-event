@@ -251,6 +251,7 @@
 
 {% block scripts %}
 {% if not selected_event %}
+{% if seasonal_effect %}<script defer src="{{ url_for('static', filename='hieu-ung/engine.js') }}" data-khai-bao="{{ url_for('static', filename='hieu-ung/' ~ seasonal_effect ~ '.json') }}"></script>{% endif %}
 <script>
 (function () {
   // ---------- Intro splash: chỉ chạy 1 lần/phiên (session) ----------
