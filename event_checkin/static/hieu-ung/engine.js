@@ -1,7 +1,6 @@
 /* Engine chung cho "Hiệu ứng theo mùa": vẽ hạt rơi/bay trên 1 canvas phủ toàn màn hình.
    Mỗi hiệu ứng là 1 file <tên>.json cùng thư mục (xem README.md) -- engine không biết gì về từng mùa cụ thể.
-   Trang chủ: <script defer src=".../engine.js" data-khai-bao=".../giang-sinh.json">  (tự chạy)
-   Trang quản trị ("Xem thử"): nạp không kèm data-khai-bao rồi gọi HieuUng.batDau(url) / HieuUng.dung(). */
+   Cách nạp (chỉ ở trang chủ): <script defer src=".../engine.js" data-khai-bao=".../giang-sinh.json"> */
 (function () {
   'use strict';
   const giamChuyenDong = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -166,13 +165,11 @@
   document.addEventListener('visibilitychange', () => (document.hidden ? tamDung() : tiepTuc()));
   window.addEventListener('resize', () => { if (canvas) datKichThuoc(); });
 
-  window.HieuUng = { batDau, dung, giamChuyenDong: () => giamChuyenDong.matches };
-
   const tuDong = document.currentScript && document.currentScript.dataset.khaiBao;
   const chay = () => batDau(tuDong).catch((error) => console.warn(error.message));
   // Người dùng bật/tắt "giảm chuyển động" khi trang đang mở
   giamChuyenDong.addEventListener('change', () => {
-    if (giamChuyenDong.matches) dung(); else if (tuDong) chay();
+    if (giamChuyenDong.matches) dung(); else chay();
   });
-  if (tuDong) chay();
+  chay();
 })();

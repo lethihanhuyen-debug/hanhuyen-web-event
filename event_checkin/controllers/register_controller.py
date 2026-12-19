@@ -63,7 +63,7 @@ def _hero_events():
 def _seasonal_effect():
     """Hiệu ứng theo mùa của trang chủ. Chỉ là trang trí: lỗi gì cũng bỏ qua, trang chủ vẫn phải mở."""
     try:
-        return seasonal_effects.active_key(seasonal_effects.load_settings(), seasonal_effects.today_vn())
+        return seasonal_effects.active_key()
     except Exception:  # noqa: BLE001
         db.session.rollback()
         current_app.logger.exception("Không đọc được cài đặt hiệu ứng theo mùa")

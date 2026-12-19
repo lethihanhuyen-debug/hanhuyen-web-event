@@ -1,6 +1,5 @@
 {
-  "ten": "Tết", "mo_ta": "Hoa mai và hoa đào rơi", "thu_tu": 2,
-  "theo_ngay_cu_the": true,
+  "ten": "Tết", "thu_tu": 2,
   "chuyen_dong": "roi", "so_hat": {"may_tinh": 34, "dien_thoai": 14},
   "kich_thuoc": [14, 28], "toc_do": [30, 58], "gio": 14, "lac": 26, "xoay": 0.9, "do_mo": [0.7, 0.95],
   "hinh": [

@@ -1,6 +1,5 @@
 {
-  "ten": "Nhà giáo Việt Nam 20/11", "mo_ta": "Cánh hoa và ngôi sao", "thu_tu": 5,
-  "lich": {"tu": "15/11", "den": "21/11"},
+  "ten": "Nhà giáo Việt Nam 20/11", "thu_tu": 5,
   "chuyen_dong": "roi", "so_hat": {"may_tinh": 34, "dien_thoai": 14},
   "kich_thuoc": [11, 21], "toc_do": [26, 50], "gio": 10, "lac": 22, "xoay": 1, "do_mo": [0.65, 0.95],
   "hinh": [

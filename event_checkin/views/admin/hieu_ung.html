@@ -3,20 +3,15 @@
 
 {% block head %}
 <style>
-  .fx-box { display: grid; gap: var(--space-3); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
-  .fx-row { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: end; }
-  .fx-row input, .fx-row select { padding: var(--space-2) var(--space-3); }
-  .fx-row input[type="text"] { width: 9em; }
-  .fx-row input[type="date"] { width: 12em; }
-  .fx-row select { min-width: 15em; max-width: 100%; }
-  .fx-check { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); }
-  .fx-check input { width: 18px; height: 18px; }
-  .fx-title { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
-  .fx-title h2 { margin: 0; font-size: var(--text-lg); }
-  .fx-box p { margin: 0; }
-  .fx-box [hidden] { display: none !important; }
+  .fx-list { display: grid; gap: var(--space-3); max-width: 560px; }
+  .fx-item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+  .fx-item strong { color: var(--color-text); }
+  .fx-switch { flex: none; width: 56px; height: 30px; padding: 3px; border: 0; border-radius: var(--radius-pill); background: #c3ced8; cursor: pointer; transition: background .18s; }
+  .fx-switch::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .18s; }
+  .fx-switch[aria-checked="true"] { background: var(--color-success); }
+  .fx-switch[aria-checked="true"]::before { transform: translateX(26px); }
+  .fx-switch:disabled { opacity: .6; cursor: wait; }
 </style>
-<script defer src="{{ url_for('static', filename='hieu-ung/engine.js') }}"></script>
 {% endblock %}
 
 {% block content %}
@@ -28,51 +23,25 @@
   <div class="panel-head">
     <div>
       <h1>Hiệu ứng theo mùa</h1>
-      <p class="muted">Hiệu ứng trang trí ở <strong>trang chủ</strong>. Cùng lúc chỉ chạy một hiệu ứng; ngày tính theo giờ Việt Nam.</p>
-      <p class="muted" id="fxNow"></p>
+      <p class="muted">Bật để hiện ở <strong>trang chủ</strong>. Mỗi lúc chỉ chạy một hiệu ứng: bật cái này thì cái kia tự tắt.</p>
     </div>
   </div>
 
-  <div id="fxWarnings"></div>
-
-  <form id="fxForm" class="admin-panel" novalidate>
-    <div class="fx-box">
-      <div class="fx-row">
-        <label><span>Chế độ chung</span>
-          <select id="fxMode">{% for value, label in modes.items() %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
-        </label>
-        <label id="fxFixedWrap" hidden><span>Hiệu ứng luôn bật (bỏ qua lịch và công tắc)</span>
-          <select id="fxFixed"></select>
-        </label>
-      </div>
-    </div>
-    <div id="fxList" class="admin-panel"></div>
-    <div id="fxMessage" class="message" role="status" hidden></div>
-    <div class="fx-row">
-      <button class="btn btn--primary" type="submit" id="fxSave" disabled>Lưu cài đặt</button>
-      <button class="btn btn--ghost" type="button" id="fxStop" hidden>Dừng xem thử</button>
-    </div>
-  </form>
+  <div id="fxMessage" class="message" role="status" hidden></div>
+  <div id="fxList" class="fx-list"></div>
 </section>
 {% endblock %}
 
 {% block scripts %}
 <script>
 document.addEventListener('DOMContentLoaded', () => {
-  const $ = (id) => document.getElementById(id);
-  const PREVIEW_MS = 15000;
-  let previewTimer = null;
+  const list = document.getElementById('fxList');
+  const message = document.getElementById('fxMessage');
 
-  function el(tag, props, ...children) {
-    const node = Object.assign(document.createElement(tag), props || {});
-    node.append(...children);
-    return node;
-  }
-  function say(text, kind) {
-    const box = $('fxMessage');
-    box.hidden = !text;
-    box.className = 'message message--' + (kind || 'success');
-    box.textContent = text || '';
+  function say(text) {
+    message.hidden = !text;
+    message.className = 'message message--error';
+    message.textContent = text || '';
   }
   async function call(options) {
     try {
@@ -82,89 +51,35 @@ document.addEventListener('DOMContentLoaded', () => {
       return { success: false, message: 'Không kết nối được máy chủ.' };
     }
   }
-  function stopPreview() {
-    clearTimeout(previewTimer);
-    window.HieuUng.dung();
-    $('fxStop').hidden = true;
+  function show(effects) {
+    list.replaceChildren(...effects.map((effect) => {
+      const row = document.createElement('div');
+      row.className = 'fx-item';
+      const name = document.createElement('strong');
+      name.textContent = effect.name;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'fx-switch';
+      button.dataset.key = effect.key;
+      button.setAttribute('role', 'switch');
+      button.setAttribute('aria-checked', String(effect.on));
+      button.setAttribute('aria-label', effect.name);
+      button.addEventListener('click', () => toggle(effect.key, !effect.on));
+      row.append(name, button);
+      return row;
+    }));
   }
-  async function preview(effect) {
-    stopPreview();
-    if (window.HieuUng.giamChuyenDong()) {
-      say('Thiết bị này đang bật "giảm chuyển động" nên hiệu ứng được tắt.', 'warning');
-      return;
-    }
-    say('');
-    try {
-      if (!await window.HieuUng.batDau(effect.url)) return;
-    } catch (error) { say(error.message, 'error'); return; }
-    $('fxStop').hidden = false;
-    previewTimer = setTimeout(stopPreview, PREVIEW_MS);
+  async function toggle(key, on) {
+    list.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    const data = await call({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, on }) });
+    say(data.success ? '' : (data.message || 'Không lưu được.'));
+    if (data.success) show(data.data);
+    else list.querySelectorAll('button').forEach((b) => { b.disabled = false; });
   }
-
-  function dateInput(effect, field, label) {
-    const input = el('input', { value: effect[field] || '', name: field });
-    if (effect.yearly) Object.assign(input, { type: 'text', placeholder: 'ngày/tháng', maxLength: 5 });
-    else input.type = 'date';
-    return el('label', {}, el('span', { textContent: label }), input);
-  }
-
-  function effectBox(effect, activeKey) {
-    const title = el('div', { className: 'fx-title' },
-      el('h2', { textContent: effect.name }), el('span', { className: 'muted', textContent: effect.description }));
-    if (effect.key === activeKey) title.append(el('span', { className: 'badge badge--success', textContent: 'Đang chạy' }));
-    if (effect.expired) title.append(el('span', { className: 'badge badge--warning', textContent: 'Đã hết hạn' }));
-    if (!effect.yearly && !effect.start) title.append(el('span', { className: 'badge badge--warning', textContent: 'Chưa chọn ngày' }));
-    const enabled = el('input', { type: 'checkbox', checked: effect.enabled, name: 'enabled' });
-    const button = el('button', { type: 'button', className: 'btn btn--ghost', textContent: 'Xem thử' });
-    button.addEventListener('click', () => preview(effect));
-    const row = el('div', { className: 'fx-row' },
-      el('label', { className: 'fx-check' }, enabled, el('span', { textContent: 'Bật' })),
-      dateInput(effect, 'start', 'Từ ngày'), dateInput(effect, 'end', 'Đến ngày'), button);
-    const note = el('p', { className: 'muted', textContent: effect.yearly
-      ? 'Lặp lại hằng năm.'
-      : 'Theo âm lịch nên phải chọn ngày cụ thể mỗi năm; hết khoảng ngày thì tự tắt.' });
-    const box = el('div', { className: 'fx-box' }, title, row, note);
-    box.dataset.key = effect.key;
-    return box;
-  }
-
-  function show(state) {
-    $('fxMode').value = state.mode;
-    $('fxFixed').replaceChildren(...state.effects.map((e) => el('option', { value: e.key, textContent: e.name })));
-    if (state.fixed_key) $('fxFixed').value = state.fixed_key;
-    $('fxFixedWrap').hidden = state.mode !== 'fixed';
-    const active = state.effects.find((e) => e.key === state.active_key);
-    $('fxNow').textContent = `Hôm nay ${state.today}, trang chủ đang chạy: ${active ? active.name : 'không có hiệu ứng nào'}.`
-      + (state.mode === 'off' ? ' Đang tắt tất cả: đổi “Chế độ chung” rồi bấm Lưu để bật.' : '');
-    $('fxWarnings').replaceChildren(...state.warnings.map((text) => el('div', { className: 'message message--warning', textContent: text })));
-    $('fxList').replaceChildren(...state.effects.map((e) => effectBox(e, state.active_key)));
-    $('fxSave').disabled = false;
-  }
-
-  function collect() {
-    const effects = {};
-    $('fxList').querySelectorAll('[data-key]').forEach((box) => {
-      const field = (name) => box.querySelector(`[name="${name}"]`);
-      // Ô ngày đang gõ dở: trình duyệt trả value rỗng -> gửi dấu hiệu sai để server báo lỗi, không xóa ngày đã lưu
-      const day = (name) => (field(name).validity.badInput ? 'khong-hop-le' : field(name).value.trim());
-      effects[box.dataset.key] = { enabled: field('enabled').checked, start: day('start'), end: day('end') };
-    });
-    return { mode: $('fxMode').value, fixed_key: $('fxFixed').value || null, effects };
-  }
-
-  $('fxMode').addEventListener('change', () => { $('fxFixedWrap').hidden = $('fxMode').value !== 'fixed'; });
-  $('fxStop').addEventListener('click', stopPreview);
-  $('fxForm').addEventListener('submit', async (event) => {
-    event.preventDefault();
-    $('fxSave').disabled = true;
-    const data = await call({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(collect()) });
-    say(data.message || 'Không lưu được.', data.success ? 'success' : 'error');
-    if (data.success) show(data.data); else $('fxSave').disabled = false;
-  });
 
   (async () => {
     const data = await call();
-    if (data.success) show(data.data); else say(data.message || 'Không tải được cài đặt.', 'error');
+    if (data.success) show(data.data); else say(data.message || 'Không tải được cài đặt.');
   })();
 });
 </script>

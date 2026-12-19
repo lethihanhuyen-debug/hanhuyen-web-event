@@ -6,9 +6,7 @@
 
 | Trường | Ý nghĩa |
 |---|---|
-| `ten`, `mo_ta`, `thu_tu` | Tên, mô tả, thứ tự trên trang quản trị |
-| `lich` | Lịch mặc định hằng năm `{"tu": "DD/MM", "den": "DD/MM"}` (được vắt qua năm mới) |
-| `theo_ngay_cu_the` | `true`: không lặp hằng năm, quản trị chọn ngày/tháng/năm (dùng cho Tết âm lịch) |
+| `ten`, `thu_tu` | Tên, thứ tự trên trang quản trị |
 | `chuyen_dong` | `roi` (rơi) hoặc `bay` (bay ngang) |
 | `so_hat` | Số hạt `may_tinh` / `dien_thoai` |
 | `kich_thuoc`, `toc_do`, `do_mo` | `[nhỏ nhất, lớn nhất]`: px, px/giây, độ đậm 0–1 |

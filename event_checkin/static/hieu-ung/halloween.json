@@ -1,6 +1,5 @@
 {
-  "ten": "Halloween", "mo_ta": "Dơi và bí ngô bay", "thu_tu": 4,
-  "lich": {"tu": "25/10", "den": "01/11"},
+  "ten": "Halloween", "thu_tu": 4,
   "chuyen_dong": "bay", "so_hat": {"may_tinh": 16, "dien_thoai": 7},
   "kich_thuoc": [26, 44], "toc_do": [35, 80], "lac": 30, "xoay": 0, "do_mo": [0.65, 0.9],
   "hinh": [

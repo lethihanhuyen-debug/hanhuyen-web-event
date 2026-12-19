@@ -1,6 +1,5 @@
 {
-  "ten": "Mùa xuân", "mo_ta": "Hoa anh đào rơi", "thu_tu": 3,
-  "lich": {"tu": "01/03", "den": "31/03"},
+  "ten": "Mùa xuân", "thu_tu": 3,
   "chuyen_dong": "roi", "so_hat": {"may_tinh": 40, "dien_thoai": 16},
   "kich_thuoc": [10, 18], "toc_do": [26, 52], "gio": 22, "lac": 30, "xoay": 1.2, "do_mo": [0.65, 0.95],
   "hinh": [

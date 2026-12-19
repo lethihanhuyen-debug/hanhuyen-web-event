@@ -1,6 +1,5 @@
 {
-  "ten": "Giáng sinh / mùa đông", "mo_ta": "Tuyết rơi", "thu_tu": 1,
-  "lich": {"tu": "01/12", "den": "05/01"},
+  "ten": "Giáng sinh / mùa đông", "thu_tu": 1,
   "chuyen_dong": "roi", "so_hat": {"may_tinh": 55, "dien_thoai": 22},
   "kich_thuoc": [9, 22], "toc_do": [28, 60], "gio": 8, "lac": 18, "xoay": 0.6, "do_mo": [0.55, 0.9],
   "hinh": [
