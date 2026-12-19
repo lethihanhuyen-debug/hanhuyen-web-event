@@ -2,7 +2,7 @@
   "ten": "Tết", "thu_tu": 2,
   "chuyen_dong": "roi", "so_hat": {"may_tinh": 34, "dien_thoai": 14},
   "kich_thuoc": [14, 28], "toc_do": [30, 58], "gio": 14, "lac": 26, "xoay": 0.9, "do_mo": [0.7, 0.95],
-  "mau": {"strong": "#c4161c", "strong-dark": "#97090f", "bright": "#f2b705", "ink": "#6e1014", "tint": "#fff3d1", "line": "#f3d382", "rgb": "196, 22, 28", "rgb-soft": "255, 196, 40", "page": "#fffaf0", "header": "#b31217", "header-ink": "#ffe9a8", "highlight": "#ffd23f"},
+  "mau": {"header": "#ffe8ac", "header-ink": "#a8262d", "highlight": "#e4474a", "strong": "#e4474a", "strong-dark": "#c4333a", "bright": "#ffc94d", "ink": "#852b2b", "tint": "#fff5dc", "line": "#ffe2a6", "rgb": "228, 71, 74", "rgb-soft": "255, 208, 112", "page": "#fffcf4"},
   "hinh": [
     {"ty_le": 3, "lop": [
       {"d": "M0-5C-24-12-27-45 0-47C27-45 24-12 0-5z", "to": "#ffcc1f", "vien": "#e29a00", "net": 3, "lap": 5},

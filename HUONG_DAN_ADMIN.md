@@ -196,4 +196,4 @@ Check-in cần đăng nhập (nhân viên check-in trở lên); người tham d�
 - Hiệu ứng chỉ hiện ở trang chủ. Mỗi lúc chỉ một: bật cái này thì cái kia tự tắt.
 - Không có lịch ngày tháng: hết mùa phải vào tắt. Mặc định tắt hết.
 - Máy bật "giảm chuyển động" (prefers-reduced-motion) sẽ không thấy hiệu ứng.
-- Bật hiệu ứng thì màu chủ đạo của cả web đổi theo (Giáng sinh xanh trắng, Tết đỏ vàng, Halloween tím đen vàng, Nhà giáo hồng đỏ); tắt thì về màu gốc.
+- Bật hiệu ứng thì màu chủ đạo của cả web đổi theo (tông pastel: Giáng sinh xanh trắng, Tết đỏ vàng, Halloween tím vàng cam, Nhà giáo hồng); tắt thì về màu gốc.

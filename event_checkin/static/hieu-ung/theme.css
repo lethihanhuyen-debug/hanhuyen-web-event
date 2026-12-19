@@ -1,13 +1,13 @@
 /* Màu theo mùa: CHỈ nạp khi có hiệu ứng đang bật (base.html). Phần lớn giao diện tự đổi màu nhờ các biến --theme-*
-   (khai báo "mau" trong <tên>.json); file này lo thanh đầu trang (nền đậm) và tiêu đề lớn. */
-body[class] .site-header { background: var(--theme-header); border-bottom: 3px solid var(--theme-highlight); }
+   (khai báo "mau" trong <tên>.json); file này lo thanh đầu trang (nền pastel, chữ đậm) và tiêu đề lớn. */
+body[class] .site-header { background: var(--theme-header); border-bottom: 3px solid var(--theme-bright); }
 body[class] .site-header .brand__eyebrow,
 body[class] .site-header .brand__title,
 body[class] .site-header .header-user__name,
 body[class] .site-header .header-user__role { color: var(--theme-header-ink); }
 body[class] .site-header .brand__logo { background: #fff; border-radius: 50%; }
 body[class] .site-header .header-auth { background: transparent; border-color: var(--theme-header-ink); color: var(--theme-header-ink); }
-body[class] .site-header .header-auth:hover { background: var(--theme-highlight); border-color: var(--theme-highlight); color: var(--theme-ink); }
+body[class] .site-header .header-auth:hover { background: var(--theme-header-ink); border-color: var(--theme-header-ink); color: #fff; }
 body[class] .site-header .nav-toggle { border-color: var(--theme-header-ink); }
 body[class] .site-header .nav-toggle__bar { background: var(--theme-header-ink); }
 

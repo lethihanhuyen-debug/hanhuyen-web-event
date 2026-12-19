@@ -5,7 +5,7 @@
   "trang_tri": {"anh": "noel-day-treo.svg", "rong": {"may_tinh": 310, "dien_thoai": 140}, "cach_phai": {"may_tinh": 160, "dien_thoai": 16}},
   "chay_ngang": {"anh": "noel-xe-tuan-loc.svg", "rong": {"may_tinh": 320, "dien_thoai": 180},
                  "lan_dau": 3, "cach": 30, "thoi_gian": 13},
-  "mau": {"strong": "#1565c0", "strong-dark": "#0d47a1", "bright": "#4fc3f7", "ink": "#0d2f66", "tint": "#eef7ff", "line": "#cbe1f7", "rgb": "21, 101, 192", "rgb-soft": "144, 202, 249", "page": "#f4f9ff", "header": "#0d47a1", "header-ink": "#ffffff", "highlight": "#aee2ff"},
+  "mau": {"header": "#d6ecff", "header-ink": "#1c4e80", "highlight": "#1c7ed6", "strong": "#2b84d9", "strong-dark": "#1c6bb8", "bright": "#8fd3ff", "ink": "#1d4266", "tint": "#edf7ff", "line": "#cfe6fa", "rgb": "43, 132, 217", "rgb-soft": "165, 216, 255", "page": "#f8fcff"},
   "hinh": [
     {"ty_le": 3, "lop": [{"d": "M0 0V-45M0-27l-11-11M0-27l11-11", "vien": "#62a9e0", "net": 7, "lap": 6}]},
     {"ty_le": 2, "kich_thuoc": [5, 10], "lop": [{"d": "M-42 0a42 42 0 1 0 84 0a42 42 0 1 0-84 0z", "to": "#b4d9f6", "vien": "#7ab6e4", "net": 8}]}
