@@ -109,7 +109,7 @@ def load_settings():
             "yearly": yearly, "enabled": row.enabled if row else True, "start": start, "end": end,
         })
     return {
-        "mode": config.mode if config and config.mode in MODES else "auto",
+        "mode": config.mode if config and config.mode in MODES else "off",
         "fixed_key": config.fixed_key if config else None,
         "effects": effects,
     }

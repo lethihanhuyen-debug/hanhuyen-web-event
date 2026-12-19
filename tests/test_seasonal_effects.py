@@ -123,6 +123,12 @@ class EffectAppTest(AppTestCase):
             AuditLog.query.filter(AuditLog.action == "effects.update", AuditLog.created_at >= self.started_at).delete()
             db.session.commit()
 
+    def set_auto(self):
+        """Bật chế độ theo lịch thẳng trong DB (không sinh nhật ký)."""
+        with app.app_context():
+            db.session.add(SeasonalEffectConfig(id=1, mode="auto"))
+            db.session.commit()
+
     def on(self, day):
         return mock.patch.object(fx, "today_vn", return_value=day)
 
@@ -171,7 +177,7 @@ class EffectAppTest(AppTestCase):
             self.assertIn('href="/admin/hieu-ung"', client.get("/admin").get_data(as_text=True))
             data = client.get(API).get_json()["data"]
             self.assertEqual([e["key"] for e in data["effects"]], KEYS)
-            self.assertEqual(data["mode"], "auto")
+            self.assertEqual(data["mode"], "off")
 
     # ---- kiểm tra dữ liệu ----
     def test_invalid_data_is_rejected_and_nothing_saved(self):
@@ -201,6 +207,7 @@ class EffectAppTest(AppTestCase):
 
     # ---- lưu + nhật ký ----
     def test_save_persists_and_logs_only_changes(self):
+        self.set_auto()
         client = self.client_for("admin")
         with self.on(date(2027, 1, 4)):
             self.assertEqual(client.put(API, json=self.payload()).get_json()["message"], "Không có gì thay đổi.")
@@ -228,12 +235,17 @@ class EffectAppTest(AppTestCase):
         self.assertEqual(client.put(API, json=self.payload("fixed", "halloween")).status_code, 200)
         self.assertEqual(client.put(API, json=self.payload("off")).status_code, 200)
         self.assertEqual(self.audit_rows(), [
-            {"mode": ["auto", "fixed"], "fixed_key": [None, "halloween"]}, {"mode": ["fixed", "off"]}])
+            {"mode": ["off", "fixed"], "fixed_key": [None, "halloween"]}, {"mode": ["fixed", "off"]}])
         page = self.client_for("super_admin").get("/api/admin/audit-logs?action=effects.update").get_data(as_text=True)
         self.assertIn("effects.update", page)
 
     # ---- trang chủ ----
+    def test_home_has_no_effect_until_admin_turns_it_on(self):
+        with self.on(date(2026, 12, 19)):                 # đang đúng mùa nhưng chưa ai bật
+            self.assertNotIn("hieu-ung", self.home())
+
     def test_home_loads_only_the_active_effect(self):
+        self.set_auto()
         with self.on(date(2026, 12, 19)):
             html = self.home()
             self.assertIn(ENGINE, html)

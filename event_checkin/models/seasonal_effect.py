@@ -1,6 +1,6 @@
 """Cài đặt "Hiệu ứng theo mùa". 2 bảng MỚI, tự tạo khi app khởi động (db.create_all) -- không đụng bảng cũ.
 
-Chưa lưu gì thì dùng lịch mặc định trong static/hieu-ung/<tên>.json, chế độ "Tự động theo lịch"."""
+Chưa lưu gì thì TẮT TẤT CẢ (admin phải tự bật); lịch điền sẵn lấy từ static/hieu-ung/<tên>.json."""
 from datetime import datetime
 
 from event_checkin.models import db
@@ -12,7 +12,7 @@ class SeasonalEffectConfig(db.Model):
     __tablename__ = "seasonal_effect_config"
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=False)
-    mode = db.Column(db.String(10), nullable=False, default="auto")   # off | auto | fixed
+    mode = db.Column(db.String(10), nullable=False, default="off")    # off | auto | fixed
     fixed_key = db.Column(db.String(40))                             # hiệu ứng được chọn khi mode = fixed
     updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
 

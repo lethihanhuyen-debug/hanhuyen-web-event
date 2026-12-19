@@ -193,7 +193,7 @@ Check-in cần đăng nhập (nhân viên check-in trở lên); người tham d�
 
 ## 11. Hiệu ứng theo mùa (quản trị viên trở lên)
 **Quản trị → Hiệu ứng theo mùa**. Hiệu ứng chỉ hiện ở trang chủ, cùng lúc chỉ một.
-- **Chế độ chung**: Tắt tất cả / Tự động theo lịch (mặc định) / Luôn bật một hiệu ứng (bỏ qua lịch và công tắc).
+- **Chế độ chung**: Tắt tất cả (mặc định, chưa bật thì trang chủ không có hiệu ứng) / Tự động theo lịch / Luôn bật một hiệu ứng (bỏ qua lịch và công tắc).
 - Lịch mặc định hằng năm: tuyết 01/12 – 05/01, anh đào 01/03 – 31/03, Halloween 25/10 – 01/11, Nhà giáo 15/11 – 21/11.
 - **Tết** không có lịch mặc định: mỗi năm chọn ngày bắt đầu và kết thúc (tối đa 90 ngày); hết hạn thì tự tắt.
 - Hai lịch trùng nhau thì hiệu ứng có khoảng ngày ngắn hơn được chạy; trang quản trị hiện cảnh báo.

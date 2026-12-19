@@ -134,7 +134,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (state.fixed_key) $('fxFixed').value = state.fixed_key;
     $('fxFixedWrap').hidden = state.mode !== 'fixed';
     const active = state.effects.find((e) => e.key === state.active_key);
-    $('fxNow').textContent = `Hôm nay ${state.today}, trang chủ đang chạy: ${active ? active.name : 'không có hiệu ứng nào'}.`;
+    $('fxNow').textContent = `Hôm nay ${state.today}, trang chủ đang chạy: ${active ? active.name : 'không có hiệu ứng nào'}.`
+      + (state.mode === 'off' ? ' Đang tắt tất cả: đổi “Chế độ chung” rồi bấm Lưu để bật.' : '');
     $('fxWarnings').replaceChildren(...state.warnings.map((text) => el('div', { className: 'message message--warning', textContent: text })));
     $('fxList').replaceChildren(...state.effects.map((e) => effectBox(e, state.active_key)));
     $('fxSave').disabled = false;
