@@ -156,7 +156,7 @@ class EffectAppTest(AppTestCase):
                 AuditLog.action == "effects.update", AuditLog.created_at >= self.started_at).order_by(AuditLog.id)]
 
     # ---- phân quyền ----
-    def test_anonymous_and_staff_are_blocked(self):
+    def test_only_super_admin_is_allowed(self):
         anonymous = self.client_for(None)
         self.assertEqual(anonymous.get("/admin/hieu-ung").status_code, 302)
         self.assertEqual(anonymous.get(API).status_code, 401)
@@ -167,21 +167,25 @@ class EffectAppTest(AppTestCase):
         response = staff.put(API, json=self.payload("off"))
         self.assertEqual(response.status_code, 403)
         self.assertIn("hiệu ứng theo mùa", response.get_json()["message"])
+        admin = self.client_for("admin")
+        self.assertEqual(admin.get("/admin/hieu-ung").headers["Location"], "/admin")
+        self.assertEqual(admin.get(API).status_code, 403)
+        self.assertEqual(admin.put(API, json=self.payload("auto")).status_code, 403)
+        self.assertNotIn('href="/admin/hieu-ung"', admin.get("/admin").get_data(as_text=True))
         with app.app_context():
             self.assertIsNone(db.session.get(SeasonalEffectConfig, 1))
 
-    def test_admin_and_super_admin_see_page_and_hub_card(self):
-        for role in ("admin", "super_admin"):
-            client = self.client_for(role)
-            self.assertEqual(client.get("/admin/hieu-ung").status_code, 200, role)
-            self.assertIn('href="/admin/hieu-ung"', client.get("/admin").get_data(as_text=True))
-            data = client.get(API).get_json()["data"]
-            self.assertEqual([e["key"] for e in data["effects"]], KEYS)
-            self.assertEqual(data["mode"], "off")
+    def test_super_admin_sees_page_and_hub_card(self):
+        client = self.client_for("super_admin")
+        self.assertEqual(client.get("/admin/hieu-ung").status_code, 200)
+        self.assertIn('href="/admin/hieu-ung"', client.get("/admin").get_data(as_text=True))
+        data = client.get(API).get_json()["data"]
+        self.assertEqual([e["key"] for e in data["effects"]], KEYS)
+        self.assertEqual(data["mode"], "off")
 
     # ---- kiểm tra dữ liệu ----
     def test_invalid_data_is_rejected_and_nothing_saved(self):
-        client = self.client_for("admin")
+        client = self.client_for("super_admin")
         bad = [
             None, [], {"mode": "auto", "effects": []}, {"mode": ["auto"]},
             self.payload("sai-che-do"), self.payload("fixed"), self.payload("fixed", "khong-co"),
@@ -208,7 +212,7 @@ class EffectAppTest(AppTestCase):
     # ---- lưu + nhật ký ----
     def test_save_persists_and_logs_only_changes(self):
         self.set_auto()
-        client = self.client_for("admin")
+        client = self.client_for("super_admin")
         with self.on(date(2027, 1, 4)):
             self.assertEqual(client.put(API, json=self.payload()).get_json()["message"], "Không có gì thay đổi.")
             self.assertEqual(self.audit_rows(), [])
@@ -253,7 +257,7 @@ class EffectAppTest(AppTestCase):
             self.assertEqual(html.count("data-khai-bao"), 1)
         with self.on(date(2026, 6, 15)):                  # không mùa nào: không tải thêm JavaScript
             self.assertNotIn("hieu-ung", self.home())
-        client = self.client_for("admin")
+        client = self.client_for("super_admin")
         client.put(API, json=self.payload("fixed", "tet"))
         with self.on(date(2026, 6, 15)):
             self.assertIn("hieu-ung/tet.json", self.home())
@@ -267,7 +271,7 @@ class EffectAppTest(AppTestCase):
             self.assertNotIn("hieu-ung", self.home())
 
     def test_other_pages_never_load_effects(self):
-        self.client_for("admin").put(API, json=self.payload("fixed", "giang-sinh"))
+        self.client_for("super_admin").put(API, json=self.payload("fixed", "giang-sinh"))
         with app.app_context():
             event_id = Event.query.first().id
         anonymous = self.client_for(None)
@@ -275,7 +279,7 @@ class EffectAppTest(AppTestCase):
             self.assertNotIn("hieu-ung", anonymous.get(url).get_data(as_text=True), url)
         staff = self.client_for("staff")
         self.assertNotIn("hieu-ung", staff.get("/staff/events").get_data(as_text=True))
-        admin = self.client_for("admin")
+        admin = self.client_for("super_admin")
         for url in ("/admin", "/admin/events", f"/admin/events/{event_id}", f"/admin/events/{event_id}/checkins",
                     "/admin/don-vi", "/admin/lucky-draw"):
             response = admin.get(url)

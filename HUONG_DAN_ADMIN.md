@@ -191,7 +191,7 @@ Chỉ quản trị cao cấp thấy nút **Xóa**. Hộp xác nhận ghi rõ s�
 ### 10.5. Check-in
 Check-in cần đăng nhập (nhân viên check-in trở lên); người tham dự không tự check-in. Quét một mã đã check-in thì trang cảnh báo "đã check-in lúc … bởi …" nhưng lượt quét vẫn được ghi, người đó chỉ nhận một chứng chỉ. Sự kiện đã kết thúc vẫn check-in được trong một khoảng thời gian ngắn (mặc định 5 giờ), sau đó chỉ quản trị viên thêm tay.
 
-## 11. Hiệu ứng theo mùa (quản trị viên trở lên)
+## 11. Hiệu ứng theo mùa (chỉ quản trị cao cấp)
 **Quản trị → Hiệu ứng theo mùa**. Hiệu ứng chỉ hiện ở trang chủ, cùng lúc chỉ một.
 - **Chế độ chung**: Tắt tất cả (mặc định, chưa bật thì trang chủ không có hiệu ứng) / Tự động theo lịch / Luôn bật một hiệu ứng (bỏ qua lịch và công tắc).
 - Lịch mặc định hằng năm: tuyết 01/12 – 05/01, anh đào 01/03 – 31/03, Halloween 25/10 – 01/11, Nhà giáo 15/11 – 21/11.

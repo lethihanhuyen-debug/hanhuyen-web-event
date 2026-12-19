@@ -1,4 +1,4 @@
-"""Trang quản trị "Hiệu ứng theo mùa" (admin, super_admin). Trang chủ lấy hiệu ứng đang chạy ở register_controller."""
+"""Trang quản trị "Hiệu ứng theo mùa" (chỉ super_admin). Trang chủ lấy hiệu ứng đang chạy ở register_controller."""
 from flask import Blueprint, jsonify, render_template, request, url_for
 
 from event_checkin import permissions as perm
