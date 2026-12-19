@@ -2,6 +2,7 @@
   "ten": "Halloween", "thu_tu": 4,
   "chuyen_dong": "bay", "so_hat": {"may_tinh": 16, "dien_thoai": 7},
   "kich_thuoc": [26, 44], "toc_do": [35, 80], "lac": 30, "xoay": 0, "do_mo": [0.65, 0.9],
+  "mau": {"strong": "#6a2c91", "strong-dark": "#451664", "bright": "#f2b705", "ink": "#22102f", "tint": "#f3ebfa", "line": "#d8c4ea", "rgb": "106, 44, 145", "rgb-soft": "170, 120, 210", "page": "#faf7fd", "header": "#17101f", "header-ink": "#f3e9ff", "highlight": "#ffc928"},
   "hinh": [
     {"ty_le": 3, "xoay": false, "dap_canh": 7, "lop": [
       {"d": "M0-10L-6-18L-7-8C-18-20-34-22-49-14C-40-8-40 0-42 10C-34 2-26 4-22 14C-17 6-9 8 0 20C9 8 17 6 22 14C26 4 34 2 42 10C40 0 40-8 49-14C34-22 18-20 7-8L6-18z", "to": "#4a3a78"}

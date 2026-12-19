@@ -10,6 +10,11 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
   <script defer src="{{ url_for('static', filename='js/main.js') }}"></script>
   {% block head %}{% endblock %}
+  {% set theme = season_theme() %}
+  {% if theme %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='hieu-ung/theme.css') }}">
+  <style>:root { {% for name, value in theme.items() %}--theme-{{ name }}: {{ value }}; {% endfor %}}</style>
+  {% endif %}
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <header class="site-header" id="siteHeader">

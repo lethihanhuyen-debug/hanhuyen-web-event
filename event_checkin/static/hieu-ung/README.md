@@ -13,6 +13,7 @@
 | `gio`, `lac`, `xoay` | Gió (px/giây), độ lắc (px/giây), tốc độ xoay (radian/giây) |
 | `trang_tri` | (tuỳ chọn) ảnh treo góc trên phải: `anh` (file cùng thư mục), `rong` theo máy, `cach_phai` (px cách mép phải) theo máy |
 | `chay_ngang` | (tuỳ chọn) ảnh lâu lâu chạy trái → phải: `anh`, `rong`, `lan_dau`, `cach`, `thoi_gian` (giây) |
+| `mau` | Màu chủ đạo của cả web khi bật (biến `--theme-*`, xem `theme.css`); chọn màu đủ đậm cho chữ trắng |
 | `hinh` | Danh sách hình; `ty_le` = tần suất, `xoay: false` = không xoay, `dap_canh` = nhịp đập cánh |
 | `hinh[].lop` | Lớp vẽ: `d` (đường SVG, tọa độ -50..50), `to` (màu nền), `vien` + `net` (viền), `lap` (xoay lặp n lần) |
 

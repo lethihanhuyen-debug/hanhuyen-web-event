@@ -119,13 +119,28 @@ class EffectAppTest(AppTestCase):
             event_id = Event.query.first().id
         anonymous = self.client_for(None)
         for url in (f"/events/{event_id}/register", "/admin/login", "/verify/KHONG-CO"):
-            self.assertNotIn("hieu-ung", anonymous.get(url).get_data(as_text=True), url)
-        self.assertNotIn("hieu-ung", self.client_for("staff").get("/staff/events").get_data(as_text=True))
+            self.assertNotIn(ENGINE, anonymous.get(url).get_data(as_text=True), url)
+        self.assertNotIn(ENGINE, self.client_for("staff").get("/staff/events").get_data(as_text=True))
         for url in ("/admin", "/admin/events", f"/admin/events/{event_id}", f"/admin/events/{event_id}/checkins",
                     "/admin/don-vi", "/admin/lucky-draw"):
             response = admin.get(url)
             self.assertEqual(response.status_code, 200, url)
             self.assertNotIn(ENGINE, response.get_data(as_text=True), url)
+
+    def test_colors_follow_the_active_effect_on_every_page(self):
+        admin = self.client_for("super_admin")
+        anonymous = app.test_client()
+        for url in ("/", "/admin/login"):
+            self.assertNotIn("--theme-", anonymous.get(url).get_data(as_text=True), url)
+        colors = dict(fx.declarations())
+        for key in KEYS:
+            self.switch(admin, key)
+            for url in ("/", "/admin/login"):
+                html = anonymous.get(url).get_data(as_text=True)
+                self.assertIn(f"--theme-strong: {colors[key]['mau']['strong']};", html, (key, url))
+                self.assertIn("hieu-ung/theme.css", html)
+        self.switch(admin, KEYS[-1], False)
+        self.assertNotIn("--theme-", anonymous.get("/").get_data(as_text=True))
 
     def test_decoration_images_exist(self):
         client = app.test_client()

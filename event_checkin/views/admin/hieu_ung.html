@@ -23,7 +23,7 @@
   <div class="panel-head">
     <div>
       <h1>Hiệu ứng theo mùa</h1>
-      <p class="muted">Bật để hiện ở <strong>trang chủ</strong>. Mỗi lúc chỉ chạy một hiệu ứng: bật cái này thì cái kia tự tắt.</p>
+      <p class="muted">Bật để hiện ở <strong>trang chủ</strong> và đổi màu chủ đạo của cả web. Mỗi lúc chỉ chạy một hiệu ứng: bật cái này thì cái kia tự tắt.</p>
     </div>
   </div>
 
@@ -73,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
     list.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     const data = await call({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, on }) });
     say(data.success ? '' : (data.message || 'Không lưu được.'));
-    if (data.success) show(data.data);
+    if (data.success) window.location.reload();   // tải lại để đổi màu web theo hiệu ứng
     else list.querySelectorAll('button').forEach((b) => { b.disabled = false; });
   }
 

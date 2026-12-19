@@ -1,12 +1,27 @@
 """Trang quản trị "Hiệu ứng theo mùa" (chỉ super_admin). Trang chủ lấy hiệu ứng đang bật ở register_controller."""
-from flask import Blueprint, jsonify, render_template, request
+from flask import Blueprint, current_app, jsonify, render_template, request
 
 from event_checkin import permissions as perm
 from event_checkin.access import access
 from event_checkin.audit import log_action
+from event_checkin.models import db
 from event_checkin.utils import seasonal_effects as effects
 
 effect_bp = Blueprint("effects", __name__)
+
+
+@effect_bp.app_context_processor
+def season_theme():
+    """Bảng màu của hiệu ứng đang bật, dùng cho MỌI trang (base.html). Chỉ là trang trí: lỗi gì cũng giữ màu gốc."""
+    def colors():
+        try:
+            return dict(effects.declarations()).get(effects.active_key(), {}).get("mau")
+        except Exception:  # noqa: BLE001
+            db.session.rollback()
+            current_app.logger.exception("Không đọc được màu theo mùa")
+            return None
+
+    return {"season_theme": colors}
 
 
 def _state():
