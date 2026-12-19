@@ -5,7 +5,7 @@
 @font-face { font-family: CmSans; src: url("fonts/noto-sans-bold.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
 
 .cm-home {
-  --cm-blue: #0a78c2; --cm-blue-dark: #0862a0; --cm-ink: #1d1d1f; --cm-text: #5e6d77; --cm-muted: #68869a;
+  --cm-blue: #0a78c2; --cm-blue-dark: #0862a0; --cm-ink: #14345f; --cm-text: #5e6d77; --cm-muted: #68869a;
   --cm-line: #dee7ef; --cm-pale: #f6faff; --cm-shadow: 0 12px 32px rgba(32, 87, 130, .09);
   font-family: CmSans, "Segoe UI", sans-serif; font-synthesis: weight; color: var(--cm-ink);
 }
