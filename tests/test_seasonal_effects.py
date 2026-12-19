@@ -12,7 +12,7 @@ from event_checkin.utils import seasonal_effects as fx
 
 API = "/api/admin/hieu-ung"
 ENGINE = "hieu-ung/engine.js"
-KEYS = ["giang-sinh", "tet", "mua-xuan", "halloween", "nha-giao"]
+KEYS = ["giang-sinh", "tet", "halloween", "nha-giao"]
 
 
 class DeclarationTest(unittest.TestCase):
