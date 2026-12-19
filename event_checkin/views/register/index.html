@@ -68,9 +68,14 @@
 </section>
 
 <div class="cm-strip">
-  <div><strong>Hội thảo</strong><span>Chia sẻ tri thức và ý tưởng</span></div>
-  <div><strong>Tập huấn</strong><span>Phát triển kỹ năng học tập</span></div>
-  <div><strong>Trải nghiệm</strong><span>Khám phá Thư viện và Bảo tàng</span></div>
+  {% for icon, title, text in [('people', 'Hội thảo', 'Chia sẻ tri thức và ý tưởng'),
+                              ('book', 'Tập huấn', 'Phát triển kỹ năng học tập'),
+                              ('spark', 'Trải nghiệm', 'Khám phá Thư viện và Bảo tàng')] %}
+  <div class="cm-strip__item">
+    <span class="cm-strip__icon"><svg aria-hidden="true"><use href="{{ icons }}#{{ icon }}"></use></svg></span>
+    <span><strong>{{ title }}</strong><span class="cm-strip__text">{{ text }}</span></span>
+  </div>
+  {% endfor %}
 </div>
 
 <section class="cm-events" id="su-kien">
