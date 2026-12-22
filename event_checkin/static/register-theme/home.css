@@ -5,7 +5,7 @@
 @font-face { font-family: CmSans; src: url("fonts/noto-sans-bold.ttf") format("truetype"); font-style: normal; font-weight: 700; font-display: swap; }
 
 .cm-home {
-  --cm-blue: #0a78c2; --cm-blue-dark: #0862a0; --cm-ink: #1d1d1f; --cm-text: #5e6d77; --cm-muted: #68869a;
+  --cm-blue: #0a78c2; --cm-blue-dark: #0862a0; --cm-ink: #14345f; --cm-text: #5e6d77; --cm-muted: #68869a;
   --cm-line: #dee7ef; --cm-pale: #f6faff; --cm-shadow: 0 12px 32px rgba(32, 87, 130, .09);
   font-family: CmSans, "Segoe UI", sans-serif; font-synthesis: weight; color: var(--cm-ink);
 }
@@ -30,6 +30,10 @@
 .cm-hero:not(:has(.cm-hero__visual)) { grid-template-columns: minmax(0, 1fr); }
 .cm-kicker { color: #787f85; font-size: 20px; line-height: 1.45; margin-bottom: 12px; }
 .cm-hero h1 { margin: 0 0 18px; background: none; color: var(--cm-ink); -webkit-text-fill-color: currentColor; font-size: clamp(34px, 3.9vw, 52px); line-height: 1.18; letter-spacing: -.035em; }
+/* Tên sự kiện theo banner: các tên chồng lên nhau trong một ô nên khung cao theo tên dài nhất, đổi slide không giật trang */
+.cm-hero h1.cm-hero__title { display: grid; font-size: clamp(28px, 3.1vw, 42px); line-height: 1.25; letter-spacing: -.025em; }
+.cm-hero__name { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility .6s ease; overflow-wrap: anywhere; text-wrap: balance; }
+.cm-hero__name.is-active { opacity: 1; visibility: visible; }
 .cm-hero__copy > p { margin: 0; max-width: 530px; color: #606d76; line-height: 1.75; }
 .cm-hero__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 22px; margin-top: 26px; }
 .cm-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 49px; padding: 13px 24px; border: 1px solid transparent; border-radius: 5px;
@@ -58,16 +62,17 @@
 .cm-feature .hero-slider__dots { bottom: 12px; }
 @media (max-width: 480px) { .cm-feature .hero-slide__info { flex-direction: column; align-items: flex-start; } }
 
-/* ---- dải 3 mục dưới phần mở đầu ---- */
-.cm-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0 0 36px; padding: 16px 0 18px; border-top: 1px solid #dceaf3; border-bottom: 1px solid #dceaf3; }
-.cm-strip > div { padding: 0 24px; border-left: 1px solid #dceaf3; }
-.cm-strip > div:first-child { padding-left: 0; border-left: 0; }
-.cm-strip strong { display: block; color: #30363b; font-size: 13px; }
-.cm-strip span { display: block; margin-top: 3px; color: #71808b; font-size: 13px; }
-@media (max-width: 640px) {
-  .cm-strip { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .cm-strip > div, .cm-strip > div:first-child { padding: 0; border-left: 0; }
-}
+/* ---- 3 mục dưới phần mở đầu: thẻ có biểu tượng ---- */
+.cm-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin: 0 0 44px; }
+.cm-strip__item { position: relative; display: flex; align-items: center; gap: 18px; padding: 24px; overflow: hidden; border: 1px solid #cfe6f6; border-radius: 14px; background: linear-gradient(135deg, #fff 35%, #eaf6fe); box-shadow: var(--cm-shadow); transition: transform .2s, box-shadow .2s; }
+.cm-strip__item::before { content: ""; position: absolute; inset: 0 0 auto; height: 4px; background: linear-gradient(90deg, #0a78c2, #2dacee); }
+.cm-strip__item:hover { transform: translateY(-3px); box-shadow: 0 18px 38px rgba(32, 87, 130, .16); }
+.cm-strip__icon { display: grid; place-items: center; flex-shrink: 0; width: 56px; height: 56px; border-radius: 50%; background: linear-gradient(135deg, #0a78c2, #2dacee); color: #fff; box-shadow: 0 8px 16px rgba(10, 120, 194, .28); }
+.cm-home .cm-strip__icon svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.cm-strip strong { display: block; color: #0862a0; font-size: 19px; line-height: 1.3; }
+.cm-strip__text { display: block; margin-top: 4px; color: #5e6d77; font-size: 14px; line-height: 1.5; }
+@media (max-width: 860px) { .cm-strip { grid-template-columns: minmax(0, 1fr); gap: 14px; } }
+@media (prefers-reduced-motion: reduce) { .cm-strip__item { transition: none; } }
 
 /* ---- danh sách sự kiện ---- */
 .cm-events { padding-top: 12px; scroll-margin-top: 100px; }

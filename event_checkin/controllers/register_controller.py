@@ -41,12 +41,10 @@ def _hero_date_text(event):
 
 
 def _hero_events():
-    """Banner trang đăng ký lấy nội dung từ 3 sự kiện mới tạo gần đây nhất --
-    thay cho banner tĩnh admin phải tự nhập tay. Chỉ hiện ảnh; bấm vào ảnh mở trang
-    đăng ký của đúng sự kiện đó (register.event_register)."""
-    # Thêm id giảm dần: 2 sự kiện tạo CÙNG giây (created_at chỉ lưu tới giây) thì thứ tự vẫn cố định, banner không
-    # đảo vị trí giữa các lần tải trang -- sự kiện tạo sau (id lớn hơn) đứng trước.
-    events = Event.query.order_by(Event.created_at.desc(), Event.id.desc()).limit(3).all()
+    """Banner trang đăng ký: 3 sự kiện GẦN ĐÂY NHẤT theo ngày tổ chức (kể cả sự kiện đã qua / nhập bổ sung);
+    sự kiện sắp tới có ngày lớn hơn nên đứng trước. Bấm vào mở trang của đúng sự kiện đó."""
+    # Thêm id giảm dần: 2 sự kiện trùng giờ bắt đầu thì thứ tự vẫn cố định giữa các lần tải trang.
+    events = Event.query.order_by(Event.ngay_bat_dau.desc(), Event.id.desc()).limit(3).all()
     result = []
     for event in events:
         result.append({

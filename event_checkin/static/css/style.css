@@ -11,7 +11,7 @@
   --color-bg: #ffffff;
   --color-surface: #ffffff;
   --color-border: #dee7ef;
-  --color-text: #1d1d1f;
+  --color-text: #14345f;
   --color-muted: #5e6d77;
   /* màu trạng thái: xanh lá = thành công, vàng = chờ/cảnh báo, đỏ = lỗi */
   --color-success: #1d7a45;
@@ -4620,3 +4620,6 @@ td.col-num {
   padding: 0;
   border-bottom: 0;
 }
+
+/* Ô trong form bị ẩn bằng thuộc tính hidden (vd. giờ đăng ký của sự kiện đã tổ chức) */
+.form-grid label[hidden] { display: none; }

@@ -98,11 +98,18 @@ class Event(db.Model):
         return self._clock_label(self.ngay_bat_dau)
 
     @property
+    def manual_registration_count(self):
+        """Số người đăng ký nhập tay (sự kiện đã tổ chức, nhập bổ sung); None nếu là sự kiện bình thường."""
+        from event_checkin.models.event_manual_count import EventManualCount
+        row = db.session.get(EventManualCount, self.id)
+        return None if row is None else row.so_dang_ky
+
+    @property
     def registration_count(self):
-        """Số người đã đăng ký: chỉ đếm đăng ký còn hiệu lực (đăng ký đã hủy không chiếm chỗ -- m009).
+        """Số người đã đăng ký (gồm cả số nhập tay nếu có): chỉ đếm đăng ký còn hiệu lực (đăng ký đã hủy không chiếm chỗ -- m009).
         Import cục bộ để tránh phụ thuộc vòng giữa event.py và registration.py."""
         from event_checkin.models.registration import Registration
-        return Registration.active().filter_by(event_id=self.id).count()
+        return Registration.active().filter_by(event_id=self.id).count() + (self.manual_registration_count or 0)
 
     @property
     def registration_block_reason(self):

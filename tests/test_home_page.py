@@ -24,7 +24,8 @@ class HomePageTest(AppTestCase):
     def test_featured_slide_shows_event_info(self):
         html = app.test_client().get("/").get_data(as_text=True)
         if 'id="heroSlider"' in html:  # chỉ có khi DB có sự kiện
-            for cls in ("hero-slide__title", "hero-slide__meta", "hero-slide__cta"):
+            self.assertIn('id="heroTitle"', html)  # tiêu đề lớn là tên sự kiện của banner
+            for cls in ("cm-hero__name is-active", "hero-slide__title", "hero-slide__meta", "hero-slide__cta"):
                 self.assertIn(cls, html)
 
     def test_api_returns_cards_and_keeps_json_shape(self):

@@ -33,6 +33,7 @@ from event_checkin.models.checkin_record import CheckinRecord
 from event_checkin.models.don_vi import DonVi
 from event_checkin.models.email_log import EmailLog
 from event_checkin.models.event import Event
+from event_checkin.models.event_manual_count import EventManualCount
 from event_checkin.models.lucky_draw import LuckyConfig, LuckyWinner
 from event_checkin.models.registration import STATUS_ACTIVE, STATUS_CANCELLED, Registration
 from event_checkin.models.user import User
@@ -93,6 +94,33 @@ def _parse_capacity(raw_value):
 
 
 QUESTION_TITLE_MAX = 255
+MANUAL_COUNT_MAX = 100000
+
+
+def _parse_past_event(payload, current=None):
+    """(là sự kiện đã tổ chức?, số người đăng ký nhập tay) từ payload tạo/sửa; ném ValueError(thông báo).
+    Khóa "da_to_chuc" không có trong payload thì giữ nguyên trạng thái hiện tại."""
+    if "da_to_chuc" not in payload:
+        old = current.manual_registration_count if current else None
+        return old is not None, old
+    raw = payload.get("da_to_chuc")
+    if not (raw is True or str(raw).strip().lower() in {"1", "true", "yes", "on"}):
+        return False, None
+    number = str(payload.get("so_dang_ky_nhap_tay", "")).strip()
+    if not re.fullmatch(r"[0-9]{1,6}", number) or int(number) > MANUAL_COUNT_MAX:
+        raise ValueError(f"Số người đã đăng ký phải là số nguyên từ 0 đến {MANUAL_COUNT_MAX}.")
+    return True, int(number)
+
+
+def _save_manual_count(event_id, value):
+    row = db.session.get(EventManualCount, event_id)
+    if value is None:
+        if row:
+            db.session.delete(row)
+    elif row:
+        row.so_dang_ky = value
+    else:
+        db.session.add(EventManualCount(event_id=event_id, so_dang_ky=value))
 
 
 def _parse_question_settings(payload, current=None):
@@ -134,6 +162,7 @@ def _event_payload(event):
         "co_so": event.co_so,
         "so_luong_toi_da": event.so_luong_toi_da,
         "registration_count": event.registration_count,
+        "so_dang_ky_nhap_tay": event.manual_registration_count,
         "ngay_bat_dau": event.ngay_bat_dau.isoformat() if event.ngay_bat_dau else None,
         "ngay_bat_dau_display": _format_vn_datetime(event.ngay_bat_dau),
         "ngay_ket_thuc": event.ngay_ket_thuc.isoformat() if event.ngay_ket_thuc else None,
@@ -1613,12 +1642,19 @@ def create_event():
         return jsonify({"success": False, "message": "Vui lòng nhập tên sự kiện."}), 400
 
     try:
+        da_to_chuc, so_nhap_tay = _parse_past_event(payload)
         ngay_bat_dau = _parse_datetime(payload.get("ngay_bat_dau"), "ngay bat dau")
         ngay_ket_thuc = _parse_datetime(payload.get("ngay_ket_thuc"), "ngay ket thuc")
-        thoi_gian_mo_dang_ky = _parse_datetime(payload.get("thoi_gian_mo_dang_ky"), "thời gian mở đăng ký")
-        thoi_gian_dong_dang_ky = _parse_datetime(payload.get("thoi_gian_dong_dang_ky"), "thời gian đóng đăng ký")
+        if da_to_chuc:
+            # Sự kiện đã tổ chức: không mở đăng ký, hai mốc đăng ký đặt trùng giờ bắt đầu (cột bắt buộc có giá trị)
+            thoi_gian_mo_dang_ky = thoi_gian_dong_dang_ky = ngay_bat_dau
+        else:
+            thoi_gian_mo_dang_ky = _parse_datetime(payload.get("thoi_gian_mo_dang_ky"), "thời gian mở đăng ký")
+            thoi_gian_dong_dang_ky = _parse_datetime(payload.get("thoi_gian_dong_dang_ky"), "thời gian đóng đăng ký")
     except ValueError as error:
         return jsonify({"success": False, "message": str(error)}), 400
+    if da_to_chuc and ngay_ket_thuc > now_vn_naive():
+        return jsonify({"success": False, "message": "Sự kiện đã tổ chức thì ngày kết thúc không được ở tương lai."}), 400
 
     if ngay_ket_thuc < ngay_bat_dau:
         return jsonify({"success": False, "message": "Ngày kết thúc sự kiện phải sau ngày bắt đầu sự kiện."}), 400
@@ -1634,11 +1670,11 @@ def create_event():
         return jsonify({"success": False, "message": "Thời gian đóng đăng ký phải trước hoặc bằng lúc sự kiện bắt đầu."}), 400
 
     now = now_vn_naive()
-    if ngay_bat_dau < now:
+    if not da_to_chuc and ngay_bat_dau < now:
         return jsonify({"success": False, "message": "Ngày bắt đầu sự kiện không được ở trong quá khứ."}), 400
-    if thoi_gian_mo_dang_ky < now:
+    if not da_to_chuc and thoi_gian_mo_dang_ky < now:
         return jsonify({"success": False, "message": "Thời gian mở đăng ký không được ở trong quá khứ."}), 400
-    if thoi_gian_dong_dang_ky < now:
+    if not da_to_chuc and thoi_gian_dong_dang_ky < now:
         return jsonify({"success": False, "message": "Thời gian đóng đăng ký không được ở trong quá khứ."}), 400
 
     co_so = (payload.get("co_so") or "").strip() or None
@@ -1673,14 +1709,17 @@ def create_event():
         # Status is derived live from the schedule (Event.computed_status), never
         # picked by the admin -- a brand-new event always starts out "upcoming"
         # since ngay_bat_dau/thoi_gian_mo_dang_ky are guaranteed not in the past above.
-        trang_thai="upcoming",
+        trang_thai="ended" if da_to_chuc else "upcoming",
         certificate_enabled=True,
         created_by=session["admin_id"],
         created_at=datetime.utcnow(),
     )
     db.session.add(event)
+    db.session.flush()
+    _save_manual_count(event.id, so_nhap_tay)
     db.session.commit()
-    log_action("event.create", "event", event.id, {"ten_su_kien": event.ten_su_kien})
+    log_action("event.create", "event", event.id,
+               {"ten_su_kien": event.ten_su_kien, **({"so_dang_ky_nhap_tay": so_nhap_tay} if da_to_chuc else {})})
     return jsonify({"success": True, "message": "Đã tạo sự kiện mới.", "data": _event_payload(event)})
 
 
@@ -1696,12 +1735,19 @@ def update_event(event_id):
         return jsonify({"success": False, "message": "Vui lòng nhập tên sự kiện."}), 400
 
     try:
+        da_to_chuc, so_nhap_tay = _parse_past_event(payload, current=event)
         ngay_bat_dau = _parse_datetime(payload.get("ngay_bat_dau"), "ngay bat dau")
         ngay_ket_thuc = _parse_datetime(payload.get("ngay_ket_thuc"), "ngay ket thuc")
-        thoi_gian_mo_dang_ky = _parse_datetime(payload.get("thoi_gian_mo_dang_ky"), "thời gian mở đăng ký")
-        thoi_gian_dong_dang_ky = _parse_datetime(payload.get("thoi_gian_dong_dang_ky"), "thời gian đóng đăng ký")
+        if da_to_chuc:
+            # Sự kiện đã tổ chức: không mở đăng ký, hai mốc đăng ký đặt trùng giờ bắt đầu (cột bắt buộc có giá trị)
+            thoi_gian_mo_dang_ky = thoi_gian_dong_dang_ky = ngay_bat_dau
+        else:
+            thoi_gian_mo_dang_ky = _parse_datetime(payload.get("thoi_gian_mo_dang_ky"), "thời gian mở đăng ký")
+            thoi_gian_dong_dang_ky = _parse_datetime(payload.get("thoi_gian_dong_dang_ky"), "thời gian đóng đăng ký")
     except ValueError as error:
         return jsonify({"success": False, "message": str(error)}), 400
+    if da_to_chuc and ngay_ket_thuc > now_vn_naive():
+        return jsonify({"success": False, "message": "Sự kiện đã tổ chức thì ngày kết thúc không được ở tương lai."}), 400
 
     if ngay_ket_thuc < ngay_bat_dau:
         return jsonify({"success": False, "message": "Ngày kết thúc sự kiện phải sau ngày bắt đầu sự kiện."}), 400
@@ -1753,6 +1799,7 @@ def update_event(event_id):
     event.trang_thai = event.computed_status
     event.updated_at = datetime.utcnow()
     event.updated_by = get_current_admin().id   # ai sửa gần nhất
+    _save_manual_count(event.id, so_nhap_tay)
     db.session.commit()
     return jsonify({"success": True, "message": "Đã cập nhật sự kiện.", "data": _event_payload(event)})
 

@@ -50,6 +50,17 @@
       </span>
     </a>
     {% endif %}
+    {% if can('account.manage') %}
+    <a class="hub-card" href="{{ url_for('kpi.api_key_page') }}">
+      <span class="hub-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"></circle><path d="M11 12l9-9"></path><path d="M16 7l3 3"></path></svg>
+      </span>
+      <span class="hub-card__body">
+        <strong>Khóa API</strong>
+        <span>Tạo khóa cho hệ thống thống kê/KPI lấy số sự kiện và lượt đăng ký.</span>
+      </span>
+    </a>
+    {% endif %}
     {% if can('audit.view') %}
     <a class="hub-card" href="{{ url_for('account.audit_page') }}">
       <span class="hub-card__icon" aria-hidden="true">
