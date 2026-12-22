@@ -48,10 +48,12 @@
 .bc-btn.primary { background: var(--bc-green); border-color: var(--bc-green); color: #fff; }
 .bc-btn.primary:hover { background: var(--color-accent-strong-hover); }
 .bc-btn:disabled { background: var(--bc-tint-b); border-color: var(--bc-line); color: var(--bc-muted); cursor: default; }
-.bc-toc { display: flex; flex-wrap: wrap; gap: 6px 4px; width: 100%; padding-top: 10px; border-top: 1px solid var(--bc-line); }
-.bc-toc a { font: 500 13.5px var(--font-sans); color: var(--bc-muted); text-decoration: none; padding: 5px 10px; border-radius: 8px; }
+.bc-layout { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 28px; align-items: start; }
+.bc-content { min-width: 0; }
+.bc-toc { position: sticky; top: 108px; display: flex; flex-direction: column; gap: 2px; padding: 12px 8px; background: var(--bc-card); border: 1px solid var(--bc-line); border-radius: var(--bc-r); }
+.bc-toc a { white-space: nowrap; font: 500 13.5px var(--font-sans); color: var(--bc-muted); text-decoration: none; padding: 7px 10px; border-radius: 8px; }
 .bc-toc a:hover { background: var(--bc-tint-b); color: var(--bc-primary-d); }
-.bc-toc a b { color: var(--bc-green); margin-right: 6px; }
+.bc-toc a b { color: var(--bc-green); margin-right: 8px; }
 
 /* ---- bìa ---- */
 .bc-hero { padding: 20px 0 36px; }
@@ -112,6 +114,7 @@
 .bc-badge.auto { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--bc-green-l); }
 .bc-badge.manual { background: var(--bc-tint-b); color: var(--bc-primary-d); border: 1px solid var(--bc-primary); }
 .bc-note { font: 500 13.5px/1.5 var(--font-sans); color: var(--bc-muted); background: var(--bc-tint-b); border-radius: 8px; padding: 10px 14px; margin-top: 14px; }
+.bc-note:empty { display: none; }
 
 /* ---- thanh ngang ---- */
 .hb { display: grid; grid-template-columns: minmax(120px, 36%) 1fr; gap: 6px 14px; align-items: center; }
@@ -194,18 +197,6 @@
 .cp { display: flex; gap: 14px; align-items: center; }
 
 /* ---- bộ lọc thống kê sự kiện ---- */
-.ev-filter { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; padding: 16px; background: var(--bc-tint-b); border-radius: var(--bc-r); margin-bottom: 14px; }
-.ev-filter .f { display: grid; gap: 4px; font: 600 12.5px var(--font-sans); color: var(--bc-muted); }
-.ev-filter .f[hidden] { display: none; }
-.ev-range { font: 700 15px var(--font-sans); margin-bottom: 4px; }
-.ev-range small { font: 500 13px var(--font-sans); color: var(--bc-muted); display: block; }
-.ev-tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; margin: 16px 0 22px; }
-.ev-tile { border: 1px solid var(--bc-line); border-radius: var(--bc-r); padding: 18px 20px; background: var(--bc-card); }
-.ev-tile .v { font: 700 2.6rem/1.05 var(--font-sans); letter-spacing: -.03em; color: var(--bc-primary-d); }
-.ev-tile.g .v { color: var(--bc-green); }
-.ev-tile .k { font: 600 14px var(--font-sans); color: var(--bc-muted); }
-.ev-chart svg { display: block; width: 100%; height: auto; min-width: 440px; }
-.ev-chart { overflow-x: auto; }
 .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 13px var(--font-sans); color: var(--bc-muted); margin-top: 12px; }
 .legend i { display: inline-block; width: 12px; height: 12px; border: 1px solid; margin-right: 6px; vertical-align: -1px; }
 
@@ -290,6 +281,8 @@
   .lg { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 860px) {
+  .bc-layout { grid-template-columns: 1fr; }
+  .bc-toc { position: static; order: -1; flex-direction: row; flex-wrap: wrap; }
   .donutwrap, .n1-two, .n1-low { grid-template-columns: 1fr; }
   .n1-kpis { grid-template-columns: repeat(2, 1fr); }
   .n1k { flex-direction: column; align-items: flex-start; gap: 10px; }
@@ -310,7 +303,6 @@
   .bt.big .v { font-size: 3rem; }
   .stats { grid-template-columns: repeat(2, 1fr); }
   .tc, .card { padding: 16px; }
-  .ev-tiles { grid-template-columns: 1fr; }
   .gantt svg { display: none; }
   .gm { display: block; }
   .gmr { padding: 12px 0; border-top: 1px solid var(--bc-line); }
@@ -326,12 +318,12 @@
 @media (prefers-reduced-motion: reduce) { .bc-root * { transition: none !important; } }
 @media print {
   .noprint { display: none !important; }
+  .bc-layout { display: block; }
   .bc-root .card, .bc-root .bt, .bc-root .n1k, .bc-root .tc { break-inside: avoid; }
   .hb .bar, .mb, .rg { transition: none; }
 }
 
 /* chống tràn ngang trên điện thoại */
-.ev-tiles > * { min-width: 0; }
 .cmp-head > * { min-width: 0; max-width: 100%; }
 .cmp-pick { flex-wrap: wrap; }
 .bc-root .cmp-pick select { max-width: 100%; width: 100%; }

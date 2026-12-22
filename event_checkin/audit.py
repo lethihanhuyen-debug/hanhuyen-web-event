@@ -76,7 +76,6 @@ ACTION_LABELS = {
     "report.update": "Sửa số liệu báo cáo thống kê",
     "report.create": "Thêm năm báo cáo thống kê",
     "report.import": "Nhập JSON báo cáo thống kê",
-    "export.report_events": "Xuất Excel thống kê sự kiện",
     "export.report_json": "Xuất JSON báo cáo thống kê",
     "system.reset": "Xóa toàn bộ dữ liệu (reset)",
 }

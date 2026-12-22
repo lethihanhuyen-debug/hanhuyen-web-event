@@ -96,7 +96,8 @@
       const x = xd(m.date), y = top + 4 * rowH + 32;
       svgEl('line', { x1: x, x2: x, y1: 56, y2: last, stroke: 'var(--bc-green)', 'stroke-width': 1.4, 'stroke-dasharray': '4 3' }, svg);
       svgEl('path', { d: `M${x} ${y - 9}l9 9-9 9-9-9z`, fill: 'var(--bc-green)' }, svg);
-      const t = svgEl('text', { x: x, y: last + 30, 'text-anchor': 'middle', 'font-size': 14, fill: 'var(--bc-green)', 'font-weight': 700 }, svg); t.textContent = fmtDate(m.date) + ' · ' + m.text;
+      const label = fmtDate(m.date) + ' · ' + m.text, wide = label.length * 8;
+      const t = svgEl('text', { x: Math.max(20, Math.min(x - wide / 2, 980 - wide)), y: last + 30, 'text-anchor': 'start', 'font-size': 14, fill: 'var(--bc-green)', 'font-weight': 700 }, svg); t.textContent = label;
     });
     const gm = document.createElement('div'); gm.className = 'gm';
     gm.innerHTML = D.tasks.map((tk, i) => `<div class="gmr"><div class="gmn"><b>${String(tk.id).padStart(2, '0')}</b>${esc(tk.short)}</div><div class="gmb" style="--c:${cols[i]}">Hoàn thành ${P.tasks[i].target}%${P.tasks[i].goal ? ' · ' + esc(P.tasks[i].goal) : ''}</div></div>`).join('')
@@ -177,8 +178,7 @@
     const row = (name, v, sub, col) => `<div class="rw"><div class="rt"><span class="rn">${name}</span><span class="rv"><b>${nf(v)}</b> nhan đề</span></div><div class="bt12" role="img" aria-label="${name}: ${nf(v)} nhan đề"><i class="mb ${col}" data-w="${Math.max(v / mx * 100, .8)}"></i></div><div class="rs">${sub}</div></div>`;
     $('#n1-two').innerHTML =
       `<div class="tc orange"><div class="th">${ico('book', 'orange')}<div><h3>Tài liệu truyền thống</h3><p>Bổ sung tài liệu mới và xử lý để đưa vào phục vụ bạn đọc</p></div></div>
-      <div class="rws">${row('Phát triển', T[0].value, nf(C.acquired) + ' bản', 'o')}${row('Xử lý', T[4].value, nf(C.processed) + ' bản', 'o')}</div>
-      <div class="how"><b>Cách đọc</b>Nhan đề là tên tài liệu; một nhan đề có thể có nhiều bản.</div></div>
+      <div class="rws">${row('Phát triển', T[0].value, nf(C.acquired) + ' bản', 'o')}${row('Xử lý', T[4].value, nf(C.processed) + ' bản', 'o')}</div></div>
     <div class="tc teal"><div class="th">${ico('screen', 'teal')}<div><h3>Tài liệu điện tử</h3><p>Phát triển, tải, số hóa và xử lý tài liệu để dùng trên máy tính</p></div></div>
       <div class="rws">${row('Phát triển', elec, `${nf(E.books)} sách + ${nf(E.journals)} tạp chí`, 't')}${row('Tải', T[2].value, nf(P[1].value) + ' trang', 't')}${row('Số hóa', T[3].value, nf(P[2].value) + ' trang', 't')}${row('Xử lý', T[5].value, nf(P[0].value) + ' trang', 't')}</div></div>`;
     const ratio = D.inventory ? D.preserved / D.inventory * 100 : 0, Cc = 2 * Math.PI * 38;
@@ -198,7 +198,7 @@
     $('#h-org').textContent = D.org + ' · ' + D.school;
     $('#h-title').innerHTML = `Báo cáo số liệu <em>Năm ${D.nam}</em>`;
     $('#h-period').textContent = yearLabel(D.nam);
-    $('#h-meta').innerHTML = `<span>Báo cáo ngày ${esc(D.date || 'chưa ghi')}</span><span>Trưởng đơn vị: ${esc(D.signer || 'chưa ghi')}</span><span>(*) Năm báo cáo N tính từ 01/10/N đến hết 30/9/N+1, khác năm dương lịch</span>`;
+    $('#h-meta').innerHTML = `<span>Báo cáo ngày ${esc(D.date || 'chưa ghi')}</span><span>Trưởng đơn vị: ${esc(D.signer || 'chưa ghi')}</span>`;
     const total = donut(D);
     bento(D, total);
     const ft = D.fulltext, ebk = D.visits.find(v => v.key === 'ebook').value;
@@ -211,7 +211,7 @@
       + (D.events > 0 ? stat(Math.round(D.eventAttendance / D.events), (D.tu_dong ? 'lượt đăng ký' : 'lượt tham gia') + '/sự kiện (trung bình)') : '');
     $('#ev-sub').innerHTML = `${esc(yearLabel(D.nam))}<span class="bc-badge ${ev.cls}">${ev.src}</span>`;
     $('#ev-note').textContent = D.tu_dong
-      ? `Số liệu tính đến ${D.tinh_den} (giờ Việt Nam). Số sự kiện và lượt đăng ký của năm này tự đếm từ hệ thống sự kiện (không nhập tay): chỉ tính sự kiện đã bắt đầu, không tính sự kiện hủy/nháp; một người đăng ký 3 sự kiện tính là 3 lượt, trong cùng một sự kiện chỉ 1 lượt; đăng ký đã hủy không tính.`
+      ? ''
       : '"Lượt tham gia" là số do đơn vị báo cáo, khác với "Lượt đăng ký tham dự" tự động của các năm từ 2026 trở đi: không so sánh phần trăm giữa hai loại.';
     cabinets(D.bookCabinets, D);
     $$('[data-task]').forEach(el => { const t = D.tasks[+el.dataset.task]; el.innerHTML = `<span class="no">${String(t.id).padStart(2, '0')}</span><h2>${esc(t.name)}</h2><span class="done${t.done >= 100 ? '' : ' part'}">Hoàn thành ${t.done}%</span>`; });
@@ -226,7 +226,7 @@
 
   /* ---------- khởi động ---------- */
   async function boot() {
-    const res = await api('/api/bao-cao-thong-ke/nam');
+    const res = await api($('#bcRoot').dataset.api || '/api/bao-cao-thong-ke/nam');
     if (!res.ok) { $('#bc-empty').hidden = false; $('#bc-empty').innerHTML = `<b>Không tải được số liệu</b><span>${esc(res.json.message || 'Lỗi không xác định')}</span>`; $('#bc-main').hidden = true; return; }
     REPORTS = res.json.years;
     const keys = Object.keys(REPORTS).sort((a, b) => b - a);

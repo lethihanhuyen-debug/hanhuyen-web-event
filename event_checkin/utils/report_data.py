@@ -395,7 +395,7 @@ def import_missing(year, data, source="import"):
 
 
 def normalize_years(payload):
-    """{khóa: báo cáo} với khóa cũ "2025-2026" -> 2025. Trả {năm: báo cáo}; khóa sai -> ReportError."""
+    """{khóa: báo cáo} với khóa cũ "2025-2026" -> 2026. Trả {năm: báo cáo}; khóa sai -> ReportError."""
     if not isinstance(payload, dict) or not payload:
         raise ReportError("File không đúng định dạng số liệu báo cáo.")
     result = {}

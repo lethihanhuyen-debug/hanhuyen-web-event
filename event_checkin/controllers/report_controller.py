@@ -12,18 +12,19 @@ from flask import Blueprint, jsonify, render_template, request
 from event_checkin import permissions as perm
 from event_checkin.access import access, get_current_admin
 from event_checkin.audit import audited, log_action
-from event_checkin.controllers.admin_controller import _xlsx_response
 from event_checkin.migrations import m010_bao_cao_thong_ke
 from event_checkin.models import db
 from event_checkin.models.report import BcNam
 from event_checkin.schema_status import maintenance_response
 from event_checkin.utils import report_data
-from event_checkin.utils.report_events import RangeError, build_workbook, event_stats, parse_range
 from event_checkin.utils.report_year import AUTO_FROM_YEAR, MAX_YEAR, MIN_YEAR, parse_year
-from event_checkin.utils.timezone import now_vn_naive
 
 report_bp = Blueprint("report", __name__)
 
+PUBLIC_MAINTENANCE_MESSAGE = "Trang số liệu thư viện đang bảo trì, vui lòng quay lại sau."
+PUBLIC_PATHS = ("/so-lieu-thu-vien", "/api/so-lieu-thu-vien/nam")
+# Các trường chỉ dành cho quản trị (tên tài khoản sửa, giờ sửa, số phiên bản): không đưa ra trang công khai
+ADMIN_ONLY_FIELDS = ("updated_by", "updated_at", "phien_ban")
 MAINTENANCE_MESSAGE = "Module Báo cáo thống kê đang bảo trì (chưa chạy migration m010, xem DEPLOYMENT.md). Các chức năng khác vẫn dùng bình thường."
 RECHECK_SECONDS = 30
 _state = {"ok": False, "checked_at": 0.0}
@@ -56,7 +57,8 @@ def reset_schema_cache():
 def block_when_not_migrated():
     # Chạy SAU enforce_access (toàn app), nên người không đủ quyền đã bị chặn trước, không lộ trạng thái hệ thống.
     if not schema_ready():
-        return maintenance_response(MAINTENANCE_MESSAGE)
+        # Trang công khai: không lộ tên migration/tài liệu nội bộ cho người dùng ngoài
+        return maintenance_response(PUBLIC_MAINTENANCE_MESSAGE if request.path in PUBLIC_PATHS else MAINTENANCE_MESSAGE)
     return None
 
 
@@ -82,7 +84,9 @@ def _can_manage():
 
 
 def _page_context():
-    return {"auto_from_year": AUTO_FROM_YEAR, "min_year": MIN_YEAR, "max_year": MAX_YEAR, "can_manage": _can_manage()}
+    # Trang công khai không bao giờ hiện nút quản trị, kể cả khi người xem đang đăng nhập admin
+    return {"auto_from_year": AUTO_FROM_YEAR, "min_year": MIN_YEAR, "max_year": MAX_YEAR,
+            "can_manage": _can_manage() and not request.path.startswith("/so-lieu-thu-vien")}
 
 
 # ---------- Trang ----------
@@ -90,7 +94,7 @@ def _page_context():
 @report_bp.get("/admin/bao-cao-thong-ke")
 @access(perm.REPORT_VIEW)
 def report_page():
-    return render_template("baocao/index.html", **_page_context())
+    return render_template("baocao/index.html", public=False, api_url="/api/bao-cao-thong-ke/nam", **_page_context())
 
 
 @report_bp.get("/admin/bao-cao-thong-ke/so-sanh")
@@ -103,6 +107,26 @@ def compare_page():
 @access(perm.REPORT_MANAGE)
 def entry_page():
     return render_template("baocao/so_lieu.html", **_page_context())
+
+
+# ---------- Trang công khai (chỉ xem, không cần đăng nhập) ----------
+
+@report_bp.get("/so-lieu-thu-vien")
+@access(perm.PUBLIC)
+def public_report_page():
+    return render_template("baocao/index.html", public=True, api_url="/api/so-lieu-thu-vien/nam", **_page_context())
+
+
+@report_bp.get("/api/so-lieu-thu-vien/nam")
+@access(perm.PUBLIC)
+def public_api_years():
+    """Số liệu các năm cho người xem công khai: bỏ các trường quản trị (người sửa, giờ sửa, phiên bản)."""
+    reports = report_data.load_years()
+    years = {str(year): {key: value for key, value in data.items() if key not in ADMIN_ONLY_FIELDS}
+             for year, data in reports.items()}
+    response = jsonify({"success": True, "auto_from_year": AUTO_FROM_YEAR, "years": years})
+    response.headers["Cache-Control"] = "public, max-age=60"
+    return response
 
 
 # ---------- API số liệu các năm ----------
@@ -134,7 +158,7 @@ def api_create_year():
         return _fail("Yêu cầu không hợp lệ (cần JSON).")
     year = parse_year(body.get("nam"))
     if year is None:
-        return _fail(f"Năm báo cáo phải là MỘT số từ {MIN_YEAR} đến {MAX_YEAR}, ví dụ 2026 (01/10/2026 – 30/9/2027).")
+        return _fail(f"Năm báo cáo phải là MỘT số từ {MIN_YEAR} đến {MAX_YEAR}, ví dụ 2026 (01/10/2025 – 30/9/2026).")
     existing = report_data.list_years()
     try:
         template = max([y for y in existing if y < year], default=(max(existing) if existing else None))
@@ -191,7 +215,7 @@ def api_export_json():
 @report_bp.post("/api/bao-cao-thong-ke/nhap-json")
 @access(perm.REPORT_MANAGE)
 def api_import_json():
-    """Nhập file JSON (do 'Xuất JSON' tạo ra, khóa năm cũ "2025-2026" tự đổi thành 2025). Năm đã có chỉ bị ghi đè khi
+    """Nhập file JSON (do 'Xuất JSON' tạo ra, khóa năm cũ "2025-2026" tự đổi thành 2026). Năm đã có chỉ bị ghi đè khi
     gửi ghi_de=true (giao diện hỏi xác nhận trước)."""
     body = _json_body()
     if body is None or "years" not in body:
@@ -226,39 +250,3 @@ def api_import_json():
         return _fail(str(error) if isinstance(error, report_data.ReportError) else "Số liệu vừa bị người khác sửa, hãy thử lại.", 409)
     log_action("report.import", "report", None, {"them_moi": created, "ghi_de": replaced})
     return jsonify({"success": True, "them_moi": created, "ghi_de": replaced})
-
-
-# ---------- API số liệu sự kiện (tự động) ----------
-
-def _range_from_request():
-    try:
-        return parse_range(request.args.get("from"), request.args.get("to")), None
-    except RangeError as error:
-        return None, _fail(str(error), 400)
-
-
-@report_bp.get("/api/bao-cao-thong-ke/su-kien")
-@access(perm.REPORT_VIEW)
-def api_events():
-    """Số sự kiện và lượt đăng ký (đếm trực tiếp, không có thông tin cá nhân). Xem quy tắc ở utils/report_events.py."""
-    parsed, error = _range_from_request()
-    if error:
-        return error
-    stats = event_stats(*parsed)
-    return jsonify({"success": True, **stats})
-
-
-@report_bp.get("/api/bao-cao-thong-ke/su-kien/xuat-excel")
-@access(perm.REPORT_VIEW)
-def api_events_excel():
-    parsed, error = _range_from_request()
-    if error:
-        return error
-    stats = event_stats(*parsed)
-    exported_at = now_vn_naive()
-    workbook = build_workbook(stats, exported_at)
-    name = f"ThongKeSuKien_{stats['from']}_{stats['to']}.xlsx"
-    response = _xlsx_response(workbook, name, name)
-    log_action("export.report_events", "report", None,
-               {"from": stats["from"], "to": stats["to"], "su_kien": stats["total_events"]})
-    return response

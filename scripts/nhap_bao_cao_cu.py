@@ -6,13 +6,14 @@ TRƯỚC KHI CHẠY: mở trang cũ (bao-cao-thong-ke/admin.html) trong CHÍNH t
     python scripts/nhap_bao_cao_cu.py --dry-run --json so-lieu-bao-cao.json      # xem trước, không ghi
     python scripts/nhap_bao_cao_cu.py --json so-lieu-bao-cao.json                # nhập
     (mặc định còn đọc bao-cao-thong-ke/data.js để bổ sung phần file JSON không có; đổi bằng --data-js, bỏ bằng --no-data-js)
+    --doi-nam 2025=2026   (hiếm dùng) nhập số liệu của năm 2025 vào năm 2026; có thể dùng nhiều lần
 
 Quy tắc an toàn:
 - Chỉ THÊM phần còn thiếu. KHÔNG sửa số/chữ đã có trong DB (kể cả số đã sửa trên web) và KHÔNG xóa gì, kể cả file gốc.
   Chạy lại nhiều lần không tạo trùng.
 - Thứ tự ưu tiên khi cùng một số có ở nhiều nguồn: các file --json (theo thứ tự đưa vào) rồi mới tới data.js,
   vì file JSON là bản đã chỉnh sửa trên trình duyệt.
-- Khóa năm cũ "2025-2026" tự đổi thành 2025. Số sự kiện/lượt đăng ký của năm >= 2026 bị bỏ qua (tự động từ hệ thống).
+- Khóa năm cũ "2025-2026" tự đổi thành 2026 (năm kết thúc kỳ). Số sự kiện/lượt đăng ký của năm >= 2026 bị bỏ qua (tự động từ hệ thống).
 - Nhắc: sao lưu database trước khi chạy trên máy thật. Mặc định dùng DB trong .env (MYSQL_DATABASE).
 """
 import json
@@ -75,8 +76,8 @@ def parse_js_object(text):
     return json.loads(js_to_json(candidate))
 
 
-def load_sources(json_files, data_js):
-    """[(tên nguồn, {năm: báo cáo})] theo thứ tự ưu tiên."""
+def load_sources(json_files, data_js, rename=None):
+    """[(tên nguồn, {năm: báo cáo})] theo thứ tự ưu tiên. `rename` = {năm cũ: năm mới} để nhập số liệu vào năm khác."""
     from event_checkin.utils import report_data
 
     sources = []
@@ -84,6 +85,12 @@ def load_sources(json_files, data_js):
         sources.append((str(path), report_data.normalize_years(json.loads(Path(path).read_text(encoding="utf-8-sig")))))
     if data_js:
         sources.append((str(data_js), report_data.normalize_years(parse_js_object(Path(data_js).read_text(encoding="utf-8")))))
+    if rename:
+        for index, (name, years) in enumerate(sources):
+            moved = {rename.get(year, year): data for year, data in years.items()}
+            if len(moved) != len(years):
+                raise ValueError(f"--doi-nam làm hai năm trong {name} trùng nhau")
+            sources[index] = (name, moved)
     return sources
 
 
@@ -112,7 +119,7 @@ def main(argv=None, app=None):
     argv = sys.argv[1:] if argv is None else argv
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
-    json_files, data_js, dry_run, i = [], ROOT / "bao-cao-thong-ke" / "data.js", False, 0
+    json_files, data_js, dry_run, i, rename = [], ROOT / "bao-cao-thong-ke" / "data.js", False, 0, {}
     while i < len(argv):
         arg = argv[i]
         if arg == "--json" and i + 1 < len(argv):
@@ -120,6 +127,14 @@ def main(argv=None, app=None):
             i += 1
         elif arg == "--data-js" and i + 1 < len(argv):
             data_js = Path(argv[i + 1])
+            i += 1
+        elif arg == "--doi-nam" and i + 1 < len(argv):
+            try:
+                old, new = (int(part) for part in argv[i + 1].split("="))
+            except ValueError:
+                print("--doi-nam cần dạng <năm cũ>=<năm mới>, ví dụ 2025=2026")
+                return 2
+            rename[old] = new
             i += 1
         elif arg == "--no-data-js":
             data_js = None
@@ -145,7 +160,7 @@ def main(argv=None, app=None):
             print("DỪNG: chưa chạy m010 (" + "; ".join(found) + ").")
             return 1
         try:
-            sources = load_sources(json_files, data_js)
+            sources = load_sources(json_files, data_js, rename)
             new_years, rows = run(sources, dry_run=dry_run)
         except (report_data.ReportError, ValueError, OSError) as error:
             db.session.rollback()

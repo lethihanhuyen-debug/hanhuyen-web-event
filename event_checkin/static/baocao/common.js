@@ -13,8 +13,8 @@ window.BC = (function () {
     el.addEventListener('mousemove', e => { tt.innerHTML = html; tt.style.opacity = 1; tt.style.left = Math.min(e.clientX + 14, innerWidth - 290) + 'px'; tt.style.top = (e.clientY + 14) + 'px'; });
     el.addEventListener('mouseleave', () => { tt.style.opacity = 0; });
   }
-  /* Quy ước năm báo cáo N: 01/10/N – 30/9/N+1; luôn ghi khoảng ngày cạnh năm */
-  const period = y => `01/10/${y} – 30/9/${+y + 1}`;
+  /* Quy ước năm báo cáo N: 01/10/N-1 – 30/9/N; luôn ghi khoảng ngày cạnh năm */
+  const period = y => `01/10/${+y - 1} – 30/9/${y}`;
   const yearLabel = y => `Năm ${y} (${period(y)})`;
   const fmtDate = iso => iso.split('-').reverse().map(Number).join('/');
   const pad = n => String(n).padStart(2, '0');

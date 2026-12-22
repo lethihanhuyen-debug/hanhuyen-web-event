@@ -4,18 +4,19 @@
 {% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='baocao/baocao.css') }}">{% endblock %}
 
 {% block content %}
-<div class="bc-root" id="bcRoot">
+<div class="bc-root" id="bcRoot" data-api="{{ api_url }}">
 <div class="bc-wrap">
   {% set active = 'xem' %}
   <div class="bc-bar noprint">
     <div class="bc-title">Báo cáo thống kê<small>Trung tâm Thông tin, Thư viện và Bảo tàng</small></div>
     <label class="bc-field">Năm báo cáo <select id="year" aria-label="Chọn năm báo cáo"></select></label>
-    <a class="bc-btn" href="{{ url_for('report.compare_page') }}">So sánh các năm</a>
+    {% if not public %}<a class="bc-btn" href="{{ url_for('report.compare_page') }}">So sánh các năm</a>{% endif %}
     {% if can_manage %}<a class="bc-btn" href="{{ url_for('report.entry_page') }}">Nhập số liệu</a>{% endif %}
     <button type="button" class="bc-btn" id="print">In</button>
-    <nav class="bc-toc" id="navlinks" aria-label="Mục lục báo cáo"></nav>
   </div>
 
+  <div class="bc-layout">
+  <div class="bc-content">
   <div class="bc-empty" id="bc-empty" hidden></div>
 
   <div id="bc-main">
@@ -24,7 +25,7 @@
     <h1 id="h-title"></h1>
     <div class="bc-period" id="h-period"></div>
     <div class="bc-meta" id="h-meta"></div>
-    <a class="bc-link noprint" href="{{ url_for('report.compare_page') }}">So sánh với các năm khác →</a>
+    {% if not public %}<a class="bc-link noprint" href="{{ url_for('report.compare_page') }}">So sánh với các năm khác →</a>{% endif %}
     <div class="bento" id="kpis"></div>
   </header>
 
@@ -40,48 +41,6 @@
     <div class="card"><h3>Cơ cấu lượt phục vụ</h3><div class="sub">tổng cộng theo 4 kênh</div><div class="donutwrap"><div id="donut"></div><ul class="dl" id="donut-list"></ul></div></div>
     <div class="stats" id="svc-stats"></div>
     <div class="card" style="margin-top:24px"><h3>Sự kiện và truyền thông</h3><div class="sub" id="ev-sub"></div><div class="stats" id="ev-stats" style="margin-top:0"></div><p class="bc-note" id="ev-note"></p></div>
-
-    <div class="card" id="ev-panel">
-      <h3>Thống kê sự kiện và lượt đăng ký tham dự<span class="bc-badge auto">Tự động từ hệ thống sự kiện</span></h3>
-      <div class="sub">Đếm trực tiếp từ hệ thống đăng ký sự kiện, theo ngày bắt đầu của sự kiện. Một người đăng ký 3 sự kiện tính là 3 lượt; đăng ký đã hủy không tính.</div>
-      <div class="ev-filter noprint">
-        <label class="f">Lọc theo
-          <select id="evf-mode">
-            <option value="bc">Năm báo cáo (01/10 – 30/9)</option>
-            <option value="dl">Năm dương lịch (01/01 – 31/12)</option>
-            <option value="quy">Quý (theo năm dương lịch)</option>
-            <option value="thang">Tháng (theo năm dương lịch)</option>
-            <option value="tuy">Khoảng ngày tùy chọn</option>
-          </select>
-        </label>
-        <label class="f" id="evf-bc">Năm báo cáo <select id="evf-bc-year"></select></label>
-        <label class="f" id="evf-dl" hidden>Năm dương lịch <select id="evf-dl-year"></select></label>
-        <span id="evf-quy" hidden style="display:contents">
-          <label class="f">Quý <select id="evf-quy-q"><option value="1">Quý 1 (tháng 1–3)</option><option value="2">Quý 2 (tháng 4–6)</option><option value="3">Quý 3 (tháng 7–9)</option><option value="4">Quý 4 (tháng 10–12)</option></select></label>
-          <label class="f">Năm dương lịch <select id="evf-quy-year"></select></label>
-        </span>
-        <span id="evf-thang" hidden style="display:contents">
-          <label class="f">Tháng <select id="evf-thang-m">{% for m in range(1, 13) %}<option value="{{ m }}">Tháng {{ m }}</option>{% endfor %}</select></label>
-          <label class="f">Năm dương lịch <select id="evf-thang-year"></select></label>
-        </span>
-        <span id="evf-tuy" hidden style="display:contents">
-          <label class="f">Từ ngày <input type="date" id="evf-from"></label>
-          <label class="f">Đến ngày <input type="date" id="evf-to"></label>
-        </span>
-        <a class="bc-btn primary" id="ev-excel" href="#" aria-disabled="true">Xuất Excel kỳ này</a>
-      </div>
-      <div class="ev-range" id="ev-range"></div>
-      <div class="bc-alert" id="ev-err" hidden></div>
-      <div class="ev-tiles">
-        <div class="ev-tile"><div class="k">Số sự kiện</div><div class="v" id="ev-total-events">0</div></div>
-        <div class="ev-tile g"><div class="k">Số lượt đăng ký tham dự</div><div class="v" id="ev-total-regs">0</div></div>
-      </div>
-      <div class="ev-tiles" style="margin-top:0">
-        <div><h3>Số sự kiện theo tháng</h3><div class="ev-chart" id="ev-chart-events"></div></div>
-        <div><h3>Lượt đăng ký theo tháng</h3><div class="ev-chart" id="ev-chart-regs"></div></div>
-      </div>
-      <div class="tw" style="margin-top:12px"><table id="ev-table"></table></div>
-    </div>
   </div></section>
 
   <section id="nv3"><div class="reveal">
@@ -111,6 +70,9 @@
   </div>
 
   <footer class="bc-foot"><span id="f-src"></span><span id="f-sign"></span></footer>
+  </div>
+  <nav class="bc-toc noprint" id="navlinks" aria-label="Mục lục báo cáo"></nav>
+  </div>
 </div>
 <div class="tt" id="bc-tt"></div>
 </div>
@@ -119,5 +81,4 @@
 {% block scripts %}
 <script src="{{ url_for('static', filename='baocao/common.js') }}"></script>
 <script src="{{ url_for('static', filename='baocao/report.js') }}"></script>
-<script src="{{ url_for('static', filename='baocao/su-kien.js') }}"></script>
 {% endblock %}

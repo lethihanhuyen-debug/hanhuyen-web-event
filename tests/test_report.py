@@ -1,6 +1,6 @@
 """Module Báo cáo thống kê: số liệu các năm (bc_), quyền, khóa lạc quan, năm tự động, nhập JSON/script, bảo trì khi chưa m010.
 
-Dùng các năm thử 2010-2012 (nhập tay) và 2090 (tự động): xa các năm thật; mọi dòng bc_ của các năm này bị xóa khi xong."""
+Dùng các năm thử 2010-2012 (nhập tay) và 2095 (tự động): xa các năm thật; mọi dòng bc_ của các năm này bị xóa khi xong."""
 import copy
 from pathlib import Path
 from unittest import mock
@@ -13,7 +13,7 @@ from event_checkin.utils.report_year import is_auto_year, parse_year, period_tex
 from scripts import nhap_bao_cao_cu
 from tests.base import AppTestCase, app, db
 
-TEST_YEARS = (2010, 2011, 2012, 2090)
+TEST_YEARS = (2010, 2011, 2012, 2095)
 FIXTURE = Path(__file__).parent / "fixtures" / "bao_cao_data.js"      # bản sao số liệu data.js cũ (năm "2025-2026")
 
 
@@ -34,14 +34,14 @@ class YearRulesTest(AppTestCase):
     def test_parse_year_accepts_single_number_and_converts_legacy_key(self):
         self.assertEqual(parse_year("2025"), 2025)
         self.assertEqual(parse_year(2026), 2026)
-        self.assertEqual(parse_year("2025-2026"), 2025)          # khóa cũ tự đổi
-        self.assertEqual(parse_year("2025–2026"), 2025)
+        self.assertEqual(parse_year("2025-2026"), 2026)          # khóa cũ tự đổi
+        self.assertEqual(parse_year("2025–2026"), 2026)
         for bad in ("2025-2027", "2026-2025", "25", "abc", "", None, "2025-", "1999", "2101", "2025.5"):
             self.assertIsNone(parse_year(bad), bad)
 
     def test_labels_always_show_date_range(self):
-        self.assertEqual(period_text(2026), "01/10/2026 – 30/9/2027")
-        self.assertEqual(year_label(2026), "Năm 2026 (01/10/2026 – 30/9/2027)")
+        self.assertEqual(period_text(2026), "01/10/2025 – 30/9/2026")
+        self.assertEqual(year_label(2026), "Năm 2026 (01/10/2025 – 30/9/2026)")
         self.assertFalse(is_auto_year(2025))
         self.assertTrue(is_auto_year(2026))
 
@@ -75,7 +75,7 @@ class ReportApiTest(AppTestCase):
         self.assertEqual(self.create(2010).status_code, 201)
         client = self.client_for("admin")
         report = client.get(API + "/nam/2010").get_json()["report"]
-        self.assertEqual((report["nam"], report["label"], report["period"], report["tu_dong"]), (2010, "Năm 2010", "01/10/2010 – 30/9/2011", False))
+        self.assertEqual((report["nam"], report["label"], report["period"], report["tu_dong"]), (2010, "Năm 2010", "01/10/2009 – 30/9/2010", False))
         report["visits"][0]["value"] = 1234
         report["events"] = 7
         report["eventAttendance"] = 99
@@ -104,19 +104,19 @@ class ReportApiTest(AppTestCase):
         self.assertEqual(a.get(API + "/nam/2010").get_json()["report"]["inventory"], 10)    # không bị ghi đè âm thầm
 
     def test_auto_year_ignores_posted_event_numbers_and_computes_live(self):
-        self.create(2090)
+        self.create(2095)
         client = self.client_for("admin")
-        report = client.get(API + "/nam/2090").get_json()["report"]
+        report = client.get(API + "/nam/2095").get_json()["report"]
         self.assertTrue(report["tu_dong"])
         self.assertEqual(report["nguon_su_kien"], "auto")
-        self.assertEqual((report["events"], report["eventAttendance"]), (0, 0))     # chưa có sự kiện nào trong 10/2090-9/2091
+        self.assertEqual((report["events"], report["eventAttendance"]), (0, 0))     # chưa có sự kiện nào trong 10/2094-9/2095
         report["events"], report["eventAttendance"] = 555, 777
-        client.put(API + "/nam/2090", json={"phien_ban": report["phien_ban"], "data": report})
+        client.put(API + "/nam/2095", json={"phien_ban": report["phien_ban"], "data": report})
         with app.app_context():
-            stored = {line.ma_chi_tieu for line in db.session.query(BcSoLieu).filter_by(nam=2090)}
+            stored = {line.ma_chi_tieu for line in db.session.query(BcSoLieu).filter_by(nam=2095)}
         self.assertNotIn("events", stored)
         self.assertNotIn("eventAttendance", stored)
-        after = client.get(API + "/nam/2090").get_json()["report"]
+        after = client.get(API + "/nam/2095").get_json()["report"]
         self.assertEqual((after["events"], after["eventAttendance"]), (0, 0))
 
     def test_manual_year_keeps_typed_numbers(self):
@@ -153,7 +153,7 @@ class ReportApiTest(AppTestCase):
 
     def test_import_json_converts_legacy_key_and_asks_before_overwrite(self):
         data = load_fixture()
-        legacy = {"2010-2011": data["2025-2026"]}
+        legacy = {"2009-2010": data["2025-2026"]}
         client = self.client_for("admin")
         response = client.post(API + "/nhap-json", json={"years": legacy})
         self.assertEqual(response.status_code, 200, response.get_data(as_text=True))
@@ -168,12 +168,12 @@ class ReportApiTest(AppTestCase):
         self.assertEqual(client.post(API + "/nhap-json", json={"years": {"2010-2012": data["2025-2026"]}}).status_code, 400)
         exported = client.get(API + "/xuat-json").get_json()
         self.assertIn("2010", exported)
-        self.assertNotIn("2010-2011", exported)
+        self.assertNotIn("2009-2010", exported)
 
     def test_maintenance_only_affects_report_module(self):
         client = self.client_for("admin")
         with mock.patch.object(report_controller, "schema_ready", return_value=False):
-            for path in (API + "/nam", API + "/su-kien?from=2090-01-01&to=2090-01-31", "/admin/bao-cao-thong-ke"):
+            for path in (API + "/nam", "/admin/bao-cao-thong-ke"):
                 response = client.get(path)
                 self.assertEqual(response.status_code, 503, path)
                 self.assertIn("m010", response.get_data(as_text=True))
@@ -194,6 +194,65 @@ class ReportApiTest(AppTestCase):
             self.assertNotIn("localStorage", html)
 
 
+class PublicReportTest(AppTestCase):
+    """Trang "Số liệu thư viện": ai cũng xem được (không cần đăng nhập), chỉ đọc, không lộ thông tin quản trị."""
+
+    def setUp(self):
+        wipe()
+        self.client_for("admin").post(API + "/nam", json={"nam": "2010"})
+
+    def tearDown(self):
+        wipe()
+
+    def test_anonymous_can_view_page_and_data(self):
+        anon = self.client_for(None)
+        page = anon.get("/so-lieu-thu-vien")
+        self.assertEqual(page.status_code, 200)
+        html = page.get_data(as_text=True)
+        self.assertIn('data-api="/api/so-lieu-thu-vien/nam"', html)
+        self.assertNotIn("Nhập số liệu", html)
+        self.assertNotIn("/admin/bao-cao-thong-ke", html)            # không có đường dẫn quản trị trên trang công khai
+        data = anon.get("/api/so-lieu-thu-vien/nam").get_json()
+        self.assertTrue(data["success"])
+        self.assertIn("2010", data["years"])
+
+    def test_public_data_hides_admin_fields(self):
+        years = self.client_for(None).get("/api/so-lieu-thu-vien/nam").get_json()["years"]
+        for data in years.values():
+            for key in ("updated_by", "updated_at", "phien_ban"):
+                self.assertNotIn(key, data)
+        # bản của quản trị vẫn có (trang nhập số liệu cần)
+        admin_years = self.client_for("admin").get(API + "/nam").get_json()["years"]
+        self.assertIn("phien_ban", admin_years["2010"])
+
+    def test_admin_buttons_never_shown_on_public_page_even_for_admin(self):
+        html = self.client_for("super_admin").get("/so-lieu-thu-vien").get_data(as_text=True)
+        self.assertNotIn("Nhập số liệu", html)
+        self.assertNotIn("So sánh", html)
+
+    def test_everything_else_stays_protected(self):
+        anon = self.client_for(None)
+        for method, path in (("get", API + "/nam"), ("get", "/admin/bao-cao-thong-ke"), ("get", "/admin/bao-cao-thong-ke/so-lieu"),
+                             ("get", API + "/xuat-json"), ("post", API + "/nam"), ("put", API + "/nam/2010"),
+                             ("post", API + "/nhap-json"), ("post", "/api/so-lieu-thu-vien/nam"), ("put", "/api/so-lieu-thu-vien/nam")):
+            response = getattr(anon, method)(path, json={})
+            self.assertIn(response.status_code, (401, 302, 403, 405), (method, path, response.status_code))
+
+    def test_maintenance_message_is_generic_for_public(self):
+        with mock.patch.object(report_controller, "schema_ready", return_value=False):
+            for path in ("/so-lieu-thu-vien", "/api/so-lieu-thu-vien/nam"):
+                response = self.client_for(None).get(path)
+                self.assertEqual(response.status_code, 503)
+                text = response.get_data(as_text=True)
+                self.assertNotIn("m010", text)
+                self.assertNotIn("DEPLOYMENT", text)
+
+    def test_register_home_has_no_link_to_public_page_yet(self):
+        # tạm chưa gắn nút lên trang chủ đăng ký (chủ dự án đang cân nhắc tách thành trang riêng)
+        html = self.client_for(None).get("/").get_data(as_text=True)
+        self.assertNotIn("/so-lieu-thu-vien", html)
+
+
 class ImportScriptTest(AppTestCase):
     def setUp(self):
         wipe()
@@ -203,7 +262,7 @@ class ImportScriptTest(AppTestCase):
 
     def test_run_twice_no_duplicates_and_never_overwrites_web_edits(self):
         data = load_fixture()
-        sources = [("test", report_data.normalize_years({"2010-2011": data["2025-2026"]}))]
+        sources = [("test", report_data.normalize_years({"2009-2010": data["2025-2026"]}))]
         with app.app_context():
             first = nhap_bao_cao_cu.run(sources, log=lambda *_: None)
             second = nhap_bao_cao_cu.run(sources, log=lambda *_: None)
@@ -224,8 +283,8 @@ class ImportScriptTest(AppTestCase):
         data = load_fixture()
         edited = copy.deepcopy(data["2025-2026"])
         edited["visits"][0]["value"] = 111                                        # số đã sửa trong trình duyệt
-        sources = [("json", report_data.normalize_years({"2010-2011": edited})),
-                   ("data.js", report_data.normalize_years({"2010-2011": data["2025-2026"]}))]
+        sources = [("json", report_data.normalize_years({"2009-2010": edited})),
+                   ("data.js", report_data.normalize_years({"2009-2010": data["2025-2026"]}))]
         with app.app_context():
             nhap_bao_cao_cu.run(sources, log=lambda *_: None)
             self.assertEqual(float(db.session.get(BcSoLieu, (2010, "visits.0.value")).gia_tri), 111)
@@ -234,7 +293,7 @@ class ImportScriptTest(AppTestCase):
         data = load_fixture()
         original = data["2025-2026"]
         with app.app_context():
-            nhap_bao_cao_cu.run([("t", report_data.normalize_years({"2010-2011": original}))], log=lambda *_: None)
+            nhap_bao_cao_cu.run([("t", report_data.normalize_years({"2009-2010": original}))], log=lambda *_: None)
             built = report_data.load_year(2010)
         for path in report_data.NUMERIC_PATHS:
             expected = report_data.get_path(original, path)

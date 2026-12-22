@@ -70,7 +70,7 @@
     form.innerHTML = '';
     S.forEach((sec, si) => {
       const fs = document.createElement('fieldset');
-      const title = sec.plan ? `Kế hoạch năm ${+year + 1} (01/10/${+year + 1} – 30/9/${+year + 2})` : sec.t;
+      const title = sec.plan ? `Kế hoạch năm ${+year + 1} (01/10/${year} – 30/9/${+year + 1})` : sec.t;
       fs.innerHTML = `<legend><span>${String(si + 1).padStart(2, '0')}</span>${esc(title)}</legend>${sec.h ? `<p class="hint">${esc(sec.h)}</p>` : ''}<div class="egrid"></div>${sec.calc ? `<div class="calc" id="calc-${sec.calc}"></div>` : ''}`;
       const g = fs.querySelector('.egrid');
       sec.f.forEach(f => {
@@ -154,7 +154,7 @@
   }
   $('#new').onclick = async () => {
     if (dirty) { alert('Hãy bấm Lưu (hoặc Hoàn tác) trước khi thêm năm.'); return; }
-    const k = prompt(`Nhập năm báo cáo cần thêm, ghi bằng MỘT số, ví dụ 2026 (= 01/10/2026 – 30/9/2027). Từ ${AUTO_FROM} số sự kiện/lượt đăng ký tự động.`, suggestYear());
+    const k = prompt(`Nhập năm báo cáo cần thêm, ghi bằng MỘT số, ví dụ 2026 (= 01/10/2025 – 30/9/2026). Từ ${AUTO_FROM} số sự kiện/lượt đăng ký tự động.`, suggestYear());
     if (!k) return;
     if (!/^\d{4}$/.test(k.trim()) || +k < MIN_Y || +k > MAX_Y) { alert('Năm báo cáo phải là MỘT số 4 chữ số, ví dụ 2026'); return; }
     if (store[k.trim()]) { alert('Năm này đã có'); return; }
@@ -169,7 +169,7 @@
   const matrixFields = () => S.map(sec => ({ t: sec.t, f: sec.f.filter(x => x[0] !== 'sep' && (x[3] || 'number') === 'number' && !x[1].startsWith('plan.')) })).filter(s => s.f.length);
   function buildMatrix() {
     const ys = Object.keys(store).sort((a, b) => a - b);
-    let h = `<p class="mx-note">Mỗi cột là một năm báo cáo (năm N = 01/10/N – 30/9/N+1). Sửa trực tiếp các ô rồi bấm <b>Lưu</b>. Ô viền đứt là số tự động từ hệ thống sự kiện (từ năm ${AUTO_FROM}), không sửa được. Ô đổi màu xanh lá là ô bạn vừa sửa.</p><div class="mx-wrap"><table class="mx"><thead><tr><th>Chỉ tiêu</th>${ys.map(y => `<th>${esc(y)}<small>${period(y)}</small></th>`).join('')}</tr></thead><tbody>`;
+    let h = `<p class="mx-note">Mỗi cột là một năm báo cáo (năm N = 01/10/N-1 – 30/9/N). Sửa trực tiếp các ô rồi bấm <b>Lưu</b>. Ô viền đứt là số tự động từ hệ thống sự kiện (từ năm ${AUTO_FROM}), không sửa được. Ô đổi màu xanh lá là ô bạn vừa sửa.</p><div class="mx-wrap"><table class="mx"><thead><tr><th>Chỉ tiêu</th>${ys.map(y => `<th>${esc(y)}<small>${period(y)}</small></th>`).join('')}</tr></thead><tbody>`;
     matrixFields().forEach(sec => {
       h += `<tr class="grp"><td colspan="${ys.length + 1}">${esc(sec.t)}</td></tr>`;
       sec.f.forEach(f => {

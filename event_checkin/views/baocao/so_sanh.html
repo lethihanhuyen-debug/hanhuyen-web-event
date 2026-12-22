@@ -7,7 +7,7 @@
 <div class="bc-root" id="bcRoot">
 <div class="bc-wrap">
   <div class="bc-bar noprint">
-    <div class="bc-title">So sánh các năm báo cáo<small>Năm N tính từ 01/10/N đến hết 30/9/N+1, khác năm dương lịch</small></div>
+    <div class="bc-title">So sánh các năm báo cáo<small>Năm N tính từ 01/10/N-1 đến hết 30/9/N, khác năm dương lịch</small></div>
     <a class="bc-btn" href="{{ url_for('report.report_page') }}">← Về báo cáo</a>
     {% if can_manage %}<a class="bc-btn" href="{{ url_for('report.entry_page') }}">Nhập số liệu</a>{% endif %}
     <nav class="bc-toc" aria-label="Mục lục">
