@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Báo cáo thống kê | Event Check-in{% endblock %}
+{% block container_class %}container--wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='baocao/baocao.css') }}">{% endblock %}
+
+{% block content %}
+<div class="bc-root" id="bcRoot" data-api="{{ api_url }}">
+<div class="bc-wrap">
+  {% set active = 'xem' %}
+  <div class="bc-bar noprint">
+    <div class="bc-title">Báo cáo thống kê<small>Trung tâm Thông tin, Thư viện và Bảo tàng</small></div>
+    <label class="bc-field">Năm báo cáo <select id="year" aria-label="Chọn năm báo cáo"></select></label>
+    {% if not public %}<a class="bc-btn" href="{{ url_for('report.compare_page') }}">So sánh các năm</a>{% endif %}
+    {% if can_manage %}<a class="bc-btn" href="{{ url_for('report.entry_page') }}">Nhập số liệu</a>{% endif %}
+    <button type="button" class="bc-btn" id="print">In</button>
+  </div>
+
+  <div class="bc-layout">
+  <div class="bc-content">
+  <div class="bc-empty" id="bc-empty" hidden></div>
+
+  <div id="bc-main">
+  <header class="bc-hero">
+    <div class="bc-eyebrow" id="h-org"></div>
+    <h1 id="h-title"></h1>
+    <div class="bc-period" id="h-period"></div>
+    <div class="bc-meta" id="h-meta"></div>
+    {% if not public %}<a class="bc-link noprint" href="{{ url_for('report.compare_page') }}">So sánh với các năm khác →</a>{% endif %}
+    <div class="bento" id="kpis"></div>
+  </header>
+
+  <section id="nv1"><div class="reveal">
+    <div class="sh" data-task="0"></div>
+    <div class="n1-kpis" id="n1-kpis"></div>
+    <div class="n1-two" id="n1-two"></div>
+    <div class="n1-low" id="n1-low"></div>
+  </div></section>
+
+  <section id="nv2"><div class="reveal">
+    <div class="sh" data-task="1"></div>
+    <div class="card"><h3>Cơ cấu lượt phục vụ</h3><div class="sub">tổng cộng theo 4 kênh</div><div class="donutwrap"><div id="donut"></div><ul class="dl" id="donut-list"></ul></div></div>
+    <div class="stats" id="svc-stats"></div>
+    <div class="card" style="margin-top:24px"><h3>Sự kiện và truyền thông</h3><div class="sub" id="ev-sub"></div><div class="stats" id="ev-stats" style="margin-top:0"></div><p class="bc-note" id="ev-note"></p></div>
+  </div></section>
+
+  <section id="nv3"><div class="reveal">
+    <div class="sh" data-task="2"></div>
+    <div class="card"><h3>Hạ tầng và dịch vụ số</h3><div class="sub">số liệu trong năm</div><div class="stats" id="dx-stats" style="margin-top:0"></div></div>
+  </div></section>
+
+  <section id="nv4"><div class="reveal">
+    <div class="sh" data-task="3"></div>
+    <div class="card"><h3>Số bản theo khâu</h3><div class="sub">đơn vị: bản · số nhan đề ghi trong ngoặc</div><div class="hb" id="hb-pub"></div></div>
+  </div></section>
+
+  <section id="nv5"><div class="reveal">
+    <div class="sh" data-task="4"></div>
+    <div class="card"><h3>Tủ sách yêu thương</h3><div class="sub">đã xây dựng (đặc) · kế hoạch năm sau (nét đứt)</div><div class="cab" id="cab"></div><div class="stats" id="cab-stats" style="margin-top:8px"></div></div>
+  </div></section>
+
+  <section id="kehoach"><div class="reveal">
+    <div class="sh"><span class="no">06</span><h2 id="plan-title">Kế hoạch năm tiếp theo</h2></div>
+    <div class="card gantt" id="gantt"></div>
+  </div></section>
+
+  <section id="solieu"><div class="reveal">
+    <div class="sh"><span class="no">07</span><h2>Bảng số liệu gốc</h2></div>
+    <div class="card"><div class="tw"><table id="tbl"></table></div><p style="margin-top:16px"><button class="bc-btn noprint" id="csv" type="button">Tải CSV</button></p></div>
+  </div></section>
+  </div>
+
+  <footer class="bc-foot"><span id="f-src"></span><span id="f-sign"></span></footer>
+  </div>
+  <nav class="bc-toc noprint" id="navlinks" aria-label="Mục lục báo cáo"></nav>
+  </div>
+</div>
+<div class="tt" id="bc-tt"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='baocao/common.js') }}"></script>
+<script src="{{ url_for('static', filename='baocao/report.js') }}"></script>
+{% endblock %}

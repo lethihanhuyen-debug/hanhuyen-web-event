@@ -23,6 +23,7 @@ EXPECTED_PUBLIC = {
     "admin.login_page", "admin.me", "admin.login", "admin.logout",
     "kpi.overview",
     "password.forgot_page", "password.forgot_api", "password.reset_page", "password.reset_api",
+    "report.public_report_page", "report.public_api_years",     # trang "Số liệu thư viện": chỉ đọc, đã bỏ trường quản trị
 }
 # Mọi tài khoản đã đăng nhập (kể cả đang bị bắt đổi mật khẩu tạm)
 EXPECTED_AUTHENTICATED = {"password.change_page", "password.change_api"}

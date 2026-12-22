@@ -75,6 +75,10 @@ ACTION_LABELS = {
     "lucky.cancel_winner": "Hủy người trúng thưởng",
     "apikey.create": "Tạo khóa API",
     "apikey.revoke": "Thu hồi khóa API",
+    "report.update": "Sửa số liệu báo cáo thống kê",
+    "report.create": "Thêm năm báo cáo thống kê",
+    "report.import": "Nhập JSON báo cáo thống kê",
+    "export.report_json": "Xuất JSON báo cáo thống kê",
     "system.reset": "Xóa toàn bộ dữ liệu (reset)",
 }
 

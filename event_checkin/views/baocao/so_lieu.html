@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{% block title %}Nhập số liệu | Báo cáo thống kê{% endblock %}
+{% block container_class %}container--wide{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ url_for('static', filename='baocao/baocao.css') }}">{% endblock %}
+
+{% block content %}
+<div class="bc-root" id="bcRoot" data-auto-from="{{ auto_from_year }}" data-min-year="{{ min_year }}" data-max-year="{{ max_year }}">
+<div class="bc-wrap">
+  <div class="bc-bar noprint">
+    <div class="bc-title">Nhập số liệu báo cáo<small>Số liệu lưu trong database; hai người cùng sửa một năm sẽ được báo, không ghi đè</small></div>
+    <label class="bc-field">Năm báo cáo <select id="year" aria-label="Chọn năm báo cáo"></select></label>
+    <span class="bc-state" id="yrange"></span>
+    <button type="button" class="bc-btn" id="new">+ Thêm năm</button>
+    <button type="button" class="bc-btn" id="mode">Bảng nhiều năm</button>
+    <span class="bc-state" id="state"></span>
+    <button type="button" class="bc-btn primary" id="save" disabled>Lưu</button>
+    <a class="bc-btn" href="{{ url_for('report.report_page') }}">Xem báo cáo</a>
+  </div>
+
+  <div class="bc-note" style="margin:0 0 20px">Năm báo cáo N tính từ <b>01/10/N-1 đến hết 30/9/N</b>, ghi bằng một số (ví dụ <b>2026</b> = 01/10/2025 – 30/9/2026), khác năm dương lịch.
+    Từ năm <b>{{ auto_from_year }}</b>, <b>số sự kiện và lượt đăng ký tham dự lấy tự động</b> từ hệ thống sự kiện nên bị khóa, không nhập tay.
+    Các năm trước đó giữ nguyên <b>số liệu đã báo cáo</b>.</div>
+  <div class="bc-alert" id="alert" role="alert" hidden><span id="alert-text"></span><button type="button" class="bc-btn" id="alert-reload" hidden>Tải lại bản mới (bỏ thay đổi của tôi)</button></div>
+
+  <form id="form" class="bc-form" autocomplete="off"></form>
+  <div id="matrix" hidden></div>
+  <div class="bc-form" id="backup-box">
+    <fieldset>
+      <legend><span>★</span>Sao lưu &amp; chuyển dữ liệu</legend>
+      <p class="hint">Xuất JSON để lưu một bản sao tất cả các năm. Nhập JSON nhận file do chính nút này tạo ra (hoặc file từ trang báo cáo cũ; khóa "2025-2026" tự đổi thành 2026).</p>
+      <div class="egrid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">
+        <button type="button" id="dl-json" class="bc-btn">Xuất JSON</button>
+        <button type="button" id="imp" class="bc-btn">Nhập JSON</button>
+        <button type="button" id="undo" class="bc-btn">Hoàn tác thay đổi chưa lưu</button>
+      </div>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </fieldset>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='baocao/common.js') }}"></script>
+<script src="{{ url_for('static', filename='baocao/entry.js') }}"></script>
+{% endblock %}
