@@ -68,6 +68,11 @@ class Config:
     REGISTER_RATE_LIMIT = int(os.getenv("REGISTER_RATE_LIMIT", "30"))
     # API KPI chỉ đọc (/api/kpi/tong-quan): khóa do super_admin tạo ở trang /admin/api-key (lưu băm trong DB).
     KPI_API_RATE_LIMIT = int(os.getenv("KPI_API_RATE_LIMIT", "60"))
+    # API công khai "sự kiện gần nhất" + widget nhúng (/api/public/events...). EVENT_SITE_URL = tên miền trang event, KHÔNG có
+    # "/" cuối (vd. https://TEN-MIEN-EVENT); dùng để dựng link trang sự kiện và ảnh trong JSON. Bỏ trống thì dùng địa chỉ đang
+    # được gọi. Rate limit: mỗi IP mỗi phút, để cao vì cả trường dùng chung 1 IP và mỗi lượt xem trang nhúng gọi 2 request.
+    EVENT_SITE_URL = (os.getenv("EVENT_SITE_URL") or "").strip().rstrip("/")
+    PUBLIC_API_RATE_LIMIT = int(os.getenv("PUBLIC_API_RATE_LIMIT", "300"))
     # Ảnh (banner) sự kiện: IIS/Flask phục vụ qua /static/events/... nên trên server PHẢI để mặc định. Biến môi trường
     # chỉ dùng khi chạy thử m008 trên một bản sao thư mục ảnh.
     EVENT_IMAGE_DIR = Path(os.getenv("EVENT_IMAGE_DIR") or (BASE_DIR / "event_checkin" / "static" / "events"))
