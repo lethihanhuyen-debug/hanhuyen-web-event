@@ -387,18 +387,37 @@ class AuditAndEventDeleteTest(AppTestCase):
     def test_export_is_logged_and_failure_is_not(self):
         marker = datetime.utcnow() - timedelta(seconds=1)
         admin = self.client_for("admin")
+        # Tự tạo dữ liệu cần dùng (1 sự kiện + 1 người đăng ký: xuất rỗng bị từ chối 400) và tự dọn, không phụ thuộc DB có sẵn gì
+        code = f"EX{self.suffix}".upper()
+        now = now_vn_naive()
         with app.app_context():
-            event_id = Registration.query.first().event_id      # sự kiện có người đăng ký (xuất rỗng bị từ chối 400)
-        self.assertEqual(admin.get(f"/api/admin/events/{event_id}/export-registrations").status_code, 200)
-        self.assertEqual(admin.get("/admin/export/csv").status_code, 200)
-        self.assertEqual(len(audit_rows("export.registrations", marker, target_id=str(event_id))), 1)
-        self.assertEqual(len(audit_rows("export.csv", marker)), 1)
-        # 403 (staff) không để lại dòng nhật ký xuất dữ liệu
-        self.client_for("staff").get(f"/api/admin/events/{event_id}/export-registrations")
-        self.assertEqual(len(audit_rows("export.registrations", marker, target_id=str(event_id))), 1)
-        # 404 cũng không ghi
-        admin.get("/api/admin/events/99999999/export-registrations")
-        self.assertEqual(len(audit_rows("export.registrations", marker, target_id="99999999")), 0)
+            event = Event(ten_su_kien=f"Sự kiện thử xuất file {self.suffix}", ngay_bat_dau=now + timedelta(days=1),
+                          ngay_ket_thuc=now + timedelta(days=1, hours=2), thang=now.month, nam=now.year,
+                          thoi_gian_mo_dang_ky=now - timedelta(days=1), thoi_gian_dong_dang_ky=now + timedelta(days=1),
+                          created_by=self.accounts["super_admin"][0])
+            db.session.add(event)
+            db.session.add(User(ma_cbsv=code, ho_ten="Người thử xuất file", email=f"{code.lower()}@example.com"))
+            db.session.flush()
+            db.session.add(Registration(ma_cbsv=code, event_id=event.id))
+            db.session.commit()
+            event_id = event.id
+        try:
+            self.assertEqual(admin.get(f"/api/admin/events/{event_id}/export-registrations").status_code, 200)
+            self.assertEqual(admin.get("/admin/export/csv").status_code, 200)
+            self.assertEqual(len(audit_rows("export.registrations", marker, target_id=str(event_id))), 1)
+            self.assertEqual(len(audit_rows("export.csv", marker)), 1)
+            # 403 (staff) không để lại dòng nhật ký xuất dữ liệu
+            self.client_for("staff").get(f"/api/admin/events/{event_id}/export-registrations")
+            self.assertEqual(len(audit_rows("export.registrations", marker, target_id=str(event_id))), 1)
+            # 404 cũng không ghi
+            admin.get("/api/admin/events/99999999/export-registrations")
+            self.assertEqual(len(audit_rows("export.registrations", marker, target_id="99999999")), 0)
+        finally:
+            with app.app_context():
+                Registration.query.filter_by(event_id=event_id).delete()
+                User.query.filter_by(ma_cbsv=code).delete()
+                Event.query.filter_by(id=event_id).delete()
+                db.session.commit()
 
     def test_audit_api_filters_pagination_and_vn_time(self):
         sup = self.client_for("super_admin")
@@ -444,3 +463,9 @@ class PageScriptOrderTest(AppTestCase):
             self.assertIn("addEventListener('DOMContentLoaded', load)", script, name)
             # câu lệnh CUỐI của script trang không được là load(); gọi thẳng (các load() trong hàm xử lý sự kiện thì không sao)
             self.assertNotRegex(script, r"load\(\);\s*\}\)\(\);", name + ": còn gọi load() ngay lúc nạp trang")
+
+    def test_api_key_page_waits_for_dom_ready(self):
+        html = self.client_for("super_admin").get("/admin/api-key").get_data(as_text=True)
+        script = html.split("<script>")[-1]
+        self.assertIn("addEventListener('DOMContentLoaded', load)", script)
+        self.assertNotRegex(script, r"\n\s*load\(\);\s*\}\)\(\);", "còn gọi load() ngay lúc nạp trang")

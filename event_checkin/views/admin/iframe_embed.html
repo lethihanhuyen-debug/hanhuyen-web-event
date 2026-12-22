@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Nhúng sự kiện (iframe) | Quản trị{% endblock %}
+
+{% block head %}
+<style>
+  .emb-box { display: grid; gap: var(--space-5); margin-top: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+  .emb-part { display: grid; gap: var(--space-3); }
+  .emb-part + .emb-part { padding-top: var(--space-5); border-top: 1px solid var(--border); }
+  .emb-part h2 { margin: 0; font-size: var(--text-md); }
+  .emb-fields { display: flex; flex-wrap: wrap; gap: var(--space-4); }
+  .emb-fields label { display: grid; gap: var(--space-1); font-size: var(--text-sm); color: var(--muted); }
+  .emb-fields input { width: 8rem; }
+  .emb-code { width: 100%; min-height: 4.5rem; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; font: var(--text-sm) / 1.5 Consolas, monospace; resize: vertical; }
+  .emb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .emb-preview { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="staff-titlebar">
+    <p class="eyebrow">Quản trị</p>
+    <a class="btn btn--back" href="{{ url_for('kpi.api_key_page') }}">← Quay lại Khóa API</a>
+  </div>
+  <div class="panel-head">
+    <div>
+      <h1>Nhúng sự kiện (iframe)</h1>
+      <p class="muted">Danh sách <strong>sự kiện gần nhất</strong> để dán vào website khác. Chỉ có thông tin sự kiện công khai (tên, giờ, địa điểm, ảnh), không có dữ liệu người đăng ký. Chỉ quản trị cao cấp thấy trang này.</p>
+    </div>
+  </div>
+
+  <div class="emb-box">
+    <div class="emb-part">
+      <div class="emb-fields">
+        <label>Số sự kiện (1–10)
+          <input type="number" id="fLimit" min="1" max="10" value="4">
+        </label>
+        <label>Chiều cao khung iframe (px)
+          <input type="number" id="fHeight" min="200" max="2000" step="10" value="560">
+        </label>
+      </div>
+    </div>
+
+    <div class="emb-part">
+      <h2>Mã iframe</h2>
+      <textarea class="emb-code" id="codeIframe" readonly></textarea>
+      <div class="emb-actions"><button class="btn btn--primary" type="button" data-copy="codeIframe">Sao chép mã iframe</button><span class="muted"></span></div>
+    </div>
+
+    <div class="emb-part">
+      <h2>Mã thẻ script</h2>
+      <textarea class="emb-code" id="codeScript" readonly></textarea>
+      <div class="emb-actions"><button class="btn btn--primary" type="button" data-copy="codeScript">Sao chép mã script</button><span class="muted"></span></div>
+    </div>
+
+    <div class="emb-part">
+      <h2>Xem thử</h2>
+      <iframe class="emb-preview" id="preview" title="Xem thử sự kiện gần nhất"></iframe>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const SITE = {{ site_url|tojson }};
+  const $ = (id) => document.getElementById(id);
+  function num(input, min, max, fallback) {
+    const n = parseInt(input.value, 10);
+    return Number.isFinite(n) && n >= min && n <= max ? n : fallback;
+  }
+  function render() {
+    const limit = num($('fLimit'), 1, 10, 4);
+    const height = num($('fHeight'), 200, 2000, 560);
+    const embed = SITE + '/api/public/events/embed?limit=' + limit;
+    $('codeIframe').value = '<iframe src="' + embed + '" style="width:100%;height:' + height + 'px;border:0" title="Sự kiện gần nhất" loading="lazy"></iframe>';
+    $('codeScript').value = '<div data-cilm-events data-limit="' + limit + '"></div>\n<script src="' + SITE + '/api/public/events/widget.js" async><\/script>';
+    const preview = $('preview');
+    preview.style.height = height + 'px';
+    if (preview.getAttribute('src') !== embed) preview.setAttribute('src', embed);
+  }
+  document.querySelectorAll('[data-copy]').forEach((button) => {
+    button.addEventListener('click', async () => {
+      const area = $(button.dataset.copy);
+      const note = button.nextElementSibling;
+      try {
+        await navigator.clipboard.writeText(area.value);
+        note.textContent = 'Đã sao chép.';
+      } catch (e) {
+        area.focus(); area.select();
+        note.textContent = 'Hãy nhấn Ctrl+C để sao chép.';
+      }
+    });
+  });
+  $('fLimit').addEventListener('input', render);
+  $('fHeight').addEventListener('input', render);
+  render();
+})();
+</script>
+{% endblock %}

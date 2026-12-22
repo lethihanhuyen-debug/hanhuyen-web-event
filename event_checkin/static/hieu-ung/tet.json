@@ -1,0 +1,17 @@
+{
+  "ten": "Tết", "thu_tu": 2,
+  "chuyen_dong": "roi", "so_hat": {"may_tinh": 34, "dien_thoai": 14},
+  "kich_thuoc": [14, 28], "toc_do": [30, 58], "gio": 14, "lac": 26, "xoay": 0.9, "do_mo": [0.7, 0.95],
+  "mau": {"header": "#ffe8ac", "header-ink": "#a8262d", "highlight": "#e4474a", "strong": "#e4474a", "strong-dark": "#c4333a", "bright": "#ffc94d", "ink": "#852b2b", "tint": "#fff5dc", "line": "#ffe2a6", "rgb": "228, 71, 74", "rgb-soft": "255, 208, 112", "page": "#fffcf4"},
+  "hinh": [
+    {"ty_le": 3, "lop": [
+      {"d": "M0-5C-24-12-27-45 0-47C27-45 24-12 0-5z", "to": "#ffcc1f", "vien": "#e29a00", "net": 3, "lap": 5},
+      {"d": "M-10 0a10 10 0 1 0 20 0a10 10 0 1 0-20 0z", "to": "#e8780c"}
+    ]},
+    {"ty_le": 3, "lop": [
+      {"d": "M0-4C-24-15-28-40-9-47L0-38L9-47C28-40 24-15 0-4z", "to": "#ff86ad", "vien": "#e0527f", "net": 3, "lap": 5},
+      {"d": "M-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0z", "to": "#b4235a"}
+    ]},
+    {"ty_le": 2, "kich_thuoc": [9, 15], "lop": [{"d": "M0 46C-36 20-32-30-10-44L0-32L10-44C32-30 36 20 0 46z", "to": "#ffd84d", "vien": "#e29a00", "net": 4}]}
+  ]
+}

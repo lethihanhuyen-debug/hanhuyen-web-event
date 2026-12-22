@@ -64,6 +64,7 @@ EVENT_DELETE = "event.delete"              # xóa sự kiện
 SYSTEM_RESET = "system.reset"              # /admin/reset: xóa toàn bộ dữ liệu
 ACCOUNT_MANAGE = "account.manage"          # quản lý tài khoản, đổi vai trò, đặt lại mật khẩu
 AUDIT_VIEW = "audit.view"                  # xem nhật ký hoạt động
+EFFECT_MANAGE = "effect.manage"            # hiệu ứng theo mùa ở trang chủ
 
 _STAFF_PERMISSIONS = frozenset({
     EVENT_VIEW,
@@ -91,6 +92,7 @@ _SUPER_ADMIN_EXTRA = frozenset({
     SYSTEM_RESET,
     ACCOUNT_MANAGE,
     AUDIT_VIEW,
+    EFFECT_MANAGE,
 })
 
 ROLE_PERMISSIONS = {

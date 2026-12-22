@@ -24,6 +24,7 @@ EXPECTED_PUBLIC = {
     "kpi.overview",
     "password.forgot_page", "password.forgot_api", "password.reset_page", "password.reset_api",
     "report.public_report_page", "report.public_api_years",     # trang "Số liệu thư viện": chỉ đọc, đã bỏ trường quản trị
+    "public_api.public_events", "public_api.widget_js", "public_api.embed",   # API công khai + widget nhúng
 }
 # Mọi tài khoản đã đăng nhập (kể cả đang bị bắt đổi mật khẩu tạm)
 EXPECTED_AUTHENTICATED = {"password.change_page", "password.change_api"}
@@ -110,7 +111,7 @@ class AnonymousTest(AppTestCase):
                 db.session.commit()
 
     def test_protected_pages_redirect_to_login_with_next(self):
-        for url in ("/admin", "/admin/events", "/admin/lucky-draw", "/staff/events"):
+        for url in ("/admin", "/admin/events", "/admin/lucky-draw", "/admin/hieu-ung", "/staff/events"):
             response = self.client.get(url)
             self.assertEqual(response.status_code, 302, url)
             self.assertTrue(response.headers["Location"].startswith("/admin/login?next="), url)

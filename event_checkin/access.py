@@ -42,6 +42,7 @@ DENIED_MESSAGES = {
     perm.LUCKY_MANAGE: "Bạn không có quyền sử dụng chức năng quay số may mắn.",
     perm.REPORT_VIEW: "Bạn không có quyền xem báo cáo thống kê.",
     perm.REPORT_MANAGE: "Bạn không có quyền sửa số liệu báo cáo thống kê.",
+    perm.EFFECT_MANAGE: "Bạn không có quyền quản lý hiệu ứng theo mùa. Chỉ quản trị cao cấp được bật/tắt.",
 }
 NO_PAGE_PERMISSION_MESSAGE = "Bạn không có quyền truy cập trang đó nên đã được chuyển về trang của bạn."
 

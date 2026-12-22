@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 150">
+<style>
+  .chan-truoc { animation: chay .45s ease-in-out infinite alternate; }
+  .chan-sau { animation: chay .45s ease-in-out infinite alternate-reverse; }
+  @keyframes chay { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+</style>
+<defs>
+  <g id="tuan-loc">
+    <!-- chân: gốc xoay là khớp ở thân -->
+    <g stroke="#8a5a3b" stroke-width="5" stroke-linecap="round" fill="none">
+      <g transform="translate(-17 8)"><path class="chan-sau" d="M0 0L-6 14L-12 25"/></g>
+      <g transform="translate(-9 9)"><path class="chan-truoc" d="M0 0L-3 15L-7 27"/></g>
+      <g transform="translate(13 9)"><path class="chan-truoc" d="M0 0L9 13L7 26"/></g>
+      <g transform="translate(20 6)"><path class="chan-sau" d="M0 0L13 9L19 20"/></g>
+    </g>
+    <ellipse cx="0" cy="2" rx="27" ry="13" fill="#b0774d"/>
+    <path d="M-26-3l-8-6 3 11z" fill="#d9b08c"/>
+    <path d="M14-4L24-24L34-20L28 6Z" fill="#b0774d"/>
+    <ellipse cx="33" cy="-25" rx="13" ry="9" fill="#b0774d" transform="rotate(14 33-25)"/>
+    <path d="M24-31l-9-5 6 10z" fill="#8a5a3b"/>
+    <path d="M30-33L27-50M28-43L19-49M27-48L33-56M36-33L40-48M39-43L48-48M40-47L37-55" stroke="#7a4a2c" stroke-width="3" stroke-linecap="round" fill="none"/>
+    <circle cx="35" cy="-28" r="2" fill="#3a2a22"/>
+    <path d="M17-9L30-5" stroke="#d22f3a" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="23" cy="-3" r="3.5" fill="#f2b705"/>
+  </g>
+</defs>
+
+<!-- dây cương -->
+<path d="M106 100Q170 104 213 84Q250 70 312 49" fill="none" stroke="#b3202c" stroke-width="2"/>
+<use href="#tuan-loc" x="196" y="84"/>
+<use href="#tuan-loc" x="293" y="56"/>
+<circle cx="340" cy="33" r="4" fill="#e3333f"/>
+
+<!-- quà phía sau xe -->
+<rect x="10" y="72" width="24" height="30" rx="2" fill="#2f7fc4"/><path d="M22 72v30M10 83h24" stroke="#ffd84d" stroke-width="4"/>
+<rect x="24" y="58" width="22" height="34" rx="2" fill="#8cbf4a"/><path d="M35 58v34M24 70h22" stroke="#d22f3a" stroke-width="4"/>
+<path d="M35 58c-12 1-12-10 0-2 12-8 12 3 0 2z" fill="#d22f3a"/>
+
+<!-- ông già Noel -->
+<path d="M46 108Q44 78 64 76Q84 78 84 108Z" fill="#d22f3a"/>
+<path d="M76 88Q90 84 96 72" fill="none" stroke="#d22f3a" stroke-width="9" stroke-linecap="round"/>
+<circle cx="97" cy="69" r="6" fill="#2e7d46"/>
+<circle cx="66" cy="66" r="12" fill="#f6c9a8"/>
+<path d="M53 69Q55 92 68 93Q81 90 80 69Q73 77 66 73Q59 77 53 69Z" fill="#fff" stroke="#c8d3df" stroke-width="1.5"/>
+<path d="M53 60Q60 38 80 46L86 58Q76 50 79 60Z" fill="#d22f3a"/>
+<rect x="52" y="55" width="28" height="8" rx="4" fill="#fff" stroke="#c8d3df"/>
+<circle cx="86" cy="60" r="5" fill="#fff" stroke="#c8d3df"/>
+<circle cx="62" cy="67" r="1.8" fill="#3a2a22"/><circle cx="71" cy="67" r="1.8" fill="#3a2a22"/>
+
+<!-- xe trượt tuyết -->
+<path d="M6 92Q14 90 24 98H92Q100 96 102 86Q106 80 112 86Q112 92 107 92Q112 100 104 112Q98 124 80 124H36Q12 120 6 92Z" fill="#c4242f"/>
+<path d="M12 100Q22 116 40 116H84Q96 114 101 104" fill="none" stroke="#ffd84d" stroke-width="3"/>
+<path d="M32 124v10M82 124v10" stroke="#8c1d26" stroke-width="4"/>
+<path d="M8 134H100Q118 134 116 120Q114 112 108 118" fill="none" stroke="#8c1d26" stroke-width="4" stroke-linecap="round"/>
+</svg>

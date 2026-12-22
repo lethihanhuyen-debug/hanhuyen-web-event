@@ -1,0 +1,10 @@
+{
+  "ten": "Nhà giáo Việt Nam 20/11", "thu_tu": 5,
+  "chuyen_dong": "roi", "so_hat": {"may_tinh": 34, "dien_thoai": 14},
+  "kich_thuoc": [11, 21], "toc_do": [26, 50], "gio": 10, "lac": 22, "xoay": 1, "do_mo": [0.65, 0.95],
+  "mau": {"header": "#ffd6e8", "header-ink": "#97305f", "highlight": "#d6457f", "strong": "#d6558a", "strong-dark": "#b83f72", "bright": "#ffb3d0", "ink": "#7a2e50", "tint": "#fff0f6", "line": "#ffd5e6", "rgb": "214, 85, 138", "rgb-soft": "255, 184, 212", "page": "#fffafc"},
+  "hinh": [
+    {"ty_le": 3, "lop": [{"d": "M0 46C-40 22-38-34-6-44C2-30 14-44 24-36C42-14 30 24 0 46z", "to": "#f0607a", "vien": "#c93655", "net": 4}]},
+    {"ty_le": 2, "lop": [{"d": "M0-46L12-15L45-14L19 7L28 39L0 21L-28 39L-19 7L-45-14L-12-15z", "to": "#ffc61a", "vien": "#d99400", "net": 4}]}
+  ]
+}

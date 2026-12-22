@@ -102,6 +102,15 @@ def api_key_page():
     return render_template("admin/api_key.html")
 
 
+@kpi_bp.get("/admin/api-key/iframe")
+@access(perm.ACCOUNT_MANAGE)
+def iframe_page():
+    """Mã nhúng "sự kiện gần nhất" (iframe / thẻ script) + xem thử, cho super_admin copy dán vào website khác.
+    Địa chỉ trang event lấy từ EVENT_SITE_URL, chưa đặt thì dùng địa chỉ đang mở trang này."""
+    configured = (current_app.config.get("EVENT_SITE_URL") or "").strip().rstrip("/")
+    return render_template("admin/iframe_embed.html", site_url=configured or request.url_root.rstrip("/"))
+
+
 @kpi_bp.get("/api/admin/api-key")
 @access(perm.ACCOUNT_MANAGE)
 def api_key_status():

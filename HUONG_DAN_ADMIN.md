@@ -190,3 +190,10 @@ Chỉ quản trị cao cấp thấy nút **Xóa**. Hộp xác nhận ghi rõ s�
 
 ### 10.5. Check-in
 Check-in cần đăng nhập (nhân viên check-in trở lên); người tham dự không tự check-in. Quét một mã đã check-in thì trang cảnh báo "đã check-in lúc … bởi …" nhưng lượt quét vẫn được ghi, người đó chỉ nhận một chứng chỉ. Sự kiện đã kết thúc vẫn check-in được trong một khoảng thời gian ngắn (mặc định 5 giờ), sau đó chỉ quản trị viên thêm tay.
+
+## 11. Hiệu ứng theo mùa (chỉ quản trị cao cấp)
+**Quản trị → Hiệu ứng theo mùa**: bấm nút cạnh tên hiệu ứng để bật hoặc tắt, áp dụng ngay.
+- Hiệu ứng chỉ hiện ở trang chủ. Mỗi lúc chỉ một: bật cái này thì cái kia tự tắt.
+- Không có lịch ngày tháng: hết mùa phải vào tắt. Mặc định tắt hết.
+- Máy bật "giảm chuyển động" (prefers-reduced-motion) sẽ không thấy hiệu ứng.
+- Bật hiệu ứng thì màu chủ đạo của cả web đổi theo (tông pastel: Giáng sinh xanh trắng, Tết đỏ vàng, Halloween tím vàng cam, Nhà giáo hồng); tắt thì về màu gốc.

@@ -10,7 +10,7 @@
 {% set icons = url_for('static', filename='register-theme/icons.svg') %}
 <section class="cm-hero">
   <div class="cm-hero__copy">
-    <div class="cm-kicker">Hội thảo, tập huấn và trải nghiệm</div>
+    <div class="cm-kicker">Vui vẻ - Hòa nhã - Tận tình - Chu đáo</div>
     {# Tiêu đề = tên sự kiện đang hiện ở banner (script băng chiếu đổi cùng lúc); chưa có sự kiện nào thì dùng khẩu hiệu #}
     {% if hero_events %}
     <h1 class="cm-hero__title" id="heroTitle">
@@ -251,6 +251,7 @@
 
 {% block scripts %}
 {% if not selected_event %}
+{% if seasonal_effect %}<script defer src="{{ url_for('static', filename='hieu-ung/engine.js') }}" data-khai-bao="{{ url_for('static', filename='hieu-ung/' ~ seasonal_effect ~ '.json') }}"></script>{% endif %}
 <script>
 (function () {
   // ---------- Intro splash: chỉ chạy 1 lần/phiên (session) ----------

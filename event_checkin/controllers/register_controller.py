@@ -13,6 +13,7 @@ from event_checkin.models.don_vi import DonVi
 from event_checkin.models.event import Event
 from event_checkin.models.registration import STATUS_ACTIVE, Registration
 from event_checkin.models.user import User
+from event_checkin.utils import seasonal_effects
 from event_checkin.utils.rate_limit import PerIpRateLimiter
 
 
@@ -57,6 +58,16 @@ def _hero_events():
             "co_so": event.co_so or "",
         })
     return result
+
+
+def _seasonal_effect():
+    """Hiệu ứng theo mùa của trang chủ. Chỉ là trang trí: lỗi gì cũng bỏ qua, trang chủ vẫn phải mở."""
+    try:
+        return seasonal_effects.active_key()
+    except Exception:  # noqa: BLE001
+        db.session.rollback()
+        current_app.logger.exception("Không đọc được cài đặt hiệu ứng theo mùa")
+        return None
 
 
 def _month_select_options():
@@ -173,6 +184,7 @@ def index():
         hero_events=_hero_events(),
         month_options=_month_select_options(),
         co_so_choices=CO_SO_CHOICES,
+        seasonal_effect=_seasonal_effect(),
     )
 
 

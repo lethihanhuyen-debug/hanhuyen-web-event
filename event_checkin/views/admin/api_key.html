@@ -3,15 +3,17 @@
 
 {% block head %}
 <style>
-  .key-box { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+  .key-box { display: grid; gap: var(--space-4); margin-top: var(--space-4); padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
   .key-box dl { display: grid; grid-template-columns: max-content 1fr; gap: var(--space-2) var(--space-4); margin: 0; font-size: var(--text-sm); }
   .key-box dt { color: var(--muted); }
   .key-box dd { margin: 0; overflow-wrap: anywhere; }
   .key-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-  .key-once { padding: var(--space-4); border: 2px solid var(--color-primary); border-radius: var(--radius-md); background: var(--linen); }
-  .key-once code { display: block; margin: var(--space-3) 0; padding: var(--space-3); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-md); overflow-wrap: anywhere; user-select: all; }
+  .key-once { display: grid; gap: var(--space-2); padding: var(--space-4); border: 2px solid var(--color-primary); border-radius: var(--radius-md); background: var(--linen); }
+  .key-once code { display: block; padding: var(--space-3); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: var(--text-md); overflow-wrap: anywhere; user-select: all; }
   .key-box [hidden], .key-once[hidden] { display: none !important; }
-  .key-help pre { padding: var(--space-3); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-size: var(--text-sm); }
+  .key-help { display: grid; gap: var(--space-2); padding-top: var(--space-4); border-top: 1px solid var(--border); }
+  .key-help h2 { margin: 0; font-size: var(--text-md); }
+  .key-help pre { margin: 0; padding: var(--space-3); background: #fff; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow-x: auto; font-size: var(--text-sm); }
 </style>
 {% endblock %}
 
@@ -19,27 +21,29 @@
 <section class="admin-panel">
   <div class="staff-titlebar">
     <p class="eyebrow">Quản trị</p>
-    <a class="btn btn--back" href="{{ url_for('admin.index') }}">← Quay lại</a>
+    <span class="key-actions">
+      <a class="btn btn--primary" href="{{ url_for('kpi.iframe_page') }}">Nhúng sự kiện (iframe)</a>
+      <a class="btn btn--back" href="{{ url_for('admin.index') }}">← Quay lại</a>
+    </span>
   </div>
   <div class="panel-head">
     <div>
       <h1>Khóa API</h1>
-      <p class="muted">Khóa cho hệ thống thống kê/KPI bên ngoài lấy <strong>số sự kiện</strong> và <strong>lượt đăng ký</strong>. API chỉ đọc, không có dữ liệu cá nhân. Chỉ quản trị cao cấp thấy trang này.</p>
+      <p class="muted">Khóa cho hệ thống thống kê/KPI bên ngoài lấy số sự kiện và lượt đăng ký. Chỉ đọc, không có dữ liệu cá nhân.</p>
     </div>
   </div>
 
   <div id="pageMessage" class="message message--error" hidden></div>
 
-  <div id="newKey" class="key-once" hidden>
-    <strong>Khóa mới — hãy sao chép ngay, khóa chỉ hiện MỘT LẦN.</strong>
-    <code id="newKeyText"></code>
-    <div class="key-actions">
-      <button class="btn btn--primary" type="button" id="copyButton">Sao chép khóa</button>
-    </div>
-    <p class="muted">Đưa khóa này cho bên thống kê và lưu ở phía máy chủ của họ. Đóng hoặc tải lại trang là không xem lại được; khi đó hãy tạo khóa mới.</p>
-  </div>
-
   <div class="key-box">
+    <div id="newKey" class="key-once" hidden>
+      <strong>Khóa mới: hãy sao chép ngay, khóa chỉ hiện một lần.</strong>
+      <code id="newKeyText"></code>
+      <div class="key-actions">
+        <button class="btn btn--primary" type="button" id="copyButton">Sao chép khóa</button>
+      </div>
+    </div>
+
     <div id="statusEmpty" hidden><strong>Chưa có khóa nào đang hoạt động.</strong> API KPI đang tắt.</div>
     <dl id="statusInfo" hidden>
       <dt>Khóa đang dùng</dt><dd><code id="infoPrefix"></code>…</dd>
@@ -51,14 +55,13 @@
       <button class="btn btn--primary" type="button" id="createButton">Tạo khóa mới</button>
       <button class="btn btn--ghost" type="button" id="revokeButton" hidden>Thu hồi khóa</button>
     </div>
-    <p class="muted">Tạo khóa mới sẽ <strong>thu hồi khóa cũ ngay</strong> (bên thống kê phải cập nhật khóa mới).</p>
-  </div>
 
-  <div class="key-help">
-    <h2>Cách gọi</h2>
-    <pre>GET {{ request.host_url }}api/kpi/tong-quan?nam=2026
+    <div class="key-help">
+      <h2>Cách gọi</h2>
+      <pre>GET {{ request.host_url }}api/kpi/tong-quan?nam=2026
 Authorization: Bearer &lt;khóa&gt;</pre>
-    <p class="muted">Gọi từ máy chủ của web thống kê qua HTTPS, không đặt khóa trong JavaScript của trình duyệt. <code>nam</code> là năm báo cáo N = 01/10/(N−1) – 30/9/N; bỏ trống thì lấy năm hiện tại.</p>
+      <p class="muted">Gọi từ máy chủ qua HTTPS, không đặt khóa trong JavaScript của trình duyệt. <code>nam</code> là năm báo cáo N = 01/10/(N−1) – 30/9/N; bỏ trống thì lấy năm hiện tại.</p>
+    </div>
   </div>
 </section>
 {% endblock %}
@@ -112,7 +115,8 @@ Authorization: Bearer &lt;khóa&gt;</pre>
     try { await navigator.clipboard.writeText($('newKeyText').textContent); say('Đã sao chép khóa.', 'success'); }
     catch (e) { say('Không tự sao chép được, hãy bôi đen khóa và sao chép thủ công.', 'error'); }
   });
-  load();
+  // main.js (defer) chạy SAU script này nên apiFetchQuiet chưa có lúc này: chỉ tải khi DOM đã xong
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', load); else load();
 })();
 </script>
 {% endblock %}
