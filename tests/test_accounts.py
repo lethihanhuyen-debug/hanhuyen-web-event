@@ -442,9 +442,36 @@ class AuditAndEventDeleteTest(AppTestCase):
         page2 = sup.get("/api/admin/audit-logs", query_string={"page": 2}).get_json()
         self.assertEqual((page2["page"], page2["page_size"]), (2, 50))
         self.assertLessEqual(len(page2["data"]), 50)
-        # sắp xếp mới nhất trước
-        ids = [r["id"] for r in sup.get("/api/admin/audit-logs").get_json()["data"]]
-        self.assertEqual(ids, sorted(ids, reverse=True))
+        # sắp xếp mới nhất trước, đúng như API: theo thời gian giảm dần, cùng thời điểm thì id giảm dần.
+        # (id KHÔNG nhất thiết giảm dần theo thời gian: nhật ký có thể được ghi bù/ghi từ nơi khác.)
+        self.assertEqual(self._audit_order_for_unique_user(sup), "ok")
+        # Toàn bảng: chỉ kiểm tra giờ hiển thị không tăng khi đi xuống. Không so id vì web đang mở có thể ghi thêm
+        # dòng giữa hai lần gọi; chỉ một lần gọi nên bản chụp này luôn nhất quán.
+        times = [datetime.strptime(r["time"], "%d/%m/%Y %H:%M:%S") for r in sup.get("/api/admin/audit-logs").get_json()["data"]]
+        self.assertEqual(times, sorted(times, reverse=True))
+
+    def _audit_order_for_unique_user(self, sup):
+        """Tạo vài dòng nhật ký của một tên người dùng chỉ test này dùng (nên không ai khác ghi chen vào), gồm cả
+        các dòng CÙNG thời điểm và một dòng có id lớn hơn nhưng cũ hơn; rồi đối chiếu thứ tự API với đúng quy tắc sắp xếp."""
+        name = f"t_order_{self.suffix}"
+        base = datetime.utcnow().replace(microsecond=0) - timedelta(minutes=30)
+        stamps = [base, base, base, base + timedelta(seconds=5), base - timedelta(hours=1)]   # dòng cuối: id lớn nhất nhưng cũ nhất
+        with app.app_context():
+            for stamp in stamps:
+                db.session.add(AuditLog(username=name, action="auth.login", created_at=stamp))
+            db.session.commit()
+        try:
+            with app.app_context():
+                expected = [row.id for row in AuditLog.query.filter_by(username=name)
+                            .order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).all()]
+            got = [r["id"] for r in sup.get("/api/admin/audit-logs", query_string={"user": name}).get_json()["data"]]
+            self.assertEqual(got, expected)
+            self.assertNotEqual(got, sorted(got, reverse=True), "dữ liệu thử phải có trường hợp id không giảm dần theo thời gian")
+            return "ok"
+        finally:
+            with app.app_context():
+                AuditLog.query.filter_by(username=name).delete(synchronize_session=False)
+                db.session.commit()
 
     def test_audit_log_has_no_edit_or_delete_endpoints(self):
         sup = self.client_for("super_admin")
