@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import Blueprint, current_app, jsonify, render_template, request, url_for
 from sqlalchemy import and_, func, or_
@@ -15,6 +15,7 @@ from event_checkin.models.registration import STATUS_ACTIVE, Registration
 from event_checkin.models.user import User
 from event_checkin.utils import seasonal_effects
 from event_checkin.utils.rate_limit import PerIpRateLimiter
+from event_checkin.utils.timezone import now_vn_naive
 
 
 register_bp = Blueprint("register", __name__)
@@ -41,11 +42,25 @@ def _hero_date_text(event):
     return start.strftime("%d/%m/%Y")
 
 
+HERO_LIMIT = 3
+HERO_LABEL = "SỰ KIỆN NỔI BẬT"
+HERO_LABEL_PAST = "SỰ KIỆN VỪA QUA"
+
+
 def _hero_events():
-    """Banner trang đăng ký: 3 sự kiện GẦN ĐÂY NHẤT theo ngày tổ chức (kể cả sự kiện đã qua / nhập bổ sung);
-    sự kiện sắp tới có ngày lớn hơn nên đứng trước. Bấm vào mở trang của đúng sự kiện đó."""
-    # Thêm id giảm dần: 2 sự kiện trùng giờ bắt đầu thì thứ tự vẫn cố định giữa các lần tải trang.
-    events = Event.query.order_by(Event.ngay_bat_dau.desc(), Event.id.desc()).limit(3).all()
+    """Banner trang chủ (tối đa 3 sự kiện), ưu tiên: đang diễn ra > sắp diễn ra (gần nhất trước) > đã kết thúc (mới
+    nhất trước). Sự kiện đã kết thúc CHỈ hiện khi không có sự kiện nào đang hoặc sắp diễn ra (xem _hero_label).
+    Trạng thái tính theo giờ Việt Nam (now_vn_naive), cùng quy tắc với Event.computed_status."""
+    now = now_vn_naive()
+    # Thêm id để 2 sự kiện trùng giờ bắt đầu vẫn có thứ tự cố định giữa các lần tải trang.
+    ongoing = (Event.query.filter(Event.ngay_bat_dau <= now, Event.ngay_ket_thuc >= now)
+               .order_by(Event.ngay_bat_dau.asc(), Event.id.asc()).limit(HERO_LIMIT).all())
+    upcoming = (Event.query.filter(Event.ngay_bat_dau > now)
+                .order_by(Event.ngay_bat_dau.asc(), Event.id.asc()).limit(HERO_LIMIT).all())
+    events = (ongoing + upcoming)[:HERO_LIMIT]
+    if not events:
+        events = (Event.query.filter(Event.ngay_ket_thuc < now)
+                  .order_by(Event.ngay_bat_dau.desc(), Event.id.desc()).limit(HERO_LIMIT).all())
     result = []
     for event in events:
         result.append({
@@ -56,8 +71,17 @@ def _hero_events():
             "status": event.computed_status,
             "date_text": _hero_date_text(event),
             "co_so": event.co_so or "",
+            # Cơ sở "Khác" thì hiện địa điểm cụ thể (nếu có), không có thì để trống để ẩn dòng
+            "place": (event.dia_diem or "").strip() if event.co_so == "Khác" else (event.co_so or ""),
         })
     return result
+
+
+def _hero_label(hero_events):
+    """Nhãn trên khung nổi bật: toàn sự kiện đã kết thúc thì là "SỰ KIỆN VỪA QUA"."""
+    if hero_events and all(item["status"] == "ended" for item in hero_events):
+        return HERO_LABEL_PAST
+    return HERO_LABEL
 
 
 def _seasonal_effect():
@@ -90,12 +114,11 @@ def _group_events_by_month(events):
             order.append(key)
         groups_by_key[key].append(event)
 
-    multi_year = len({nam for nam, _thang in order}) > 1
     return [
         {
             "nam": nam,
             "thang": thang,
-            "label": f"Tháng {thang}/{nam}" if multi_year else f"Tháng {thang}",
+            "label": f"Tháng {thang}/{nam}",
             "events": groups_by_key[(nam, thang)],
         }
         for nam, thang in order
@@ -141,12 +164,6 @@ def _month_groups_page(offset, limit=MONTH_GROUPS_PER_PAGE):
     next_offset = offset + len(page_keys)
     has_more = next_offset < len(month_keys)
 
-    # Year is only appended to the label when the event list as a whole spans more
-    # than one year, so "Tháng 9:" stays short in the common single-year case --
-    # based on every known month, not just this page, so labels stay consistent
-    # as more pages are appended.
-    multi_year = len({nam for nam, _thang in month_keys}) > 1
-
     events_by_key = {}
     if page_keys:
         conditions = [and_(Event.nam == nam, Event.thang == thang) for nam, thang in page_keys]
@@ -161,7 +178,7 @@ def _month_groups_page(offset, limit=MONTH_GROUPS_PER_PAGE):
         {
             "nam": nam,
             "thang": thang,
-            "label": f"Tháng {thang}/{nam}" if multi_year else f"Tháng {thang}",
+            "label": f"Tháng {thang}/{nam}",     # luôn kèm năm: Tháng 12/2026
             "events": events_by_key.get((nam, thang), []),
         }
         for nam, thang in page_keys
@@ -174,6 +191,7 @@ def _month_groups_page(offset, limit=MONTH_GROUPS_PER_PAGE):
 def index():
     event_groups, next_offset, has_more = _month_groups_page(0)
     don_vi_items = DonVi.query.filter_by(is_active=True).order_by(DonVi.ten_don_vi.asc()).all()
+    hero_events = _hero_events()
     return render_template(
         "register/index.html",
         event_groups=event_groups,
@@ -181,7 +199,8 @@ def index():
         has_more=has_more,
         selected_event=None,
         don_vi_items=don_vi_items,
-        hero_events=_hero_events(),
+        hero_events=hero_events,
+        hero_label=_hero_label(hero_events),
         month_options=_month_select_options(),
         co_so_choices=CO_SO_CHOICES,
         seasonal_effect=_seasonal_effect(),
@@ -217,6 +236,74 @@ def events_month_groups():
     })
 
 
+def _parse_day(value):
+    """"YYYY-MM-DD" -> date, giá trị sai thì None (bỏ qua bộ lọc, không báo lỗi)."""
+    try:
+        return datetime.strptime(value, "%Y-%m-%d").date()
+    except (TypeError, ValueError):
+        return None
+
+
+def _monday_of(day):
+    return day - timedelta(days=day.weekday())          # tuần bắt đầu từ thứ Hai
+
+
+def _bounds(first_day, next_day):
+    """[00:00 của first_day, 00:00 của next_day) dưới dạng datetime không múi giờ (giờ VN, cùng kiểu với DB)."""
+    return (datetime.combine(first_day, datetime.min.time()), datetime.combine(next_day, datetime.min.time()))
+
+
+def _day_bounds(value):
+    day = _parse_day(value)
+    return _bounds(day, day + timedelta(days=1)) if day else None
+
+
+def _quick_bounds(kind):
+    """"week" = thứ Hai..Chủ nhật của tuần hiện tại, "month" = tháng hiện tại (theo giờ Việt Nam). Khác -> None."""
+    today = now_vn_naive().date()
+    if kind == "week":
+        monday = _monday_of(today)
+        return _bounds(monday, monday + timedelta(days=7))
+    if kind == "month":
+        first = today.replace(day=1)
+        following = (first + timedelta(days=32)).replace(day=1)
+        return _bounds(first, following)
+    return None
+
+
+@register_bp.get("/api/events/week")
+@access(perm.PUBLIC)
+def events_week():
+    """Dải lịch tuần ở trang chủ: 7 ngày thứ Hai..Chủ nhật của tuần chứa ?start=YYYY-MM-DD (bỏ trống/sai = tuần hiện
+    tại), mỗi ngày có số sự kiện diễn ra trong ngày đó (sự kiện nhiều ngày tính cho từng ngày)."""
+    today = now_vn_naive().date()
+    anchor = _parse_day((request.args.get("start") or "").strip()) or today
+    monday = _monday_of(anchor)
+    first, following = _bounds(monday, monday + timedelta(days=7))
+    spans = (db.session.query(Event.ngay_bat_dau, Event.ngay_ket_thuc)
+             .filter(Event.ngay_bat_dau < following, Event.ngay_ket_thuc >= first).all())
+    days = []
+    for offset in range(7):
+        day = monday + timedelta(days=offset)
+        day_start, day_end = _bounds(day, day + timedelta(days=1))
+        days.append({
+            "date": day.isoformat(),
+            "day": day.day,
+            "month": day.month,
+            "weekday": offset,                           # 0 = thứ Hai ... 6 = Chủ nhật
+            "is_today": day == today,
+            "count": sum(1 for begin, end in spans if begin < day_end and end >= day_start),
+        })
+    return jsonify({"success": True, "data": {
+        "start": monday.isoformat(),
+        "end": (monday + timedelta(days=6)).isoformat(),
+        "prev": (monday - timedelta(days=7)).isoformat(),
+        "next": (monday + timedelta(days=7)).isoformat(),
+        "today": today.isoformat(),
+        "days": days,
+    }})
+
+
 @register_bp.get("/api/events/search")
 @access(perm.PUBLIC)
 def search_events():
@@ -227,6 +314,8 @@ def search_events():
     month = (request.args.get("month") or "all").strip()
     co_so = (request.args.get("co_so") or "all").strip()
     status = (request.args.get("status") or "all").strip()
+    day = (request.args.get("day") or "").strip()
+    quick = (request.args.get("range") or "").strip()
 
     query = Event.query
     if q:
@@ -239,6 +328,12 @@ def search_events():
             query = query.filter(Event.nam == int(nam_str), Event.thang == int(thang_str))
         except ValueError:
             pass
+
+    # Ngày cụ thể (bấm ngày ở dải lịch) hoặc "tuần này"/"tháng này" (tính theo giờ VN, tuần bắt đầu từ thứ Hai): lấy mọi
+    # sự kiện CÓ DIỄN RA trong khoảng đó (sự kiện nhiều ngày tính nếu chồng lên khoảng). Ngày được ưu tiên hơn range.
+    bounds = _day_bounds(day) if day else (_quick_bounds(quick) if quick else None)
+    if bounds:
+        query = query.filter(Event.ngay_bat_dau < bounds[1], Event.ngay_ket_thuc >= bounds[0])
 
     events = query.order_by(Event.nam.desc(), Event.thang.desc(), Event.ngay_bat_dau.desc()).all()
 

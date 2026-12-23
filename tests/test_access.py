@@ -16,7 +16,7 @@ from event_checkin.models.user import User
 
 # Các endpoint được phép CÔNG KHAI -- danh sách tường minh: thêm route công khai mới mà quên cập nhật chỗ này thì test đỏ.
 EXPECTED_PUBLIC = {
-    "register.index", "register.event_register", "register.events_month_groups", "register.search_events",
+    "register.index", "register.event_register", "register.events_month_groups", "register.search_events", "register.events_week",
     "register.public_events", "register.public_don_vi", "register.register",
     "certificates.download", "certificates.view_certificate", "certificates.verify",
     "certificates.token_download", "certificates.token_view", "certificates.token_verify",

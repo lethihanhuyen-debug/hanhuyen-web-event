@@ -1,7 +1,14 @@
 """Giao diện trang chủ theo mẫu CILM: các id/chức năng cũ vẫn còn, CSS chỉ nạp ở trang chủ và được giới hạn phạm vi."""
 import re
+from contextlib import contextmanager
+from datetime import datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
+from event_checkin.controllers import register_controller
+from event_checkin.models import db
+from event_checkin.models import event as event_module
+from event_checkin.models.event import Event
 from tests.base import AppTestCase, app
 
 CSS = Path(app.static_folder) / "register-theme" / "home.css"
@@ -23,9 +30,11 @@ class HomePageTest(AppTestCase):
 
     def test_featured_slide_shows_event_info(self):
         html = app.test_client().get("/").get_data(as_text=True)
+        self.assertIn('Khám phá <span class="cm-grad">sự kiện</span> tại CILM', html)   # tiêu đề cố định, không đổi theo slide
+        self.assertNotIn('id="heroTitle"', html)
+        self.assertIn('id="heroCta"', html)
         if 'id="heroSlider"' in html:  # chỉ có khi DB có sự kiện
-            self.assertIn('id="heroTitle"', html)  # tiêu đề lớn là tên sự kiện của banner
-            for cls in ("cm-hero__name is-active", "hero-slide__title", "hero-slide__meta", "hero-slide__cta"):
+            for cls in ("hero-slide__title", "hero-slide__meta", "hero-slide__cta"):
                 self.assertIn(cls, html)
 
     def test_api_returns_cards_and_keeps_json_shape(self):
@@ -43,9 +52,185 @@ class HomePageTest(AppTestCase):
     def test_css_rules_are_scoped(self):
         css = re.sub(r"/\*.*?\*/", "", CSS.read_text(encoding="utf-8"), flags=re.S)
         css = re.sub(r"@font-face\s*\{[^}]*\}", "", css)
-        css = re.sub(r"@media[^{]*\{", "", css)
+        css = re.sub(r"@(?:media|supports)[^{]*\{", "", css)
         for sel in re.findall(r"([^{}]+)\{[^{}]*\}", css):
             for part in sel.split(","):
                 part = part.strip()
                 if part:
                     self.assertTrue(part.startswith((".cm-", ".cm-home")), f"selector chưa giới hạn phạm vi: {part}")
+
+
+@contextmanager
+def fake_now(moment):
+    """Đặt "bây giờ" (giờ Việt Nam) cho cả trang chủ lẫn Event.computed_status, để thử các tình huống theo ngày."""
+    with mock.patch.object(register_controller, "now_vn_naive", lambda: moment), \
+            mock.patch.object(event_module, "now_vn_naive", lambda: moment):
+        yield
+
+
+class HomeFeatureTest(AppTestCase):
+    """Sự kiện nổi bật, lọc theo ngày/tuần/tháng, dải lịch tuần, bố cục thẻ. Dữ liệu thử nằm ở năm 2090 (không đụng sự
+    kiện thật), tạo rồi xóa trong test."""
+
+    NOW = datetime(2090, 6, 14, 12, 0)          # thứ Tư 14/06/2090; tuần thứ Hai 12/06 .. Chủ nhật 18/06
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.ids = {}
+        specs = {                                  # tên: (bắt đầu, kết thúc, mô tả, cơ sở, địa điểm, hình)
+            "dang": (datetime(2090, 6, 14, 10), datetime(2090, 6, 14, 14), "Mô tả đang diễn ra", "Linh Xuân", "Phòng A", "events/x.png"),
+            "gan": (datetime(2090, 6, 16, 9), datetime(2090, 6, 16, 11), "", "Sài Gòn", None, None),
+            "xa": (datetime(2090, 6, 22, 9), datetime(2090, 6, 22, 11), None, "Khác", "Hội trường Lớn <b>X</b>", None),
+            "da_qua": (datetime(2090, 6, 1, 9), datetime(2090, 6, 1, 11), "Đã xong", "Khác", None, None),
+            "nhieu_ngay": (datetime(2090, 6, 15, 8), datetime(2090, 6, 17, 17), "Ba ngày", "Linh Xuân", None, None),
+            "t1": (datetime(2090, 1, 10, 9), datetime(2090, 1, 10, 11), "Tháng một", "Linh Xuân", None, None),
+            "t2a": (datetime(2090, 2, 10, 9), datetime(2090, 2, 10, 11), "Hai A", "Linh Xuân", None, None),
+            "t2b": (datetime(2090, 2, 12, 9), datetime(2090, 2, 12, 11), "Hai B", "Linh Xuân", None, None),
+            "t3a": (datetime(2090, 3, 10, 9), datetime(2090, 3, 10, 11), "Ba A", "Linh Xuân", None, None),
+            "t3b": (datetime(2090, 3, 11, 9), datetime(2090, 3, 11, 11), "Ba B", "Linh Xuân", None, None),
+            "t3c": (datetime(2090, 3, 12, 9), datetime(2090, 3, 12, 11), "Ba C", "Linh Xuân", None, None),
+            "xss": (datetime(2090, 4, 5, 9), datetime(2090, 4, 5, 11), "Mô tả <img src=x onerror=alert(1)>", "Linh Xuân", None, None),
+        }
+        with app.app_context():
+            for name, (start, end, desc, co_so, place, image) in specs.items():
+                title = "<script>alert(1)</script> XSS" if name == "xss" else f"Thử trang chủ {name} {cls.suffix}"
+                event = Event(ten_su_kien=title, ngay_bat_dau=start, ngay_ket_thuc=end, mo_ta=desc, co_so=co_so,
+                              dia_diem=place, hinh=image, thang=start.month, nam=start.year,
+                              thoi_gian_mo_dang_ky=start - timedelta(days=2), thoi_gian_dong_dang_ky=start,
+                              created_by=cls.accounts["super_admin"][0],
+                              so_luong_toi_da=200 if name == "dang" else None)
+                db.session.add(event)
+                db.session.flush()
+                cls.ids[name] = event.id
+            db.session.commit()
+
+    @classmethod
+    def tearDownClass(cls):
+        with app.app_context():
+            Event.query.filter(Event.id.in_(list(cls.ids.values()))).delete(synchronize_session=False)
+            db.session.commit()
+        super().tearDownClass()
+
+    def search(self, **params):
+        with fake_now(self.NOW):
+            return app.test_client().get("/api/events/search", query_string=params).get_json()["data"]
+
+    def mine(self, html):
+        return [name for name, event_id in self.ids.items() if f"/events/{event_id}/register" in html]
+
+    # ---- 1. sự kiện nổi bật ----
+    def test_hero_priority_ongoing_then_nearest_upcoming_and_no_ended(self):
+        with app.test_request_context(), fake_now(self.NOW):
+            events = register_controller._hero_events()
+            label = register_controller._hero_label(events)
+        self.assertEqual([e["id"] for e in events], [self.ids["dang"], self.ids["nhieu_ngay"], self.ids["gan"]])
+        self.assertEqual(events[0]["status"], "ongoing")
+        self.assertNotIn("ended", {e["status"] for e in events})
+        self.assertEqual(label, "SỰ KIỆN NỔI BẬT")
+
+    def test_hero_shows_latest_ended_only_when_nothing_ongoing_or_upcoming(self):
+        with app.test_request_context(), fake_now(datetime(2099, 1, 1)):
+            events = register_controller._hero_events()
+            label = register_controller._hero_label(events)
+        self.assertTrue(events)
+        self.assertEqual({e["status"] for e in events}, {"ended"})
+        self.assertEqual(label, "SỰ KIỆN VỪA QUA")
+        with app.app_context():
+            starts = [db.session.get(Event, e["id"]).ngay_bat_dau for e in events]
+        self.assertEqual(starts, sorted(starts, reverse=True))        # mới nhất trước
+        with fake_now(datetime(2099, 1, 1)):
+            html = app.test_client().get("/").get_data(as_text=True)
+        self.assertIn("SỰ KIỆN VỪA QUA", html)
+        self.assertNotIn("SỰ KIỆN NỔI BẬT", html)
+
+    # ---- 4. lọc ----
+    def test_filter_day_includes_multi_day_events(self):
+        got = self.mine(self.search(day="2090-06-16")["html"])
+        self.assertEqual(sorted(got), ["gan", "nhieu_ngay"])
+        self.assertEqual(self.mine(self.search(day="2090-06-14")["html"]), ["dang"])
+        self.assertEqual(self.mine(self.search(day="2090-06-19")["html"]), [])
+
+    def test_filter_this_week_starts_monday_and_this_month(self):
+        week = sorted(self.mine(self.search(range="week")["html"]))
+        self.assertEqual(week, ["dang", "gan", "nhieu_ngay"])            # 12/06..18/06; "xa" (22/06) và "da_qua" (01/06) ngoài tuần
+        month = sorted(self.mine(self.search(range="month")["html"]))
+        self.assertEqual(month, sorted(["dang", "gan", "xa", "da_qua", "nhieu_ngay"]))
+
+    def test_filters_combine_and_empty_result_count(self):
+        data = self.search(range="week", status="ongoing")
+        self.assertEqual(self.mine(data["html"]), ["dang"])
+        data = self.search(range="month", co_so="Sài Gòn", q=self.suffix)
+        self.assertEqual(self.mine(data["html"]), ["gan"])
+        data = self.search(day="2090-06-14", q="khong-co-gi-khop")
+        self.assertEqual(data["count"], 0)
+        data = self.search(month="2090-6", range="week", q=f"dang {self.suffix}")   # tháng + tuần + từ khóa
+        self.assertEqual(self.mine(data["html"]), ["dang"])
+        self.assertEqual(self.search(day="khong-phai-ngay", q="khong-co-gi-khop")["count"], 0)   # ngày sai: bỏ qua bộ lọc ngày, vẫn lọc từ khóa
+
+    # ---- 6. dải lịch tuần ----
+    def test_week_strip_api(self):
+        with fake_now(self.NOW):
+            data = app.test_client().get("/api/events/week").get_json()["data"]
+        self.assertEqual((data["start"], data["end"], data["today"]), ("2090-06-12", "2090-06-18", "2090-06-14"))
+        self.assertEqual([d["weekday"] for d in data["days"]], list(range(7)))     # thứ Hai .. Chủ nhật
+        self.assertEqual([d["is_today"] for d in data["days"]].count(True), 1)
+        counts = {d["date"]: d["count"] for d in data["days"]}
+        self.assertEqual(counts["2090-06-14"], 1)
+        self.assertEqual(counts["2090-06-16"], 2)                                   # sự kiện 1 ngày + sự kiện nhiều ngày
+        self.assertEqual(counts["2090-06-17"], 1)
+        self.assertEqual(counts["2090-06-13"], 0)
+        self.assertEqual((data["prev"], data["next"]), ("2090-06-05", "2090-06-19"))
+        with fake_now(self.NOW):
+            other = app.test_client().get("/api/events/week?start=2090-06-21").get_json()["data"]    # thứ Tư -> tuần 19..25
+            bad = app.test_client().get("/api/events/week?start=abc").get_json()["data"]
+        self.assertEqual(other["start"], "2090-06-19")
+        self.assertEqual(bad["start"], "2090-06-12")
+
+    def test_week_starts_on_monday_when_today_is_sunday(self):
+        with fake_now(datetime(2090, 6, 18, 8, 0)):
+            data = app.test_client().get("/api/events/week").get_json()["data"]
+        self.assertEqual(data["start"], "2090-06-12")
+        self.assertTrue(data["days"][6]["is_today"])
+
+    # ---- 5. danh sách ----
+    def test_month_label_has_year_and_grid_follows_event_count(self):
+        for month, expected in (("2090-1", 1), ("2090-2", 2), ("2090-3", 3)):
+            html = self.search(month=month)["html"]
+            self.assertIn(f"Tháng {month.split('-')[1]}/2090", html)
+            self.assertEqual(len(self.mine(html)), expected, month)
+            self.assertIn(f"cm-grid--{expected}", html, month)
+
+    def test_missing_description_is_hidden_and_location_other_rules(self):
+        html = self.search(month="2090-6")["html"]
+        card = lambda name: html.split(f"/events/{self.ids[name]}/register", 1)[1].split("</article>")[0]
+        self.assertNotIn("Chưa có mô tả", html)
+        self.assertNotIn("cm-card__desc", card("gan"))                    # mô tả rỗng
+        self.assertNotIn("cm-card__desc", card("xa"))                     # mô tả NULL
+        self.assertNotIn("Mô tả đang diễn ra", card("dang"))             # thẻ theo mẫu mới: không hiện mô tả
+        self.assertIn("T4 • 14 TH6", card("dang"))                        # ngày dạng "T4 • 14 TH6" + giờ
+        self.assertIn("Phòng A - Cơ sở Linh Xuân", card("dang"))
+        self.assertIn("0/200 đã đăng ký", card("dang"))               # có giới hạn: "đã đăng ký/tối đa" + thanh mức
+        self.assertIn("cm-progress", card("dang"))
+        self.assertIn("Không giới hạn", card("gan"))
+        self.assertNotIn("cm-progress", card("gan"))
+        self.assertIn("Sài Gòn", card("gan"))                             # cơ sở thường: hiện cơ sở
+        self.assertIn("Hội trường Lớn", card("xa"))                       # "Khác" + có địa điểm: hiện địa điểm cụ thể
+        self.assertNotIn("Khác", card("da_qua"))                          # "Khác" + không có địa điểm: ẩn dòng địa điểm
+        self.assertNotIn("Chưa cập nhật", card("da_qua"))
+
+    def test_event_data_is_escaped(self):
+        html = self.search(month="2090-4")["html"]
+        self.assertNotIn("<script>alert(1)</script>", html)
+        self.assertNotIn("<img src=x", html)
+        self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", html)
+        locations = self.search(month="2090-6")["html"]
+        self.assertNotIn("<b>X</b>", locations)
+        self.assertIn("&lt;b&gt;X&lt;/b&gt;", locations)
+
+    # ---- trang chủ có đủ phần tử mới ----
+    def test_home_has_quick_filters_week_strip_and_clear_button(self):
+        html = app.test_client().get("/").get_data(as_text=True)
+        for needle in ('id="eventQuickFilters"', 'data-range="week"', 'data-range="month"', 'id="eventClearFilters"',
+                       'id="eventWeek"', 'id="weekDays"', 'id="weekPrev"', 'id="weekNext"', 'id="eventEmptyClear"'):
+            self.assertIn(needle, html)

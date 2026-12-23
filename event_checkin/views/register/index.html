@@ -8,29 +8,24 @@
 {% block content %}
 {% if not selected_event %}
 {% set icons = url_for('static', filename='register-theme/icons.svg') %}
+<div class="cm-hero-zone">
+<div class="cm-hero-zone__bg" aria-hidden="true"><i class="cm-blob cm-blob--yellow"></i><i class="cm-blob cm-blob--pink"></i><i class="cm-blob cm-blob--teal"></i><i class="cm-blob cm-blob--violet"></i></div>
 <section class="cm-hero">
   <div class="cm-hero__copy">
     <div class="cm-kicker">Vui vẻ - Hòa nhã - Tận tình - Chu đáo</div>
-    {# Tiêu đề = tên sự kiện đang hiện ở banner (script băng chiếu đổi cùng lúc); chưa có sự kiện nào thì dùng khẩu hiệu #}
-    {% if hero_events %}
-    <h1 class="cm-hero__title" id="heroTitle">
-      {% for event in hero_events %}<span class="cm-hero__name{% if loop.first %} is-active{% endif %}">{{ event.title }}</span>{% endfor %}
-    </h1>
-    {% else %}
-    <h1>Kết nối tri thức.<br>Mở rộng trải nghiệm.</h1>
-    {% endif %}
+    <h1 class="cm-hero__title">Khám phá <span class="cm-grad">sự kiện</span> tại CILM</h1>
     <p>Khám phá các hoạt động dành cho sinh viên, giảng viên và cộng đồng Trường Đại học Khoa học Xã hội và Nhân văn.</p>
-    <div class="cm-hero__actions"><a class="cm-btn cm-btn--primary" href="#su-kien">Khám phá sự kiện</a><a class="cm-textlink" href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer">Tìm hiểu về thư viện</a></div>
+    <div class="cm-hero__actions"><a class="cm-btn cm-btn--primary" id="heroCta" href="{{ hero_events[0].link if hero_events else '#su-kien' }}">Khám phá sự kiện</a><a class="cm-textlink" href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer">Tìm hiểu về thư viện</a></div>
     <div class="cm-hero__note"><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg></span><span>Dễ dàng tìm kiếm và đăng ký hoạt động phù hợp.</span></div>
   </div>
   {% if hero_events %}
   <div class="cm-hero__visual">
-    <article class="cm-feature" aria-label="Sự kiện nổi bật">
+    <article class="cm-feature" aria-label="{{ hero_label|lower|capitalize }}">
       <div class="cm-feature__head">
         <div class="cm-feature__brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>SỰ KIỆN CILM</span></div>
-        <span class="cm-feature__label">SỰ KIỆN NỔI BẬT</span>
+        <span class="cm-feature__label">{{ hero_label }}</span>
       </div>
-      {# Băng chiếu: nội dung lấy từ 3 sự kiện mới tạo gần nhất (register_controller._hero_events); bấm vào ảnh mở trang đăng ký #}
+      {# Băng chiếu: tối đa 3 sự kiện, ưu tiên đang diễn ra > sắp diễn ra > (chỉ khi không có hai loại đó) vừa kết thúc; xem register_controller._hero_events #}
 <div class="hero-slider" id="heroSlider">
   {% for event in hero_events %}
     {# Chỉ hiện ảnh (đủ, contain, trên nền mờ); bấm vào ảnh mở trang đăng ký của sự kiện #}
@@ -45,7 +40,7 @@
           <strong class="hero-slide__title">{{ event.title }}</strong>
           <span class="hero-slide__meta">
             <span><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg> {{ event.date_text }}</span>
-            {% if event.co_so %}<span><svg aria-hidden="true"><use href="{{ icons }}#pin"></use></svg> {{ event.co_so }}</span>{% endif %}
+            {% if event.place %}<span><svg aria-hidden="true"><use href="{{ icons }}#pin"></use></svg> {{ event.place }}</span>{% endif %}
           </span>
         </span>
         <span class="hero-slide__cta">Xem chi tiết</span>
@@ -68,14 +63,15 @@
 </section>
 
 <div class="cm-strip">
-  {% for icon, title, text in [('people', 'Hội thảo', 'Chia sẻ tri thức và ý tưởng'),
-                              ('book', 'Tập huấn', 'Phát triển kỹ năng học tập'),
-                              ('spark', 'Trải nghiệm', 'Khám phá Thư viện và Bảo tàng')] %}
-  <div class="cm-strip__item">
+  {% for icon, title, text, tone in [('people', 'Hội thảo', 'Chia sẻ tri thức và ý tưởng', 'blue'),
+                              ('book', 'Tập huấn', 'Phát triển kỹ năng học tập', 'teal'),
+                              ('spark', 'Trải nghiệm', 'Khám phá Thư viện và Bảo tàng', 'orange')] %}
+  <div class="cm-strip__item cm-strip__item--{{ tone }}">
     <span class="cm-strip__icon"><svg aria-hidden="true"><use href="{{ icons }}#{{ icon }}"></use></svg></span>
     <span><strong>{{ title }}</strong><span class="cm-strip__text">{{ text }}</span></span>
   </div>
   {% endfor %}
+</div>
 </div>
 
 <section class="cm-events" id="su-kien">
@@ -105,6 +101,11 @@
     <button type="button" class="filter-tab" data-status="upcoming">Sắp diễn ra</button>
     <button type="button" class="filter-tab" data-status="ongoing">Đang diễn ra</button>
     <button type="button" class="filter-tab" data-status="ended">Đã kết thúc</button>
+  </div>
+  <div class="cm-quick" id="eventQuickFilters" role="group" aria-label="Lọc nhanh theo thời gian">
+    <button type="button" class="filter-tab cm-quick__btn cm-quick__btn--week" data-range="week" aria-pressed="false">Tuần này</button>
+    <button type="button" class="filter-tab cm-quick__btn cm-quick__btn--month" data-range="month" aria-pressed="false">Tháng này</button>
+    <button type="button" class="cm-quick__clear" id="eventClearFilters" hidden>Xóa bộ lọc</button>
   </div>
 </div>
 </section>
@@ -142,6 +143,14 @@
   </div>
 
   {% if not selected_event %}
+    <div class="cm-week" id="eventWeek">
+      <div class="cm-week__head">
+        <button type="button" class="cm-week__nav" id="weekPrev" aria-label="Tuần trước">&#8249;</button>
+        <span class="cm-week__range" id="weekRange" aria-live="polite">Lịch tuần</span>
+        <button type="button" class="cm-week__nav" id="weekNext" aria-label="Tuần sau">&#8250;</button>
+      </div>
+      <div class="cm-week__days" id="weekDays" role="group" aria-label="Chọn một ngày để lọc sự kiện"></div>
+    </div>
     <div class="event-groups" id="eventGroups">
       {% if event_groups %}
         {% include 'register/_month_groups.html' %}
@@ -158,7 +167,8 @@
     <div class="empty-state" id="eventEmptyState" hidden>
       <div class="empty-state__icon" aria-hidden="true">🔍</div>
       <h3>Không tìm thấy sự kiện phù hợp</h3>
-      <p class="muted">Thử đổi từ khoá tìm kiếm hoặc chọn lại bộ lọc trạng thái.</p>
+      <p class="muted">Thử đổi từ khoá, bỏ bớt bộ lọc hoặc chọn ngày khác.</p>
+      <button type="button" class="btn btn--ghost" id="eventEmptyClear">Xóa bộ lọc</button>
     </div>
   {% else %}
     {{ event_media(selected_event, 'detail', alt='Hình sự kiện ' ~ selected_event.ten_su_kien, lazy=false) }}
@@ -229,8 +239,7 @@
 {% if not selected_event %}
 <section class="cm-about" id="gioi-thieu">
   <div>
-    <div class="cm-eyebrow"><span></span> HỌC HỎI CÙNG NHAU</div>
-    <h2>Gặp gỡ, khám phá<br>và trưởng thành.</h2>
+    <h2>Gặp gỡ, khám phá <br> và trưởng thành.</h2>
     <p>Thư viện không chỉ là nơi lưu giữ tri thức, mà còn là không gian để mỗi ý tưởng được chia sẻ và phát triển.</p>
   </div>
   <div class="cm-about__items">
@@ -243,7 +252,7 @@
 {% endblock %}
 
 {% block site_footer %}{% if not selected_event %}
-<footer class="cm-footer"><div class="cm-footer__inner">
+<footer class="cm-footer"><i class="cm-footer__blob cm-footer__blob--violet" aria-hidden="true"></i><i class="cm-footer__blob cm-footer__blob--teal" aria-hidden="true"></i><div class="cm-footer__inner">
   <div class="cm-footer__brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><div><strong>Trung tâm Thông tin, Thư viện và Bảo tàng</strong><span>Trường Đại học Khoa học Xã hội và Nhân văn, ĐHQG-HCM</span></div></div>
   <div class="cm-footer__side"><span>CỔNG SỰ KIỆN CILM</span></div>
 </div></footer>
@@ -275,6 +284,7 @@
   // ---------- Hero slider: tự chuyển + chấm ----------
   const slider = document.getElementById('heroSlider');
   if (slider) {
+    const heroCta = document.getElementById('heroCta');
     const slides = Array.from(slider.querySelectorAll('.hero-slide'));
     const dots = Array.from(slider.querySelectorAll('.hero-slider__dot'));
     let current = 0;
@@ -287,7 +297,8 @@
         if (i === current) slide.removeAttribute('tabindex'); else slide.setAttribute('tabindex', '-1');  // Tab chỉ vào slide đang hiện
       });
       dots.forEach((dot, i) => dot.classList.toggle('is-active', i === current));
-      document.querySelectorAll('#heroTitle .cm-hero__name').forEach((name, i) => name.classList.toggle('is-active', i === current));
+      // Nút "Khám phá sự kiện" dẫn tới sự kiện đang hiện trên banner
+      if (heroCta) heroCta.setAttribute('href', slides[current].getAttribute('href'));
     }
 
     function restartAutoplay() {
@@ -320,6 +331,8 @@
   const loadMoreMessage = document.getElementById('eventLoadMoreMessage');
 
   let activeStatus = 'all';
+  let activeRange = '';      // '' | 'week' | 'month' (Tuần này / Tháng này, tính ở máy chủ theo giờ Việt Nam)
+  let activeDay = '';        // 'YYYY-MM-DD' khi bấm một ngày ở dải lịch (ưu tiên hơn activeRange)
   let searchDebounce = null;
   let searchRequestId = 0;
 
@@ -336,7 +349,9 @@
       !(searchInput?.value || '').trim() &&
       (monthFilter?.value || 'all') === 'all' &&
       (coSoFilter?.value || 'all') === 'all' &&
-      activeStatus === 'all'
+      activeStatus === 'all' &&
+      !activeRange &&
+      !activeDay
     );
   }
 
@@ -355,8 +370,26 @@
     if (emptyState) emptyState.hidden = true;
   }
 
+  const clearBtn = document.getElementById('eventClearFilters');
+  const quickBtns = Array.from(document.querySelectorAll('#eventQuickFilters [data-range]'));
+
+  function syncFilterUi() {
+    quickBtns.forEach((btn) => {
+      const on = !activeDay && btn.dataset.range === activeRange;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    document.querySelectorAll('#weekDays [data-date]').forEach((btn) => {
+      const on = btn.dataset.date === activeDay;
+      btn.classList.toggle('is-selected', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    if (clearBtn) clearBtn.hidden = isDefaultFilterState();
+  }
+
   async function runSearch() {
     if (!eventGroups) return;
+    syncFilterUi();
 
     if (isDefaultFilterState()) {
       restoreDefaultView();
@@ -370,6 +403,8 @@
       co_so: coSoFilter?.value || 'all',
       status: activeStatus,
     });
+    // Lọc luôn chạy trên TOÀN BỘ dữ liệu ở máy chủ (danh sách mặc định tải dần theo tháng nên không lọc tại chỗ được)
+    if (activeDay) params.set('day', activeDay); else if (activeRange) params.set('range', activeRange);
 
     try {
       const response = await fetch(`/api/events/search?${params.toString()}`);
@@ -401,6 +436,80 @@
     activeStatus = tab.dataset.status;
     runSearch();
   });
+
+  // Tuần này / Tháng này: bấm lại để bỏ lọc; chọn cái này thì bỏ ngày đang chọn ở dải lịch
+  quickBtns.forEach((btn) => btn.addEventListener('click', () => {
+    activeRange = activeRange === btn.dataset.range && !activeDay ? '' : btn.dataset.range;
+    activeDay = '';
+    runSearch();
+  }));
+
+  function clearAllFilters() {
+    if (searchInput) searchInput.value = '';
+    if (monthFilter) monthFilter.value = 'all';
+    if (coSoFilter) coSoFilter.value = 'all';
+    activeStatus = 'all';
+    activeRange = '';
+    activeDay = '';
+    filterTabs?.querySelectorAll('.filter-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.status === 'all'));
+    runSearch();
+  }
+  clearBtn?.addEventListener('click', clearAllFilters);
+  document.getElementById('eventEmptyClear')?.addEventListener('click', clearAllFilters);
+
+  // ---------- Dải lịch tuần (thứ Hai - Chủ nhật), nằm ngay trên danh sách ----------
+  const weekDays = document.getElementById('weekDays');
+  const weekRange = document.getElementById('weekRange');
+  const weekPrev = document.getElementById('weekPrev');
+  const weekNext = document.getElementById('weekNext');
+  const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+  const WEEKDAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
+  let weekData = null;
+  let weekRequestId = 0;
+
+  function shortDate(iso) { const p = iso.split('-'); return p[2] + '/' + p[1]; }
+
+  function renderWeek(data) {
+    weekData = data;
+    weekDays.textContent = '';
+    weekRange.textContent = shortDate(data.start) + ' – ' + shortDate(data.end) + '/' + data.end.slice(0, 4);
+    data.days.forEach((day) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'cm-week__day' + (day.is_today ? ' is-today' : '');
+      btn.dataset.date = day.date;
+      const name = document.createElement('span'); name.className = 'cm-week__name'; name.textContent = WEEKDAY_LABELS[day.weekday];
+      const num = document.createElement('span'); num.className = 'cm-week__num'; num.textContent = String(day.day);
+      const dot = document.createElement('span'); dot.className = 'cm-week__dot'; dot.setAttribute('aria-hidden', 'true');
+      dot.hidden = day.count === 0;     // chấm xanh mặc định; (chưa có trường loại sự kiện nên chưa tô màu theo loại)
+      btn.append(name, num, dot);
+      btn.setAttribute('aria-label', WEEKDAY_NAMES[day.weekday] + ' ' + day.day + '/' + day.month + ': ' +
+        (day.count ? day.count + ' sự kiện' : 'không có sự kiện') + (day.is_today ? ' (hôm nay)' : ''));
+      btn.addEventListener('click', () => {
+        activeDay = activeDay === day.date ? '' : day.date;
+        activeRange = '';
+        runSearch();
+      });
+      weekDays.appendChild(btn);
+    });
+    syncFilterUi();
+  }
+
+  async function loadWeek(start) {
+    if (!weekDays) return;
+    const requestId = ++weekRequestId;
+    try {
+      const response = await fetch('/api/events/week' + (start ? '?start=' + encodeURIComponent(start) : ''));
+      const result = await response.json();
+      if (requestId !== weekRequestId || !result.success) return;
+      renderWeek(result.data);
+    } catch (error) {
+      weekRange.textContent = 'Không tải được lịch tuần';
+    }
+  }
+  weekPrev?.addEventListener('click', () => weekData && loadWeek(weekData.prev));
+  weekNext?.addEventListener('click', () => weekData && loadWeek(weekData.next));
+  loadWeek('');
 
   // ---------- Xem thêm (chỉ áp dụng cho danh sách mặc định, không lọc) ----------
   if (!loadMoreWrap || !loadMoreBtn) return;

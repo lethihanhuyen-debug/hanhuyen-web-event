@@ -276,7 +276,7 @@ document.addEventListener('DOMContentLoaded', () => window.appUtils.observeRevea
 // Header: đổ bóng khi cuộn trang + menu dạng hamburger trên mobile.
 (function () {
   const header = document.getElementById('siteHeader');
-  const SCROLL_THRESHOLD = 12;
+  const SCROLL_THRESHOLD = 20;
 
   function updateHeaderOnScroll() {
     if (!header) return;

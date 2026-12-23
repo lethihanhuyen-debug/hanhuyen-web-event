@@ -7,7 +7,9 @@
 {% for group in event_groups %}
   <section class="cm-month">
     <h2 class="cm-month__title">{{ group.label }}</h2>
-    <div class="cm-grid">
+    {# Số cột theo số sự kiện trong tháng: 1 -> thẻ ngang hết chiều rộng; 2 -> 2 cột; từ 3 -> 3 cột (điện thoại luôn 1 cột, xem home.css) #}
+    {% set count = group.events|length %}
+    <div class="cm-grid cm-grid--{{ 1 if count == 1 else (2 if count == 2 else 3) }}">
       {% for event in group.events %}
         {% set link = url_for('register.event_register', event_id=event.id) %}
         {% set status = event.computed_status %}
@@ -19,24 +21,35 @@
             <span class="cm-status cm-status--{{ status }}"><span></span>
               {%- if status == 'upcoming' %} Sắp diễn ra{% elif status == 'ongoing' %} Đang diễn ra{% else %} Đã kết thúc{% endif -%}
             </span>
-            <h3><a href="{{ link }}">{{ event.ten_su_kien }}</a></h3>
-            <p class="cm-card__desc">{{ event.mo_ta or 'Chưa có mô tả.' }}</p>
             {% set d1 = event.ngay_bat_dau %}{% set d2 = event.ngay_ket_thuc %}
-            <div class="cm-card__meta">
-              <span><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg>
-                {%- if d2 and d1.date() != d2.date() -%}
-                  {%- if d1.month == d2.month and d1.year == d2.year %} {{ d1.day }} – {{ d2.day }} tháng {{ d1.month }}, {{ d1.year }}
-                  {%- else %} {{ d1.day }} tháng {{ d1.month }}, {{ d1.year }} – {{ d2.day }} tháng {{ d2.month }}, {{ d2.year }}{% endif -%}
-                {%- else %} {{ d1.day }} tháng {{ d1.month }}, {{ d1.year }}{% endif %}</span>
-              {# Chỉ hiện cơ sở ở danh sách; địa điểm cụ thể (dia_diem) hiện ở trang chi tiết sự kiện #}
-              <span><svg aria-hidden="true"><use href="{{ icons }}#pin"></use></svg> {{ event.co_so or 'Chưa cập nhật' }}</span>
-            </div>
-            <div class="cm-card__reg">
-              {% if event.manual_registration_count is not none %}
-              <span>Số người đăng ký: {{ event.registration_count }}</span>
+            {% set wd = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'] %}
+            <div class="cm-card__when">
+              {% if d2 and d1.date() != d2.date() %}
+                <strong>{{ wd[d1.weekday()] }} • {{ d1.day }} TH{{ d1.month }} – {{ wd[d2.weekday()] }} • {{ d2.day }} TH{{ d2.month }}</strong>
+                <span>{{ d1.strftime('%H:%M') }}</span>
               {% else %}
-              <span>Đăng ký: {{ event.thoi_gian_mo_dang_ky.strftime('%d/%m') if event.thoi_gian_mo_dang_ky else '' }} – {{ event.thoi_gian_dong_dang_ky.strftime('%d/%m/%Y') if event.thoi_gian_dong_dang_ky else '' }}</span>
-              <span>Đã đăng ký: {{ event.registration_count }} / {{ event.so_luong_toi_da or 'Không giới hạn' }}</span>
+                <strong>{{ wd[d1.weekday()] }} • {{ d1.day }} TH{{ d1.month }}</strong>
+                <span>{{ d1.strftime('%H:%M') }}{% if d2 and d2 != d1 %} – {{ d2.strftime('%H:%M') }}{% endif %}</span>
+              {% endif %}
+            </div>
+            <h3><a href="{{ link }}">{{ event.ten_su_kien }}</a></h3>
+            {# Địa điểm: "phòng - Cơ sở X"; cơ sở "Khác" chỉ hiện địa điểm cụ thể; không có gì thì ẩn dòng #}
+            {% set room = (event.dia_diem or '').strip() %}
+            {% if event.co_so == 'Khác' %}{% set place = room %}
+            {% elif event.co_so %}{% set place = (room ~ ' - ' if room else '') ~ 'Cơ sở ' ~ event.co_so %}
+            {% else %}{% set place = room %}{% endif %}
+            {% if place %}<div class="cm-card__place"><svg aria-hidden="true"><use href="{{ icons }}#pin"></use></svg><span>{{ place }}</span></div>{% endif %}
+            {% set reg = event.registration_count or 0 %}
+            {% set cap = event.so_luong_toi_da %}
+            <div class="cm-card__reg">
+              {% if cap %}
+              {% set pct = [100, (reg * 100 // cap)]|min %}
+              <span>{{ reg }}/{{ cap }} đã đăng ký</span>
+              <div class="cm-progress" role="progressbar" aria-label="Đã đăng ký {{ reg }} trên {{ cap }}" aria-valuemin="0" aria-valuemax="{{ cap }}" aria-valuenow="{{ reg }}"><span style="width: {{ pct }}%"></span></div>
+              {% elif event.manual_registration_count is not none %}
+              <span>Số người đăng ký: {{ reg }}</span>
+              {% else %}
+              <span>{{ reg }} đã đăng ký · Không giới hạn</span>
               {% endif %}
             </div>
             <a class="cm-card__link" href="{{ link }}">Xem chi tiết</a>

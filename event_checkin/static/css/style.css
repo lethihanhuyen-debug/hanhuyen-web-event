@@ -498,8 +498,11 @@ a {
   color: var(--blue-900);
 }
 
+/* Header dính (sticky) cao 92px: chừa chỗ để khi cuộn tới một mục (neo, scrollIntoView) nội dung không bị header đè */
+html { scroll-padding-top: 112px; }
+
 .page-shell {
-  padding: var(--space-6) 0 var(--space-7);
+  padding: var(--space-7) 0 var(--space-7);
   animation: fadeInUp .35s ease backwards;
 }
 
@@ -2337,12 +2340,19 @@ th {
   flex-direction: column;
   opacity: 0;
   visibility: hidden;
-  transition: opacity .6s ease, visibility .6s ease;
+  pointer-events: none;                 /* slide không hoạt động: không nhận click, và visibility: hidden bỏ nó khỏi thứ tự Tab */
+  transition: opacity 250ms ease, visibility 0s linear 250ms;
 }
 
 .hero-slide.is-active {
   opacity: 1;
   visibility: visible;
+  pointer-events: auto;
+  transition: opacity 250ms ease, visibility 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-slide, .hero-slide.is-active { transition: none; }
 }
 
 /* Vùng ảnh: 16:9, không cao quá 62% màn hình */
@@ -4626,3 +4636,42 @@ td.col-num {
 
 /* Ô trong form bị ẩn bằng thuộc tính hidden (vd. giờ đăng ký của sự kiện đã tổ chức) */
 .form-grid label[hidden] { display: none; }
+
+
+/* ==========================================================================
+   HEADER (mọi trang): nền gradient xanh dương → tím, đặc, giữ nguyên khi cuộn; dải màu 3px ở mép dưới.
+   ========================================================================== */
+:root { --header-h: 92px; --header-bg: linear-gradient(100deg, #0B4F8A 0%, #2B3F94 55%, #5B2A9D 100%); }
+@media (max-width: 960px) { :root { --header-h: 76px; } }
+.site-header, .site-header.is-scrolled {
+  border-bottom: 0;
+  background: var(--header-bg);
+  box-shadow: 0 4px 18px rgba(20, 48, 90, .18);
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.site-header::after {
+  content: ""; position: absolute; inset: auto 0 0; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, #0B74C4, #0F766E, #FBBF24, #C2410C, #BE185D, #7C3AED);
+}
+.site-header .brand__eyebrow { color: #D5E3F5; }
+.site-header .brand__title { color: #fff; }
+.site-header .brand__logo { background: #fff; border-radius: 50%; }
+.site-header .primary-nav__list a { color: #fff; border-radius: 999px; border-color: transparent; background: transparent; }
+.site-header .primary-nav__list a:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+.site-header .primary-nav__list a.is-active, .site-header .primary-nav__list a[aria-current="page"] { background: #fff; color: #0B4F8A; }
+.site-header .primary-nav__list a.is-active:hover, .site-header .primary-nav__list a.is-active:focus-visible { background: #fff; color: #0B4F8A; }
+.site-header .primary-nav__list a:focus-visible, .site-header .header-auth:focus-visible,
+.site-header .nav-toggle:focus-visible, .site-header .nav-close:focus-visible { outline: 3px solid #FBBF24; outline-offset: 2px; }
+.site-header .header-user, .site-header .header-user__name { color: #fff; }
+.site-header .header-user__role { padding: 2px 8px; border-radius: 999px; color: #14305A; background: #FBBF24; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.site-header .header-auth { background: transparent; border: 1px solid #fff; color: #fff; }
+.site-header a.header-auth:hover { background: #fff; color: #0B4F8A; }
+.site-header button.header-auth:hover { background: #fff; color: #BE185D; }
+.site-header .nav-toggle { border-color: rgba(255, 255, 255, .6); background: transparent; }
+.site-header .nav-toggle__bar { background: #fff; }
+@media (max-width: 960px) {
+  /* menu trượt dùng cùng nền và màu chữ với header */
+  .site-header .primary-nav { background: var(--header-bg); border-left: 1px solid rgba(255, 255, 255, .25); }
+  .site-header .nav-close { color: #fff; border-color: rgba(255, 255, 255, .6); background: transparent; }
+  .site-header .primary-nav__list a:hover { background: rgba(255, 255, 255, .15); }
+}
