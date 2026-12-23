@@ -39,6 +39,28 @@
         <span>Thêm, sửa, ẩn/hiện hoặc xóa các đơn vị trong danh sách đăng ký.</span>
       </span>
     </a>
+    {% if can('report.view') %}
+    <a class="hub-card" href="{{ url_for('report.report_page') }}">
+      <span class="hub-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M4 20V10"></path><path d="M10 20V4"></path><path d="M16 20v-7"></path><path d="M22 20H2"></path></svg>
+      </span>
+      <span class="hub-card__body">
+        <strong>Báo cáo thống kê</strong>
+        <span>Xem số liệu báo cáo theo năm, so sánh các năm, số sự kiện và lượt đăng ký tự động.</span>
+      </span>
+    </a>
+    {% endif %}
+    {% if can('effect.manage') %}
+    <a class="hub-card" href="{{ url_for('effects.effects_page') }}">
+      <span class="hub-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9 4l3 3 3-3M9 20l3-3 3 3"></path></svg>
+      </span>
+      <span class="hub-card__body">
+        <strong>Hiệu ứng theo mùa</strong>
+        <span>Tuyết, hoa mai, hoa đào… ở trang chủ: bật/tắt.</span>
+      </span>
+    </a>
+    {% endif %}
     {% if can('account.manage') %}
     <a class="hub-card" href="{{ url_for('account.accounts_page') }}">
       <span class="hub-card__icon" aria-hidden="true">

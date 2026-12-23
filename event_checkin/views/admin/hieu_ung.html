@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+{% block title %}Hiệu ứng theo mùa | Quản trị{% endblock %}
+
+{% block head %}
+<style>
+  .fx-list { display: grid; gap: var(--space-3); max-width: 560px; }
+  .fx-item { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); padding: var(--space-4); border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface); }
+  .fx-item strong { color: var(--color-text); }
+  .fx-switch { flex: none; width: 56px; height: 30px; padding: 3px; border: 0; border-radius: var(--radius-pill); background: #c3ced8; cursor: pointer; transition: background .18s; }
+  .fx-switch::before { content: ''; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: transform .18s; }
+  .fx-switch[aria-checked="true"] { background: var(--color-success); }
+  .fx-switch[aria-checked="true"]::before { transform: translateX(26px); }
+  .fx-switch:disabled { opacity: .6; cursor: wait; }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="staff-titlebar">
+    <p class="eyebrow">Quản trị</p>
+    <a class="btn btn--back" href="{{ url_for('admin.index') }}">← Quay lại</a>
+  </div>
+  <div class="panel-head">
+    <div>
+      <h1>Hiệu ứng theo mùa</h1>
+      <p class="muted">Bật để hiện ở <strong>trang chủ</strong> và đổi màu chủ đạo của cả web. Mỗi lúc chỉ chạy một hiệu ứng: bật cái này thì cái kia tự tắt.</p>
+    </div>
+  </div>
+
+  <div id="fxMessage" class="message" role="status" hidden></div>
+  <div id="fxList" class="fx-list"></div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const list = document.getElementById('fxList');
+  const message = document.getElementById('fxMessage');
+
+  function say(text) {
+    message.hidden = !text;
+    message.className = 'message message--error';
+    message.textContent = text || '';
+  }
+  async function call(options) {
+    try {
+      const response = await apiFetchQuiet('/api/admin/hieu-ung', options);
+      return await response.json();
+    } catch (error) {
+      return { success: false, message: 'Không kết nối được máy chủ.' };
+    }
+  }
+  function show(effects) {
+    list.replaceChildren(...effects.map((effect) => {
+      const row = document.createElement('div');
+      row.className = 'fx-item';
+      const name = document.createElement('strong');
+      name.textContent = effect.name;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'fx-switch';
+      button.dataset.key = effect.key;
+      button.setAttribute('role', 'switch');
+      button.setAttribute('aria-checked', String(effect.on));
+      button.setAttribute('aria-label', effect.name);
+      button.addEventListener('click', () => toggle(effect.key, !effect.on));
+      row.append(name, button);
+      return row;
+    }));
+  }
+  async function toggle(key, on) {
+    list.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+    const data = await call({ method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key, on }) });
+    say(data.success ? '' : (data.message || 'Không lưu được.'));
+    if (data.success) window.location.reload();   // tải lại để đổi màu web theo hiệu ứng
+    else list.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+  }
+
+  (async () => {
+    const data = await call();
+    if (data.success) show(data.data); else say(data.message || 'Không tải được cài đặt.');
+  })();
+});
+</script>
+{% endblock %}

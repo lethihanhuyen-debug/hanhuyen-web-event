@@ -56,12 +56,15 @@ CERTIFICATE_MANAGE = "certificate.manage"  # gửi/gửi lại/tạo chứng ch�
 DATA_EXPORT = "data.export"                # xuất Excel/CSV
 DONVI_MANAGE = "donvi.manage"              # quản lý đơn vị
 LUCKY_MANAGE = "lucky.manage"              # bốc thăm may mắn
+REPORT_VIEW = "report.view"                # xem báo cáo thống kê, số liệu sự kiện/đăng ký (không có thông tin cá nhân), xuất Excel
+REPORT_MANAGE = "report.manage"            # nhập/sửa số liệu báo cáo thống kê, nhập/xuất JSON
 
 # Quyền thêm của super_admin.
 EVENT_DELETE = "event.delete"              # xóa sự kiện
 SYSTEM_RESET = "system.reset"              # /admin/reset: xóa toàn bộ dữ liệu
 ACCOUNT_MANAGE = "account.manage"          # quản lý tài khoản, đổi vai trò, đặt lại mật khẩu
 AUDIT_VIEW = "audit.view"                  # xem nhật ký hoạt động
+EFFECT_MANAGE = "effect.manage"            # hiệu ứng theo mùa ở trang chủ
 
 _STAFF_PERMISSIONS = frozenset({
     EVENT_VIEW,
@@ -80,6 +83,8 @@ _ADMIN_EXTRA = frozenset({
     DATA_EXPORT,
     DONVI_MANAGE,
     LUCKY_MANAGE,
+    REPORT_VIEW,
+    REPORT_MANAGE,
 })
 
 _SUPER_ADMIN_EXTRA = frozenset({
@@ -87,6 +92,7 @@ _SUPER_ADMIN_EXTRA = frozenset({
     SYSTEM_RESET,
     ACCOUNT_MANAGE,
     AUDIT_VIEW,
+    EFFECT_MANAGE,
 })
 
 ROLE_PERMISSIONS = {

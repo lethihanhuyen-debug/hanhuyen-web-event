@@ -13,15 +13,19 @@ from event_checkin.controllers.account_controller import account_bp
 from event_checkin.controllers.admin_controller import admin_bp
 from event_checkin.controllers.certificate_controller import certificate_bp
 from event_checkin.controllers.checkin_controller import checkin_bp
+from event_checkin.controllers.effect_controller import effect_bp
 from event_checkin.controllers.kpi_controller import kpi_bp
 from event_checkin.controllers.lucky_draw_controller import lucky_bp
 from event_checkin.controllers.password_controller import password_bp
+from event_checkin.controllers.public_api_controller import public_api_bp
 from event_checkin.controllers.register_controller import register_bp
+from event_checkin.controllers.report_controller import report_bp
 from event_checkin.controllers.staff_controller import staff_bp
 from event_checkin.extensions import mail
 from event_checkin.models import db
 from event_checkin.models.admin import Admin
 from event_checkin.models.event import Event
+from event_checkin.startup_checks import admin_password_problem, secret_key_problem
 from event_checkin.schema_status import init_schema_status, record_pending_migrations
 from event_checkin.utils.event_image import init_event_images
 
@@ -86,21 +90,38 @@ def ensure_schema_upgrades():
 def ensure_default_records():
     from datetime import datetime, timedelta
 
+    from flask import current_app
+
+    production = current_app.config["IS_PRODUCTION"]
     admin_username = Config.ADMIN_DEFAULT_USERNAME
     admin_password = Config.ADMIN_DEFAULT_PASSWORD
     admin = Admin.query.filter_by(username=admin_username).first()
-    if not admin:
-        admin = Admin(
-            username=admin_username,
-            password_hash=generate_password_hash(admin_password),
-            role="super_admin",
-            is_active=True,
-            created_at=datetime.utcnow(),
-        )
-        db.session.add(admin)
-        db.session.flush()
-    elif admin.password_hash == "not-used":
-        admin.password_hash = generate_password_hash(admin_password)
+
+    if production and Admin.query.filter_by(role="super_admin", is_active=True).first():
+        # Đã có super_admin đang hoạt động: không tự tạo lại tài khoản mặc định, không cần ADMIN_DEFAULT_PASSWORD.
+        pass
+    else:
+        if production:
+            problem = admin_password_problem(admin_password)
+            if problem:
+                raise RuntimeError("Từ chối khởi động (APP_ENV=production): " + problem)
+        if not admin:
+            admin = Admin(
+                username=admin_username,
+                password_hash=generate_password_hash(admin_password),
+                role="super_admin",
+                is_active=True,
+                created_at=datetime.utcnow(),
+            )
+            db.session.add(admin)
+            db.session.flush()
+        elif admin.password_hash == "not-used":
+            admin.password_hash = generate_password_hash(admin_password)
+
+    if production:
+        # Chạy thật: không tạo sự kiện mẫu (sẽ lẫn vào số liệu báo cáo)
+        db.session.commit()
+        return
 
     if not Event.query.first():
         now = datetime.utcnow()
@@ -141,6 +162,19 @@ def _configure_logging(app):
     root_logger.setLevel(logging.INFO)
 
 
+def _log_report_migration(app):
+    """m010 (module Báo cáo thống kê) thiếu thì CHỈ module đó bảo trì -- nên không đưa vào schema_status.CHECKS (sẽ hiện
+    banner đỏ và chặn cả hệ thống); ở đây chỉ ghi log để người vận hành biết."""
+    from event_checkin.migrations import m010_bao_cao_thong_ke
+
+    try:
+        found = m010_bao_cao_thong_ke.schema_problems()
+    except Exception as error:  # noqa: BLE001
+        found = [f"không kiểm tra được ({error.__class__.__name__})"]
+    if found:
+        app.logger.error("Chưa chạy migration m010 (module Báo cáo thống kê tạm bảo trì), xem DEPLOYMENT.md (%s).", "; ".join(found))
+
+
 def create_app():
     app = Flask(
         __name__,
@@ -151,6 +185,9 @@ def create_app():
     app.config.from_object(Config)
 
     if app.config["IS_PRODUCTION"]:
+        problem = secret_key_problem(app.config.get("SECRET_KEY"))
+        if problem:
+            raise RuntimeError("Từ chối khởi động (APP_ENV=production): " + problem)
         # IIS terminates TLS and forwards to waitress over plain HTTP on
         # localhost -- restore the original scheme/host/client IP from the
         # X-Forwarded-* headers IIS's ARR reverse proxy sets, one hop deep.
@@ -198,6 +235,7 @@ def create_app():
     init_access(app)
 
     app.register_blueprint(register_bp)
+    app.register_blueprint(public_api_bp)
     app.register_blueprint(checkin_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(certificate_bp)
@@ -206,11 +244,14 @@ def create_app():
     app.register_blueprint(password_bp)
     app.register_blueprint(kpi_bp)
     app.register_blueprint(account_bp)
+    app.register_blueprint(report_bp)
+    app.register_blueprint(effect_bp)
 
     with app.app_context():
         db.create_all()
         ensure_schema_upgrades()
         pending = record_pending_migrations(app)
+        _log_report_migration(app)
         if "m006" in pending:
             # ensure_default_records đọc bảng admins (cần các cột của m006) -> bỏ qua để app vẫn khởi động được
             app.logger.error("Bỏ qua tạo tài khoản/sự kiện mặc định vì chưa chạy m006.")

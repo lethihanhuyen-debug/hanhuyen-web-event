@@ -167,7 +167,7 @@ ADMIN_DEFAULT_PASSWORD=<MAT_KHAU_ADMIN_MANH_KHONG_PHAI_admin123>
 ```powershell
 & "C:\apps\eventcheckin\.venv\Scripts\python.exe" -c "import secrets; print(secrets.token_hex(32))"
 ```
-Và **bắt buộc đổi** `ADMIN_DEFAULT_PASSWORD` khỏi `admin123` — nếu để mặc định, bất kỳ ai biết URL `/admin/login` đều đăng nhập được.
+Và **bắt buộc đổi** `ADMIN_DEFAULT_PASSWORD` khỏi `admin123` — nếu để mặc định, bất kỳ ai biết URL `/admin/login` đều đăng nhập được. Từ bản Báo cáo thống kê (12/2026): khi `APP_ENV=production`, app **từ chối khởi động** nếu `SECRET_KEY` trống/`dev-secret-key`, hoặc (khi chưa có super_admin đang hoạt động) `ADMIN_DEFAULT_PASSWORD` trống, là `admin123` hay ngắn hơn 12 ký tự; đã có super_admin hoạt động thì không cần `ADMIN_DEFAULT_PASSWORD`.
 
 ### 3.1 Cài venv + thư viện
 
@@ -298,6 +298,7 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
 - [ ] `python -m event_checkin.migrations.m006_phan_quyen --check` và `python -m event_checkin.migrations.m007_certificate_token --check` đều báo `OK`
 - [ ] `python -m event_checkin.migrations.m008_event_image_size --check` báo `OK`
 - [ ] `python -m event_checkin.migrations.m009_huy_dang_ky --check` báo `OK`
+- [ ] `python -m event_checkin.migrations.m010_bao_cao_thong_ke --check` báo `OK` (module Báo cáo thống kê; thiếu m010 chỉ module này báo bảo trì)
 - [ ] Giới hạn đăng ký: **Nhật ký hoạt động** ghi IP thật của máy khác (không phải `127.0.0.1`) -- nếu không, giới hạn `REGISTER_RATE_LIMIT` sẽ tính cả trường là 1 IP
 - [ ] Xóa người đăng ký: đăng nhập admin, mở chi tiết 1 sự kiện thử, xóa 1 người → biến khỏi danh sách, số "Đã đăng ký" giảm 1, có trong mục "Đã hủy"; bấm Khôi phục → quay lại như cũ. Đăng nhập staff: không thấy nút Xóa
 - [ ] **Ảnh sau khi `git pull`**: trước pull đã sao lưu `event_checkin\static\events` và `instance\` (mục 9 → Cập nhật code); sau pull số file ảnh bằng số trước pull; thiếu thì chép lại từ bản sao lưu. Mở trang chủ: sự kiện nào có ảnh đều hiện đúng ảnh (không hiện ảnh mặc định ngoài ý muốn)
@@ -429,6 +430,72 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
      m009 chỉ **thêm** cột vào `registrations` (đăng ký cũ = đang hiệu lực), không sửa/xóa dữ liệu.
   4. Kiểm tra: trang chủ và trang Quản trị mở được; số "Đã đăng ký" của các sự kiện không đổi so với trước khi cập nhật.
   - **Chống đăng ký ảo** (cùng đợt, không cần migration): mỗi IP gửi form đăng ký tối đa `REGISTER_RATE_LIMIT` lần/phút (mặc định `30`, đặt trong `.env`; để cao vì sinh viên dùng chung Wi-Fi trường), quá thì báo "Bạn thao tác quá nhanh, vui lòng thử lại sau 1 phút". IP lấy theo IP thật sau ProxyFix (xem mục kiểm tra IP thật ở trên): nếu IP luôn là `127.0.0.1` thì **cả trường bị tính chung 1 IP** và giới hạn này chặn nhầm -- phải sửa cấu hình IP thật trước. Form có thêm 1 ô bẫy ẩn: bot điền vào thì web giả vờ báo thành công nhưng không lưu, ghi nhật ký "Chặn đăng ký tự động (ô bẫy)".
+- **Bản cập nhật Báo cáo thống kê + chốt chặn bảo mật production (12/2026, migration m010)**: module mới trong Quản trị (thẻ "Báo cáo thống kê"): `/admin/bao-cao-thong-ke` (xem), `/so-sanh`, `/so-lieu` (nhập số liệu); API `/api/bao-cao-thong-ke/...`. Quyền mới `report.view` (xem) và `report.manage` (nhập/sửa số liệu, nhập/xuất JSON), cho `admin` và `super_admin`; staff không vào được. Số liệu nằm trong 2 bảng **mới** `bc_nam`, `bc_so_lieu` (không đụng bảng/cột/dữ liệu nào của event). **Năm báo cáo** ghi bằng một số: năm N = 01/10/N-1 đến 30/9/N, tức kỳ **kết thúc** vào năm N (khác năm dương lịch; ví dụ 2026 = 01/10/2025 – 30/9/2026). Từ năm báo cáo **2026**, "Số sự kiện" và "Lượt đăng ký tham dự" **tự đếm** từ `events`/`registrations`, không nhập tay; năm 2025 trở về trước giữ số nhập tay ("số liệu đã báo cáo").
+
+  **Quy tắc đếm (áp dụng cho hai số tự động của năm):** (1) chỉ đếm sự kiện **đã bắt đầu** (`ngay_bat_dau` ≤ giờ Việt Nam hiện tại, nên số của năm đang chạy tăng dần); (2) không đếm sự kiện hủy/nháp và đăng ký của chúng (hiện hệ thống chưa có trạng thái này, quy tắc giữ sẵn); (3) chỉ đăng ký `active`; một người trong một sự kiện chỉ 1 lượt, đăng ký 3 sự kiện = 3 lượt; (4) trang báo cáo ghi "Số liệu tính đến <ngày giờ>". **Hệ quả: xóa một sự kiện (kể cả sự kiện thử) làm số của năm tự động giảm theo** vì số được đếm trực tiếp, không lưu bản sao.
+
+  **Chốt chặn mới khi `APP_ENV=production`** (dev/test không đổi): app **từ chối khởi động** (báo lỗi rõ trong log/console, không in giá trị bí mật) nếu `SECRET_KEY` trống hoặc là `dev-secret-key`; nếu **chưa có** super_admin đang hoạt động thì `ADMIN_DEFAULT_PASSWORD` phải khác trống, khác `admin123` và dài ≥ 12 ký tự; nếu **đã có** super_admin đang hoạt động thì app không tự tạo lại tài khoản `admin` và không cần `ADMIN_DEFAULT_PASSWORD`. App cũng không còn tự tạo sự kiện "Su kien mac dinh" khi chạy thật.
+
+  **Nhánh dùng để `git pull` trên server:** tôi (người soạn tài liệu) **không đọc được server** nên chưa xác nhận. Trên máy dev, mọi nhánh cục bộ đang theo dõi remote `web-event` (https://github.com/lethihanhuyen-debug/hanhuyen-web-event.git); remote `origin` (event-chatbot.git) là bản cũ, `main` của nó thua xa. Dự kiến server pull **`web-event` / `main`**. BẮT BUỘC xác nhận ở bước 0 rồi ghi lại vào đây: `Remote: ________  Nhánh: ________`.
+
+  Làm **đúng thứ tự** (mỗi bước xong mới sang bước sau; **chưa push/merge cho tới khi chủ dự án duyệt**):
+  1. **Trên máy dev — merge và push (sau khi được duyệt):** `web-event/main` (sau `git fetch web-event`, 17/12/2026) chỉ hơn nhánh `bao-cao-thong-ke` 3 commit **merge** (PR #13, #14, #15, do chủ dự án merge ngày 25/11, 30/11, 15/12); nội dung các PR này đã có sẵn trong nhánh nên `web-event/main` **không có thay đổi file nào** mà nhánh chưa có, không có migration, không có thư viện hay biến `.env` mới. Đã merge `web-event/main` vào `bao-cao-thong-ke` trên máy dev (commit `0f83040`, không xung đột, cây file không đổi) và chạy lại toàn bộ test. Khi được duyệt: `git fetch web-event`, `git checkout main`, `git merge bao-cao-thong-ke` (tiến thẳng, không xung đột), chạy lại toàn bộ test **trên DB `checkin_event_test`**, rồi `git push web-event main`. Đảm bảo `.env`, `backups/`, `so-lieu-bao-cao*.json`, thư mục `bao-cao-thong-ke/` gốc và `event_9_certificate.png` **không** nằm trong commit (`git status` không liệt kê chúng ngoài file ảnh chưa theo dõi; chúng đã được `.gitignore` chặn, riêng ảnh chứng chỉ thì tự không `git add`).
+  2. **Trên server — bước 0, xác nhận nhánh:** đặt đường dẫn dự án (mặc định `C:\apps\eventcheckin`; **đổi nếu server đặt chỗ khác**): `$App = "C:\apps\eventcheckin"; cd $App`, rồi `git remote -v`, `git branch --show-current`, `git status --short` (không được có file code bị sửa tay; nếu có, dừng lại hỏi) và **ghi lại mã bản đang chạy**: `git rev-parse HEAD` → lưu vào ghi chú (dùng để quay lại ở bước 12). Ghi remote + nhánh vào ô trống ở trên.
+  2b. **Kiểm tra m006–m009 đã thật sự chạy trên DB chưa (chỉ đọc, KHÔNG suy ra từ commit)**: code mới không có nghĩa migration đã chạy. Làm được khi server **CHƯA `git pull`**. Cách 1 — dùng chính code của migration (4 migration này đã có sẵn trong bản đang chạy; mỗi lệnh chỉ đọc, mã thoát 0 + dòng `OK` là đạt, `CHƯA ĐỦ: ...` liệt kê cái còn thiếu):
+     ```powershell
+     $App = "C:\apps\eventcheckin"   # đổi nếu dự án nằm chỗ khác
+     Set-Location $App
+     foreach ($m in "m006_phan_quyen","m007_certificate_token","m008_event_image_size","m009_huy_dang_ky") { Write-Host "== $m"; & "$App\.venv\Scripts\python.exe" -m "event_checkin.migrations.$m" --check }
+     ```
+     Cách 2 — SQL chỉ SELECT, không phụ thuộc code (mỗi dòng `DAT`/`CHUA`; mọi dòng `DAT` thì migration đó đã chạy đủ, có kiểm cả dữ liệu: role hợp lệ, mọi chứng chỉ có token, không còn link `/static/certificates/generated/`). **Không dùng `mysql ... < file.sql`** (PowerShell không hỗ trợ toán tử `<`, và gõ `-p<mật khẩu>` làm lộ mật khẩu); dùng script Python đọc kết nối từ `.env` của dự án, không in mật khẩu, không nhận mật khẩu qua dòng lệnh, phiên READ ONLY và từ chối mọi câu không phải SELECT.
+     **Cần chép đúng 3 file** từ máy dev (thư mục `scripts\` của nhánh `bao-cao-thong-ke`) lên server, vào **một thư mục ngoài dự án** (ví dụ `C:\tam\kiemtra`, để `git pull` không báo xung đột file chưa theo dõi và không phải xóa gì sau đó):
+     - `scripts\kiem_tra_migration.py` (chạy file SQL)
+     - `scripts\kiem_tra_migration.sql` (câu SELECT kiểm tra; **phải nằm cùng thư mục** với file `.py`, hoặc chỉ đường dẫn bằng `--sql`)
+     - `scripts\kiem_tra_truoc_cap_nhat.py` (kiểm tra bảo mật, dùng ở bước 5)
+
+     ```powershell
+     & "$App\.venv\Scripts\python.exe" C:\tam\kiemtra\kiem_tra_migration.py --thu-muc $App
+     ```
+     `--thu-muc` là thư mục dự án có `.env` (đổi theo server). In mỗi dòng `DAT`/`CHUA` rồi dòng KẾT QUẢ; mã thoát 0 = đạt cả 23 mục. Nếu thiếu hẳn một cột mà câu kiểm tra dữ liệu cần (ví dụ `certificates.token` của m007), script báo "CHƯA đạt -- cột không tồn tại" thay vì liệt kê từng dòng: khi đó dùng Cách 1 để biết chi tiết. Nếu bắt buộc dùng client `mysql` gốc, dùng lệnh `source` bên trong client (nó hỏi mật khẩu, không lộ): `mysql -u <user> -p <tên_db>` rồi gõ `source C:/tam/kiemtra/kiem_tra_migration.sql`; hoặc từ PowerShell: `cmd /c 'mysql -u <user> -p <tên_db> < C:\tam\kiemtra\kiem_tra_migration.sql'` (vẫn hỏi mật khẩu, không gõ mật khẩu vào lệnh).
+     Dòng `CHUA` của migration nào thì phải chạy migration đó (theo thứ tự m006 → m009) **sau khi sao lưu** và **trước khi** khởi động lại app với code mới. Không có bảng ghi lịch sử migration nên không thể biết "đã chạy lúc nào", chỉ biết cấu trúc/dữ liệu đã đạt hay chưa.
+  3. **Sao lưu trước** (database và source), như các đợt trước: `Start-ScheduledTask -TaskName "CheckinEvent-DB-Backup"` (hoặc `C:\backups\backup-db.ps1`), sao chép thư mục source và **cả file `.env`** sang nơi an toàn; sao lưu `event_checkin\static\events`, `event_checkin\static\certificates\templates`, `instance\` (theo mục 9 → Cập nhật code). **Không chạy migration khi chưa có bản sao lưu.**
+  4. **Xuất JSON từ trang báo cáo cũ:** mở `bao-cao-thong-ke\admin.html` **bằng đúng trình duyệt đã nhập số liệu** (số đã chỉnh nằm trong localStorage của trình duyệt đó, script không đọc được), bấm **Xuất JSON** để có file `so-lieu-bao-cao.json`. Chép lên server (ví dụ `C:\tam\so-lieu-bao-cao.json`), **không** để trong thư mục dự án (file chứa số liệu thật; `.gitignore` chặn `so-lieu-bao-cao*.json` nhưng đừng dựa vào đó).
+  5. **Chạy script kiểm tra bảo mật (chỉ đọc) TRƯỚC khi pull.** Dùng file `kiem_tra_truoc_cap_nhat.py` đã chép vào `C:\tam\kiemtra` ở bước 2b (không cần có trong dự án, không cần chép vào dự án nên không có gì phải xóa trước `git pull`):
+     ```powershell
+     & "$App\.venv\Scripts\python.exe" C:\tam\kiemtra\kiem_tra_truoc_cap_nhat.py --thu-muc $App
+     ```
+     Script chỉ chạy `SELECT` trên bảng `admins`, chỉ in `[ĐẠT]` / `[KHÔNG ĐẠT]` (không in SECRET_KEY, mật khẩu hay băm mật khẩu), mã thoát 0 = đạt cả 4 mục: APP_ENV là production; SECRET_KEY đạt; có super_admin đang hoạt động; không tài khoản quản trị nào dùng mật khẩu `admin123`. **Có mục không đạt thì xử lý xong mới cập nhật** (đổi mật khẩu tài khoản dùng `admin123`; đặt SECRET_KEY mới trong `.env`; app mới sẽ từ chối khởi động nếu SECRET_KEY không đạt). Lưu ý: **đổi `SECRET_KEY` làm mọi người đang đăng nhập bị đăng xuất** (cookie phiên ký bằng khóa này) — làm ngoài giờ sự kiện; link chứng nhận và link đặt lại mật khẩu dùng token ngẫu nhiên lưu trong DB nên **không** hỏng.
+  6. `git pull <remote> <nhánh>` (đúng cặp đã ghi ở bước 2), rồi `.venv\Scripts\python -m pip install -r requirements.txt` (không có thư viện mới). Nếu git báo lỗi vì file trong `static\events` hoặc `static\certificates` khác bản trên repo, làm như hướng dẫn các đợt trước (đã có bản sao ở bước 3).
+  7. **Chạy m010** (chạy lại nhiều lần vẫn an toàn; **không cần khởi động lại app**, trang báo cáo tự kiểm tra lại sau tối đa 30 giây):
+     ```powershell
+     .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke --dry-run   # xem sẽ tạo bảng nào
+     .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke             # thực hiện
+     .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke --check     # mã thoát 0 + dòng "OK" là đạt
+     ```
+  8. **Nhập số liệu cũ** (chỉ THÊM phần còn thiếu, không ghi đè số đã sửa trên web, không xóa gì, chạy lại không trùng; khóa "2025-2026" tự thành 2026):
+     ```powershell
+     .venv\Scripts\python scripts\nhap_bao_cao_cu.py --dry-run --json C:\tam\so-lieu-bao-cao.json   # xem trước
+     .venv\Scripts\python scripts\nhap_bao_cao_cu.py --json C:\tam\so-lieu-bao-cao.json             # nhập
+     ```
+     Script đọc file JSON trước (bản đã chỉnh sửa), rồi `bao-cao-thong-ke\data.js` (nếu có trên máy chủ; chép thư mục này lên hoặc dùng `--data-js <đường dẫn>`) để bổ sung phần còn thiếu. Thêm `--no-data-js` nếu không muốn đọc `data.js`.
+  9. **Khởi động lại:** kiểm tra `.env` production có `SECRET_KEY` đạt (và `ADMIN_DEFAULT_PASSWORD` ≥ 12 ký tự nếu chưa có super_admin), rồi `Restart-Service EventCheckinApp`. Nếu dịch vụ không lên: đọc `logs\app.log` — dòng bắt đầu bằng "Từ chối khởi động" nói rõ thiếu gì (không in giá trị); sửa `.env` rồi khởi động lại.
+      **Khi `APP_ENV=production`, các cấu hình đổi theo:** cookie phiên đặt `Secure` (trình duyệt **chỉ gửi cookie qua HTTPS**), `PREFERRED_URL_SCHEME=https` (link tuyệt đối trong email dùng `https://`), tin các header `X-Forwarded-*` của IIS nhưng **chỉ** khi kết nối đến từ chính máy này, ghi log vào `logs\app.log`, tắt dòng log `[DEV] Link đặt lại mật khẩu`, cộng các chốt chặn bảo mật mới ở trên. **Nếu web đang chạy HTTP thuần (không có HTTPS) mà đặt `APP_ENV=production`, đăng nhập sẽ không giữ được** (cookie `Secure` bị trình duyệt bỏ, bị đưa về trang đăng nhập liên tục). Chỉ bật production khi truy cập qua `https://` (mục 5–6) — nếu server đang chạy HTTP thử nghiệm, để `APP_ENV=development` cho tới khi có SSL, và ghi nhớ khi đó các chốt chặn bảo mật không có tác dụng. `app.run(debug=True)` chỉ chạy khi gọi thẳng `python app.py`; dịch vụ chạy qua waitress (`wsgi.py`) nên không bật debug, không phụ thuộc `APP_ENV`.
+  10. **Đối chiếu:** (a) mở `/admin/bao-cao-thong-ke`, chọn năm 2026 (= 01/10/2025 – 30/9/2026, chính là khóa "2025-2026" của báo cáo cũ): các số nhập tay khớp báo cáo cũ; (b) với năm 2026: "Số sự kiện" và "Lượt đăng ký" khớp SQL chỉ-SELECT bên dưới, có dòng "Số liệu tính đến"; (d) chạy `m010 --check`; (e) vào `/admin`, đăng ký thử, check-in thử như checklist mục 8 để chắc phần cũ không bị ảnh hưởng.
+      ```sql
+      SET @bay_gio = '2026-12-17 15:30:00';   -- sửa thành giờ Việt Nam hiện tại
+      SELECT DATE_FORMAT(e.ngay_bat_dau, '%Y-%m') AS thang, COUNT(DISTINCT e.id) AS so_su_kien,
+             COUNT(DISTINCT r.event_id, r.ma_cbsv) AS luot_dang_ky
+      FROM events e LEFT JOIN registrations r ON r.event_id = e.id AND r.trang_thai = 'active'
+      WHERE e.ngay_bat_dau >= '2025-10-01 00:00:00' AND e.ngay_bat_dau < '2026-10-01 00:00:00'
+        AND e.ngay_bat_dau <= @bay_gio
+        AND LOWER(COALESCE(e.trang_thai, '')) NOT IN ('cancelled','canceled','draft','da_huy','huy','nhap')
+      GROUP BY DATE_FORMAT(e.ngay_bat_dau, '%Y-%m') ORDER BY thang;
+      ```
+  11. **Sự kiện thử/demo trong DB thật:** chạy câu SELECT liệt kê sự kiện có tên chứa test/demo/thử (xem hướng dẫn của chủ dự án) và quyết định trước khi công bố số năm 2026: hiện **chưa có** cơ chế loại trừ khỏi báo cáo (xóa sự kiện sẽ xóa luôn đăng ký, check-in, chứng chỉ của nó).
+  12. **Quay lại bản cũ nếu có sự cố:** (a) code: trên server `git status --short` (xem có file lạ), rồi `git reset --hard <mã_HEAD_đã_ghi_ở_bước_2>` và `Restart-Service EventCheckinApp` — `reset --hard` **không** xóa các file không nằm trong git (`.env`, `instance\`, ảnh sự kiện, chứng chỉ đã tạo) nhưng sẽ bỏ mọi sửa tay trên file đang theo dõi, nên phải kiểm tra `git status` trước; (b) database: hai bảng `bc_nam`, `bc_so_lieu` **không cần xóa** — code cũ không biết đến chúng nên chạy bình thường; **không** `DROP` nếu chưa hỏi; (c) chỉ khi dữ liệu bị hỏng mới khôi phục DB từ bản sao lưu ở bước 3 (mất mọi đăng ký/check-in phát sinh từ lúc sao lưu — cân nhắc kỹ); (d) `.env`: code cũ vẫn chạy với `.env` mới, không cần hoàn tác.
+  - **Chưa chạy m010** thì **chỉ** module báo cáo báo bảo trì (503); mọi trang khác (đăng ký, check-in, chứng chỉ, quay số, quản trị) chạy bình thường. App ghi dòng `Chưa chạy migration m010` vào `logs\app.log` lúc khởi động. m010 **không** nằm trong banner đỏ/chặn toàn hệ thống như m006–m009.
+  - Số liệu báo cáo (bảng `bc_`) cần nằm trong bản sao lưu DB định kỳ như mọi bảng khác. Không còn file `data.js` hay `localStorage`; thư mục `bao-cao-thong-ke` cũ không được đưa lên web.
+  - Hai người cùng sửa một năm: người lưu sau nhận thông báo "vừa được ... sửa", số của họ chưa được lưu và có nút tải lại bản mới.
 - **Gia hạn SSL**: tự động qua Scheduled Task của win-acme, không cần làm gì thêm trừ khi domain đổi hoặc chứng chỉ gặp lỗi (kiểm tra bằng `wacs.exe` → renew manually nếu nghi ngờ).
 - **Giám sát**: định kỳ xem `Get-Service EventCheckinApp, MariaDB, W3SVC` để chắc cả 3 đang `Running`.
 

@@ -73,8 +73,13 @@ ACTION_LABELS = {
     "lucky.confirm": "Xác nhận kết quả quay số",
     "lucky.reject": "Từ chối kết quả quay số",
     "lucky.cancel_winner": "Hủy người trúng thưởng",
+    "effects.update": "Đổi cài đặt hiệu ứng theo mùa",
     "apikey.create": "Tạo khóa API",
     "apikey.revoke": "Thu hồi khóa API",
+    "report.update": "Sửa số liệu báo cáo thống kê",
+    "report.create": "Thêm năm báo cáo thống kê",
+    "report.import": "Nhập JSON báo cáo thống kê",
+    "export.report_json": "Xuất JSON báo cáo thống kê",
     "system.reset": "Xóa toàn bộ dữ liệu (reset)",
 }
 
