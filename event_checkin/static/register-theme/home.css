@@ -271,6 +271,7 @@
 .cm-card__place { display: flex; align-items: flex-start; gap: 8px; color: #4a5a68; font-size: 14px; line-height: 1.5; }
 .cm-card__place svg { width: 16px; height: 16px; margin-top: 3px; color: var(--cm-c-pink); }
 .cm-card__reg { gap: 6px; margin-top: 6px; font-size: 13px; color: #4a5a68; font-weight: 700; }
+.cm-card__deadline { margin-top: 6px; color: #4a5a68; font-size: 13px; font-weight: 700; }
 .cm-progress { height: 8px; border-radius: 999px; background: #E6F2FB; overflow: hidden; }
 .cm-progress > span { display: block; height: 100%; border-radius: inherit; background: var(--cm-c-blue); transition: width .2s; }
 

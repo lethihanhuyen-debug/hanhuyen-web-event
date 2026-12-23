@@ -187,6 +187,30 @@ class HomeFeatureTest(AppTestCase):
         self.assertEqual(other["start"], "2090-06-19")
         self.assertEqual(bad["start"], "2090-06-12")
 
+    def test_week_api_is_rate_limited_with_public_api_setting(self):
+        from unittest import mock
+        from event_checkin.controllers.register_controller import week_limiter
+        week_limiter.reset()
+        self.addCleanup(week_limiter.reset)
+        with mock.patch.dict(app.config, {"PUBLIC_API_RATE_LIMIT": 3}):
+            codes = [app.test_client().get("/api/events/week").status_code for _ in range(5)]
+            blocked = app.test_client().get("/api/events/week")
+        self.assertEqual(codes, [200, 200, 200, 429, 429])
+        self.assertEqual(blocked.headers.get("Retry-After"), "60")
+        self.assertFalse(blocked.get_json()["success"])
+        self.assertEqual(app.config["PUBLIC_API_RATE_LIMIT"], 300)               # mặc định không đổi
+
+    def test_card_shows_registration_deadline_only_while_open(self):
+        with fake_now(self.NOW):
+            open_html = self.search(month="2090-6")["html"]
+        # "gan": đang mở đăng ký (mở 14/06 09:00, đóng 16/06 09:00) -> có hạn; "dang"/"da_qua": đã đóng -> không hiện
+        self.assertIn("Hạn đăng ký: 09:00 16/06/2090", open_html)
+        self.assertEqual(open_html.count("Hạn đăng ký:"), open_html.count("Hạn đăng ký: 09:00 16/06/2090")
+                         + open_html.count("Hạn đăng ký: 08:00 15/06/2090"))
+        self.assertNotIn("Hạn đăng ký: 10:00 14/06/2090", open_html)             # "dang" đã đóng
+        self.assertNotIn("Hạn đăng ký: 09:00 01/06/2090", open_html)             # "da_qua"
+        self.assertNotIn("Hạn đăng ký: 09:00 22/06/2090", open_html)             # "xa" chưa mở
+
     def test_week_starts_on_monday_when_today_is_sunday(self):
         with fake_now(datetime(2090, 6, 18, 8, 0)):
             data = app.test_client().get("/api/events/week").get_json()["data"]

@@ -32,6 +32,8 @@ RATE_LIMITED_MESSAGE = "Bạn thao tác quá nhanh, vui lòng thử lại sau 1 
 # cả ô này. Tên ô cố ý không giống "website"/"url" để trình duyệt không tự điền.
 HONEYPOT_FIELD = "ghi_chu_noi_bo"
 register_limiter = PerIpRateLimiter()
+# Dải lịch tuần (GET, công khai, không dữ liệu cá nhân): dùng mức PUBLIC_API_RATE_LIMIT, bộ đếm riêng để không ăn vào hạn mức nhúng.
+week_limiter = PerIpRateLimiter()
 
 
 def _hero_date_text(event):
@@ -276,6 +278,12 @@ def _quick_bounds(kind):
 def events_week():
     """Dải lịch tuần ở trang chủ: 7 ngày thứ Hai..Chủ nhật của tuần chứa ?start=YYYY-MM-DD (bỏ trống/sai = tuần hiện
     tại), mỗi ngày có số sự kiện diễn ra trong ngày đó (sự kiện nhiều ngày tính cho từng ngày)."""
+    if not week_limiter.allow(client_ip() or "?", current_app.config["PUBLIC_API_RATE_LIMIT"]):
+        response = jsonify({"success": False, "message": RATE_LIMITED_MESSAGE})
+        response.status_code = 429
+        response.headers["Retry-After"] = "60"
+        response.headers["Cache-Control"] = "no-store"
+        return response
     today = now_vn_naive().date()
     anchor = _parse_day((request.args.get("start") or "").strip()) or today
     monday = _monday_of(anchor)

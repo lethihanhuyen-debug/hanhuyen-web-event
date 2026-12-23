@@ -52,6 +52,9 @@
               <span>{{ reg }} đã đăng ký · Không giới hạn</span>
               {% endif %}
             </div>
+            {% if event.is_registration_open and event.thoi_gian_dong_dang_ky %}
+            <div class="cm-card__deadline">Hạn đăng ký: {{ event.thoi_gian_dong_dang_ky.strftime('%H:%M %d/%m/%Y') }}</div>
+            {% endif %}
             <a class="cm-card__link" href="{{ link }}">Xem chi tiết</a>
           </div>
         </article>

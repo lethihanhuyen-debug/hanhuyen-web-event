@@ -501,7 +501,8 @@
     try {
       const response = await fetch('/api/events/week' + (start ? '?start=' + encodeURIComponent(start) : ''));
       const result = await response.json();
-      if (requestId !== weekRequestId || !result.success) return;
+      if (requestId !== weekRequestId) return;
+      if (!result.success) { weekRange.textContent = 'Không tải được lịch tuần'; return; }
       renderWeek(result.data);
     } catch (error) {
       weekRange.textContent = 'Không tải được lịch tuần';
