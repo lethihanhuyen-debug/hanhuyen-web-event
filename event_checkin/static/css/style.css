@@ -94,6 +94,7 @@ html, body {
 body {
   margin: 0;
   font-family: var(--font-sans);
+  line-height: 1.5;
   color: var(--text);
   background:
     radial-gradient(circle at top left, rgba(var(--theme-rgb-soft, 190, 220, 245), 0.35), transparent 40%),
@@ -827,7 +828,7 @@ html { scroll-padding-top: 112px; }
   }
   /* tên nhóm 1 dòng để số ở các ô nằm cùng độ cao */
   .checkin-stats__label {
-    font-size: 11px;
+    font-size: 12px;
     letter-spacing: 0;
     white-space: nowrap;
   }
@@ -2007,7 +2008,7 @@ textarea:focus {
 .admin-event-card h2 {
   margin: 0;
   font-size: clamp(1.35rem, 2vw, 1.9rem);
-  line-height: 1.15;
+  line-height: 1.3;
 }
 
 .admin-event-location {
@@ -2380,17 +2381,19 @@ a.hero-slide:focus-visible {
   z-index: 2;
   display: flex;
   align-items: center;
-  gap: var(--space-2);
-  padding: 6px 10px;
+  gap: 0;
+  padding: 2px 8px;
   border-radius: var(--radius-pill);
   background: rgba(246, 250, 255, 0.7);
   backdrop-filter: blur(4px);
 }
 
 .hero-slider__dot {
+  box-sizing: content-box;        /* chấm 8px nhưng vùng bấm 24x24px (WCAG 2.2 AA) */
   width: 8px;
   height: 8px;
-  padding: 0;
+  padding: 8px;
+  background-clip: content-box;
   border: 0;
   border-radius: 50%;
   background: rgba(var(--theme-rgb, 40, 100, 150), 0.3);
@@ -2401,6 +2404,31 @@ a.hero-slide:focus-visible {
   width: 26px;
   border-radius: var(--radius-pill);
   background: var(--sage-gray);
+}
+
+/* Nút Tạm dừng / Phát tự chuyển banner (WCAG: nội dung tự chạy phải dừng được); vùng bấm 24px trở lên */
+.hero-slider__pause {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: var(--space-2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--theme-strong-dark, #0862a0);
+  cursor: pointer;
+}
+
+.hero-slider__pause:hover { background: rgba(var(--theme-rgb, 40, 100, 150), 0.12); }
+.hero-slider__pause svg { width: 14px; height: 14px; fill: currentColor; }
+.hero-slider__pause .hero-slider__play-icon { display: none; }
+.hero-slider__pause.is-paused .hero-slider__pause-icon { display: none; }
+.hero-slider__pause.is-paused .hero-slider__play-icon { display: block; }
+.hero-slider__pause:focus-visible, .hero-slider__dot:focus-visible {
+  outline: 2px solid var(--theme-strong-dark, #0862a0);
+  outline-offset: 2px;
 }
 
 /* =========================================================
@@ -2969,8 +2997,14 @@ a.hero-slide:focus-visible {
     box-sizing: content-box;
     width: 8px;
     height: 8px;
-    padding: 6px;
+    padding: 8px;                 /* vùng bấm 24x24px (tối thiểu WCAG 2.2 AA) */
     background-clip: content-box;
+  }
+
+  .hero-slider__pause {
+    width: 36px;
+    height: 36px;
+    margin-left: 0;
   }
 
   .hero-slider__dot.is-active {
@@ -4663,7 +4697,7 @@ td.col-num {
 .site-header .primary-nav__list a:focus-visible, .site-header .header-auth:focus-visible,
 .site-header .nav-toggle:focus-visible, .site-header .nav-close:focus-visible { outline: 3px solid #FBBF24; outline-offset: 2px; }
 .site-header .header-user, .site-header .header-user__name { color: #fff; }
-.site-header .header-user__role { padding: 2px 8px; border-radius: 999px; color: #14305A; background: #FBBF24; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.site-header .header-user__role { padding: 2px 8px; border-radius: 999px; color: #14305A; background: #FBBF24; font-size: 12px; font-weight: 700; line-height: 1.4; }
 .site-header .header-auth { background: transparent; border: 1px solid #fff; color: #fff; }
 .site-header a.header-auth:hover { background: #fff; color: #0B4F8A; }
 .site-header button.header-auth:hover { background: #fff; color: #BE185D; }
@@ -4675,3 +4709,41 @@ td.col-num {
   .site-header .nav-close { color: #fff; border-color: rgba(255, 255, 255, .6); background: transparent; }
   .site-header .primary-nav__list a:hover { background: rgba(255, 255, 255, .15); }
 }
+
+/* Lỗi ô nhập ở form đăng ký: chữ dưới ô + viền đỏ; khung tóm tắt có danh sách liên kết tới từng ô sai */
+.field-error {
+  display: block;
+  margin-top: var(--space-1);
+  color: var(--danger);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+.form-grid [aria-invalid="true"] { border-color: var(--danger); }
+.message:focus { outline: 2px solid currentColor; outline-offset: 2px; }
+.message ul { margin: var(--space-2) 0 0; padding-left: 1.25rem; }
+.message a { color: inherit; font-weight: 700; text-decoration: underline; }
+
+/* Chữ (Be Vietnam Pro): tiêu đề không để mồ côi 1 từ ở dòng cuối; số thẳng cột để dễ so sánh */
+h1, h2, h3 { text-wrap: balance; }
+.checkin-stats__cell strong, .stat-card strong, .cm-week__num { font-variant-numeric: tabular-nums; }
+
+/* ---- Chữ và chỉnh nhỏ (đợt rà soát giao diện) ---- */
+/* Nhãn ô nhập đậm vừa (600) để tách khỏi chữ gợi ý; chữ gợi ý (placeholder) đủ tương phản 4.5:1 trên nền trắng */
+label span { font-weight: 600; }
+::placeholder { color: #5d7384; opacity: 1; }
+
+/* Header các trang không phải trang chủ: tên trường/trung tâm co theo màn hình và được xuống dòng, không đè lên menu
+   (trang chủ có cỡ chữ riêng trong register-theme/home.css) */
+@media (min-width: 961px) {
+  body:not(.cm-home) .site-header .brand__eyebrow,
+  body:not(.cm-home) .site-header .brand__title {
+    font-size: clamp(13px, 1.2vw, 18px);
+    letter-spacing: 0.03em;
+    white-space: normal;
+  }
+  body:not(.cm-home) .site-header .primary-nav { flex-shrink: 0; }
+}
+
+/* Vùng bấm tối thiểu 24px cho liên kết chữ nhỏ ở header và danh sách sự kiện */
+.site-header .header-user { min-height: 24px; }
+.cm-textlink { display: inline-flex; align-items: center; min-height: 24px; }

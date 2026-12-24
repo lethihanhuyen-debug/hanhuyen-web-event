@@ -211,6 +211,24 @@ class HomeFeatureTest(AppTestCase):
         self.assertNotIn("Hạn đăng ký: 09:00 01/06/2090", open_html)             # "da_qua"
         self.assertNotIn("Hạn đăng ký: 09:00 22/06/2090", open_html)             # "xa" chưa mở
 
+    def test_home_controls_have_accessible_names_and_banner_can_pause(self):
+        html = app.test_client().get("/").get_data(as_text=True)
+        for needle in ('aria-label="Tìm kiếm sự kiện theo tên"', 'id="eventMonthFilter" class="filter-select" aria-label=',
+                       'id="eventCoSoFilter" class="filter-select" aria-label='):
+            self.assertIn(needle, html)
+        with fake_now(self.NOW):
+            html = app.test_client().get("/").get_data(as_text=True)
+        if "heroDots" in html:                                   # chỉ có chấm/nút dừng khi có từ 2 banner trở lên
+            self.assertIn('id="heroPause"', html)
+            self.assertIn("prefers-reduced-motion", html)
+
+    def test_register_form_shows_inline_errors_with_summary(self):
+        with fake_now(self.NOW):
+            html = app.test_client().get(f"/events/{self.ids['gan']}/register").get_data(as_text=True)
+        self.assertIn('<form id="registerForm" class="form-grid" novalidate>', html)
+        for needle in ('id="registerMessage" class="message" tabindex="-1"', "showErrorSummary", "setFieldError", "Chọn đơn vị."):
+            self.assertIn(needle, html)
+
     def test_week_starts_on_monday_when_today_is_sunday(self):
         with fake_now(datetime(2090, 6, 18, 8, 0)):
             data = app.test_client().get("/api/events/week").get_json()["data"]
