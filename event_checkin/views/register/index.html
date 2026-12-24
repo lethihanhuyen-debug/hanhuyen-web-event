@@ -52,8 +52,12 @@
     {# Chấm chuyển slide nằm đè lên mép dưới ảnh (không có mũi tên) #}
     <div class="hero-slider__dots" id="heroDots">
       {% for event in hero_events %}
-        <button type="button" class="hero-slider__dot{% if loop.first %} is-active{% endif %}" data-goto="{{ loop.index0 }}" aria-label="Banner {{ loop.index }}"></button>
+        <button type="button" class="hero-slider__dot{% if loop.first %} is-active{% endif %}" data-goto="{{ loop.index0 }}" aria-label="Banner {{ loop.index }}/{{ hero_events|length }}: {{ event.title }}"{% if loop.first %} aria-current="true"{% endif %}></button>
       {% endfor %}
+      <button type="button" class="hero-slider__pause" id="heroPause" aria-pressed="false" aria-label="Tạm dừng tự chuyển banner">
+        <svg class="hero-slider__pause-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg class="hero-slider__play-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg>
+      </button>
     </div>
   {% endif %}
 </div>
@@ -81,15 +85,15 @@
 <div class="filter-panel">
   <div class="filter-row">
     <div class="search-box">
-      <input type="search" id="eventSearchInput" class="search-input" placeholder="Tìm kiếm sự kiện theo tên..." autocomplete="off">
+      <input type="search" id="eventSearchInput" class="search-input" aria-label="Tìm kiếm sự kiện theo tên" placeholder="Tìm kiếm sự kiện theo tên..." autocomplete="off">
     </div>
-    <select id="eventMonthFilter" class="filter-select">
+    <select id="eventMonthFilter" class="filter-select" aria-label="Lọc theo tháng">
       <option value="all">Tất cả tháng</option>
       {% for value, label in month_options %}
         <option value="{{ value }}">{{ label }}</option>
       {% endfor %}
     </select>
-    <select id="eventCoSoFilter" class="filter-select">
+    <select id="eventCoSoFilter" class="filter-select" aria-label="Lọc theo cơ sở">
       <option value="all">Tất cả cơ sở</option>
       {% for choice in co_so_choices %}
         <option value="{{ choice }}">{{ choice }}</option>
@@ -178,8 +182,8 @@
       </div>
     {% else %}
     <div class="form-card">
-      <div id="registerMessage" class="message" hidden></div>
-      <form id="registerForm" class="form-grid">
+      <div id="registerMessage" class="message" tabindex="-1" hidden></div>
+      <form id="registerForm" class="form-grid" novalidate>
         <input type="hidden" name="event_id" id="event_id" value="{{ selected_event.id }}">
         <label>
           <span>Mã số (cán bộ/sinh viên)</span>
@@ -296,21 +300,53 @@
         slide.classList.toggle('is-active', i === current);
         if (i === current) slide.removeAttribute('tabindex'); else slide.setAttribute('tabindex', '-1');  // Tab chỉ vào slide đang hiện
       });
-      dots.forEach((dot, i) => dot.classList.toggle('is-active', i === current));
+      dots.forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === current);
+        if (i === current) dot.setAttribute('aria-current', 'true'); else dot.removeAttribute('aria-current');
+      });
       // Nút "Khám phá sự kiện" dẫn tới sự kiện đang hiện trên banner
       if (heroCta) heroCta.setAttribute('href', slides[current].getAttribute('href'));
     }
 
+    // Tự chuyển chỉ chạy khi người dùng không tạm dừng, chuột/bàn phím không ở trong banner, và hệ điều hành không
+    // bật "giảm chuyển động" (khi đó mặc định tạm dừng, người dùng vẫn bấm chấm hoặc nút Phát để xem tiếp).
+    const pauseBtn = document.getElementById('heroPause');
+    const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    let userPaused = reduceMotion.matches;
+    let hovering = false;
+    let focusing = false;
+
+    function stopAutoplay() {
+      if (timer) { clearInterval(timer); timer = null; }
+    }
+
     function restartAutoplay() {
-      if (timer) clearInterval(timer);
+      stopAutoplay();
+      if (userPaused || hovering || focusing) return;
       timer = setInterval(() => goTo(current + 1), 6000);
+    }
+
+    function syncPauseButton() {
+      if (!pauseBtn) return;
+      pauseBtn.setAttribute('aria-pressed', userPaused ? 'true' : 'false');
+      pauseBtn.setAttribute('aria-label', userPaused ? 'Phát lại tự chuyển banner' : 'Tạm dừng tự chuyển banner');
+      pauseBtn.classList.toggle('is-paused', userPaused);
     }
 
     // Chấm chỉ được render khi có > 1 slide (xem index.html); 1 slide thì không cần tự chuyển.
     if (slides.length > 1) {
       dots.forEach((dot) => dot.addEventListener('click', () => { goTo(Number(dot.dataset.goto)); restartAutoplay(); }));
-      slider.addEventListener('mouseenter', () => timer && clearInterval(timer));
-      slider.addEventListener('mouseleave', restartAutoplay);
+      slider.addEventListener('mouseenter', () => { hovering = true; stopAutoplay(); });
+      slider.addEventListener('mouseleave', () => { hovering = false; restartAutoplay(); });
+      slider.addEventListener('focusin', () => { focusing = true; stopAutoplay(); });
+      slider.addEventListener('focusout', (event) => {
+        if (!slider.contains(event.relatedTarget)) { focusing = false; restartAutoplay(); }
+      });
+      if (pauseBtn) pauseBtn.addEventListener('click', () => { userPaused = !userPaused; syncPauseButton(); restartAutoplay(); });
+      if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', (event) => {
+        userPaused = event.matches; syncPauseButton(); restartAutoplay();
+      });
+      syncPauseButton();
       restartAutoplay();
     }
   }
@@ -578,8 +614,77 @@
   function showMessage(text, type) {
     message.hidden = false;
     message.className = 'message message--' + type;
+    message.setAttribute('role', type === 'error' ? 'alert' : 'status');   // đọc ngay cho người dùng trình đọc màn hình
     message.textContent = text;
+    if (type === 'error') { message.focus(); message.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
+
+  // ---------- Kiểm tra ô nhập: lỗi ngay dưới ô + khung tóm tắt có liên kết tới từng ô sai ----------
+  // Quy tắc vẫn là required/pattern/type của HTML (form có novalidate để tự hiển thị lỗi tiếng Việt); server kiểm tra lại như cũ.
+  const FIELD_RULES = [
+    [maInput, 'Nhập mã số cán bộ/sinh viên.', ''],
+    [hoTenInput, 'Nhập họ và tên.', 'Họ tên không được chứa chữ số.'],
+    [donViInput, 'Chọn đơn vị.', ''],
+    [chucVuInput, 'Chọn đối tượng.', ''],
+    [sdtInput, '', 'Số điện thoại chỉ gồm 9-11 chữ số.'],
+    [emailInput, 'Nhập email.', 'Email chưa đúng định dạng (ví dụ ten@truong.edu.vn).'],
+  ];
+
+  function fieldProblem(rule) {
+    const [input, missingText, invalidText] = rule;
+    const value = (input.value || '').trim();
+    if (input.required && !value) return missingText;
+    if (value && (input.validity.patternMismatch || input.validity.typeMismatch)) return invalidText;
+    return '';
+  }
+
+  function setFieldError(input, text) {
+    let note = document.getElementById('err_' + input.id);
+    if (!text) {
+      input.removeAttribute('aria-invalid');
+      input.removeAttribute('aria-describedby');
+      if (note) note.remove();
+      return;
+    }
+    if (!note) {
+      note = document.createElement('small');
+      note.id = 'err_' + input.id;
+      note.className = 'field-error';
+      input.insertAdjacentElement('afterend', note);
+    }
+    note.textContent = text;
+    input.setAttribute('aria-invalid', 'true');
+    input.setAttribute('aria-describedby', note.id);
+  }
+
+  function showErrorSummary(problems) {
+    message.hidden = false;
+    message.className = 'message message--error';
+    message.setAttribute('role', 'alert');
+    message.textContent = '';
+    const title = document.createElement('strong');
+    title.textContent = problems.length === 1 ? 'Cần sửa 1 mục trước khi gửi:' : 'Cần sửa ' + problems.length + ' mục trước khi gửi:';
+    const list = document.createElement('ul');
+    problems.forEach(([input, text]) => {
+      const item = document.createElement('li');
+      const link = document.createElement('a');
+      link.href = '#' + input.id;
+      link.textContent = text;
+      link.addEventListener('click', (event) => { event.preventDefault(); input.focus(); });
+      item.appendChild(link);
+      list.appendChild(item);
+    });
+    message.append(title, list);
+    message.focus();
+  }
+
+  FIELD_RULES.forEach((rule) => {
+    const input = rule[0];
+    input.addEventListener('blur', () => { if ((input.value || '').trim()) setFieldError(input, fieldProblem(rule)); });
+    const clear = () => { if (input.getAttribute('aria-invalid') && !fieldProblem(rule)) setFieldError(input, ''); };
+    input.addEventListener('input', clear);
+    input.addEventListener('change', clear);
+  });
 
   // TODO(Sierra): khi kết nối Sierra thì bật lại việc tra mã (GET /api/lookup/<ma_cbsv>) lúc rời ô Mã CB/SV
   // để tự điền họ tên/đơn vị. Hiện chưa có dữ liệu nguồn nên người dùng tự nhập toàn bộ biểu mẫu.
@@ -602,6 +707,13 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    const problems = [];
+    FIELD_RULES.forEach((rule) => {
+      const text = fieldProblem(rule);
+      setFieldError(rule[0], text);
+      if (text) problems.push([rule[0], text]);
+    });
+    if (problems.length) { showErrorSummary(problems); return; }
     const payload = {
       event_id: Number(eventInput.value),
       ma_cbsv: maInput.value.trim(),

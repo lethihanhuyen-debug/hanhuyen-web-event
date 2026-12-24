@@ -31,7 +31,7 @@
     </div>
 
     <div class="checkin-form">
-      <input id="checkinInput" type="text" placeholder="Nhập hoặc quét Mã CB/SV" autocomplete="off" {% if state == 'closed' %}disabled{% else %}autofocus{% endif %}>
+      <input id="checkinInput" type="text" aria-label="Mã cán bộ/sinh viên" placeholder="Nhập hoặc quét Mã CB/SV" autocomplete="off" {% if state == 'closed' %}disabled{% else %}autofocus{% endif %}>
       <button id="checkinBtn" class="btn btn--primary" type="button" {% if state == 'closed' %}disabled{% endif %}>Check-in</button>
     </div>
 
