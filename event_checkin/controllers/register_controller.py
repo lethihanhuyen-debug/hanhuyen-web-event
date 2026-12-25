@@ -1,7 +1,7 @@
 import re
 from datetime import datetime, timedelta
 
-from flask import Blueprint, current_app, jsonify, render_template, request, url_for
+from flask import Blueprint, abort, current_app, jsonify, render_template, request, url_for
 from sqlalchemy import and_, func, or_
 from sqlalchemy.exc import IntegrityError
 
@@ -13,7 +13,9 @@ from event_checkin.models.don_vi import DonVi
 from event_checkin.models.event import Event
 from event_checkin.models.registration import STATUS_ACTIVE, Registration
 from event_checkin.models.user import User
-from event_checkin.utils import seasonal_effects
+from event_checkin.utils import calendar_links, home_banner, seasonal_effects
+from event_checkin.utils.event_content import load_public_content
+from event_checkin.utils.event_image import event_image
 from event_checkin.utils.rate_limit import PerIpRateLimiter
 from event_checkin.utils.timezone import now_vn_naive
 
@@ -34,6 +36,8 @@ HONEYPOT_FIELD = "ghi_chu_noi_bo"
 register_limiter = PerIpRateLimiter()
 # Dải lịch tuần (GET, công khai, không dữ liệu cá nhân): dùng mức PUBLIC_API_RATE_LIMIT, bộ đếm riêng để không ăn vào hạn mức nhúng.
 week_limiter = PerIpRateLimiter()
+OG_DESCRIPTION_MAX = 160
+OG_DEFAULT_DESCRIPTION = "Xem thông tin và đăng ký tham gia sự kiện."
 
 
 def _hero_date_text(event):
@@ -65,8 +69,19 @@ def _hero_events():
                   .order_by(Event.ngay_bat_dau.desc(), Event.id.desc()).limit(HERO_LIMIT).all())
     result = []
     for event in events:
+        info = _detail_info(event)
+        slots = None
+        if event.so_luong_toi_da and event.computed_status != "ended":
+            left = max(event.so_luong_toi_da - event.registration_count, 0)
+            slots = f"Còn {left} chỗ" if left else "Đã hết chỗ"
         result.append({
             "id": event.id,
+            # Ô ngày trên thẻ banner (ngày bắt đầu): thứ, số ngày, tháng; nhiều ngày thì dòng giờ ghi cả khoảng
+            "weekday": WEEKDAYS_VI[event.ngay_bat_dau.weekday()],
+            "day": event.ngay_bat_dau.day,
+            "month": f"Tháng {event.ngay_bat_dau.month}",
+            "time_text": info["range"] or info["time"],
+            "slots": slots,
             "title": event.ten_su_kien,
             "hinh": event.hinh,  # ảnh hiển thị: xem _event_media.html (ảnh mặc định nếu trống)
             "link": url_for("register.event_register", event_id=event.id),
@@ -202,6 +217,7 @@ def index():
         selected_event=None,
         don_vi_items=don_vi_items,
         hero_events=hero_events,
+        home_banner=home_banner.current(),
         hero_label=_hero_label(hero_events),
         month_options=_month_select_options(),
         co_so_choices=CO_SO_CHOICES,
@@ -213,8 +229,91 @@ def index():
 @access(perm.PUBLIC)
 def event_register(event_id):
     event = Event.query.get_or_404(event_id)
+    if not calendar_links.event_is_public(event):
+        abort(404)
     don_vi_items = DonVi.query.filter_by(is_active=True).order_by(DonVi.ten_don_vi.asc()).all()
-    return render_template("register/index.html", selected_event=event, don_vi_items=don_vi_items)
+    return render_template(
+        "register/index.html",
+        selected_event=event,
+        don_vi_items=don_vi_items,
+        content=load_public_content(event),
+        multi_day=event.ngay_bat_dau.date() != event.ngay_ket_thuc.date(),
+        info=_detail_info(event),
+        reg_info=_registration_info(event),
+        og=_open_graph(event),
+        calendar_ok=calendar_links.calendar_available(event),
+        google_calendar_url=calendar_links.google_calendar_url(event) if calendar_links.calendar_available(event) else None,
+    )
+
+
+def _short_text(text, limit=OG_DESCRIPTION_MAX):
+    text = " ".join((text or "").split())
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1].rstrip() + "\u2026"
+
+
+WEEKDAYS_VI = ("Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ nhật")
+
+
+def _weekday_date(value):
+    """'Thứ Bảy, 26/12/2026' (thứ theo lịch, không phụ thuộc ngôn ngữ máy chủ)."""
+    return f"{WEEKDAYS_VI[value.weekday()]}, {value:%d/%m/%Y}"
+
+
+def _detail_info(event):
+    """Khối thông tin dưới tên sự kiện: mỗi ý một dòng (ngày, giờ, địa điểm). Dòng không có dữ liệu thì None (template ẩn).
+    Cùng ngày: dòng ngày + dòng giờ, không lặp ngày. Nhiều ngày: một dòng '07:00 ngày 26/12 – 17:00 ngày 27/12/2026'."""
+    start, end = event.ngay_bat_dau, event.ngay_ket_thuc
+    date_line = time_line = range_line = None
+    if start:
+        if end and end.date() != start.date():
+            if start.year == end.year:
+                range_line = f"{start:%H:%M} ngày {start:%d/%m} – {end:%H:%M} ngày {end:%d/%m/%Y}"
+            else:
+                range_line = f"{start:%H:%M} ngày {start:%d/%m/%Y} – {end:%H:%M} ngày {end:%d/%m/%Y}"
+        else:
+            date_line = _weekday_date(start)
+            time_line = f"{start:%H:%M}" if not end or end == start else f"{start:%H:%M} – {end:%H:%M}"
+    place = ", ".join(part.strip() for part in (event.dia_diem, event.co_so) if part and part.strip())
+    return {"date": date_line, "time": time_line, "range": range_line, "place": place or None}
+
+
+def _registration_info(event):
+    """Thông tin đăng ký ở đầu khung form: hạn đóng (hoặc giờ mở nếu chưa mở) + số chỗ còn / số người đã đăng ký."""
+    def stamp(value):
+        return f"{value:%H:%M}, {_weekday_date(value).replace(',', '', 1)}"      # '07:00, Thứ Bảy 26/12/2026'
+
+    now = now_vn_naive()
+    deadline = opens = None
+    if event.thoi_gian_mo_dang_ky and now < event.thoi_gian_mo_dang_ky:
+        opens = f"Mở đăng ký lúc {stamp(event.thoi_gian_mo_dang_ky)}"
+    elif event.thoi_gian_dong_dang_ky:
+        deadline = f"Hạn đăng ký: {stamp(event.thoi_gian_dong_dang_ky)}"
+    manual = event.manual_registration_count
+    count = event.registration_count
+    slots = None
+    if manual is not None:
+        slots = f"Số người đăng ký: {count}"
+    elif event.so_luong_toi_da:
+        slots = f"Còn {max(event.so_luong_toi_da - count, 0)}/{event.so_luong_toi_da} chỗ"
+    elif count > 0:
+        slots = f"Đã có {count} người đăng ký"
+    return {"deadline": deadline, "opens": opens, "slots": slots}
+
+
+def _open_graph(event):
+    """Thẻ Open Graph cho trang chi tiết (mô tả lấy từ mo_ta; ảnh dùng link tuyệt đối)."""
+    image = event_image(event)
+    image_url = image["url"]
+    if image["is_default"]:
+        image_url = url_for("static", filename="images/logo.png")
+    return {
+        "title": event.ten_su_kien,
+        "description": _short_text(event.mo_ta) or OG_DEFAULT_DESCRIPTION,
+        "image": calendar_links.absolute_url(image_url),
+        "url": calendar_links.event_page_url(event),
+    }
 
 
 @register_bp.get("/api/events/month-groups")

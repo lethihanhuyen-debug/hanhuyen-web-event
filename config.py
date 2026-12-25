@@ -73,6 +73,8 @@ class Config:
     # được gọi. Rate limit: mỗi IP mỗi phút, để cao vì cả trường dùng chung 1 IP và mỗi lượt xem trang nhúng gọi 2 request.
     EVENT_SITE_URL = (os.getenv("EVENT_SITE_URL") or "").strip().rstrip("/")
     PUBLIC_API_RATE_LIMIT = int(os.getenv("PUBLIC_API_RATE_LIMIT", "300"))
+    # Chống CSRF cho route tạo/sửa sự kiện và bộ câu hỏi chung (xem utils/csrf.py). Chỉ tắt trong test.
+    CSRF_ENABLED = True
     # Ảnh (banner) sự kiện: IIS/Flask phục vụ qua /static/events/... nên trên server PHẢI để mặc định. Biến môi trường
     # chỉ dùng khi chạy thử m008 trên một bản sao thư mục ảnh.
     EVENT_IMAGE_DIR = Path(os.getenv("EVENT_IMAGE_DIR") or (BASE_DIR / "event_checkin" / "static" / "events"))

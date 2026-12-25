@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% block title %}Câu hỏi thường gặp chung | Quản trị{% endblock %}
+
+{% block head %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Câu hỏi thường gặp dùng chung</h1>
+      <p class="muted">Bộ câu hỏi này chỉ hiện ở sự kiện nào bật "Dùng thêm bộ câu hỏi chung" trong form sự kiện (sau các câu hỏi riêng của sự kiện). Tối đa {{ max_items }} câu.</p>
+    </div>
+    <div class="panel-actions">
+      <a class="btn btn--back" href="{{ url_for('admin.events_page') }}">← Quay lại</a>
+    </div>
+  </div>
+
+  <div class="form-card">
+    <form id="faqForm" class="form-grid">
+      <fieldset class="field-wide content-editor">
+        <legend>Danh sách câu hỏi chung</legend>
+        <div id="faqRows"></div>
+        <button type="button" class="btn btn--ghost" id="addFaqRow">+ Thêm câu hỏi</button>
+      </fieldset>
+      <div class="btn-row">
+        <button class="btn btn--primary" type="submit" id="saveFaq">Lưu</button>
+      </div>
+      <div id="faqMessage" class="message field-wide" role="status" hidden></div>
+    </form>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var MAX = {{ max_items }};
+  var box = document.getElementById('faqRows');
+  var addButton = document.getElementById('addFaqRow');
+  var message = document.getElementById('faqMessage');
+  var initial = {{ items|tojson }};
+
+  function el(tag, attrs, children) {
+    var node = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (key) { node.setAttribute(key, attrs[key]); });
+    (children || []).forEach(function (child) { node.appendChild(child); });
+    return node;
+  }
+  function field(label, input) {
+    var span = el('span'); span.textContent = label;
+    return el('label', { 'class': 'content-row__field content-row__wide' }, [span, input]);
+  }
+  function btn(text, label, handler) {
+    var b = el('button', { type: 'button', 'class': 'btn btn--ghost btn--sm', 'aria-label': label });
+    b.textContent = text; b.addEventListener('click', handler); return b;
+  }
+  function refresh() { addButton.disabled = box.children.length >= MAX; }
+  function addRow(data) {
+    data = data || {};
+    var q = el('input', { type: 'text', name: 'cau_hoi', maxlength: '{{ question_max }}', placeholder: 'Câu hỏi', required: '' });
+    var a = el('textarea', { name: 'tra_loi', rows: '3', maxlength: '{{ answer_max }}', placeholder: 'Câu trả lời', required: '' });
+    q.value = data.cau_hoi || ''; a.value = data.tra_loi || '';
+    var row = el('div', { 'class': 'content-row content-row--faq' }, [field('Câu hỏi', q), field('Trả lời', a)]);
+    row.appendChild(el('div', { 'class': 'content-row__tools' }, [
+      btn('↑', 'Chuyển câu hỏi lên', function () { if (row.previousElementSibling) box.insertBefore(row, row.previousElementSibling); }),
+      btn('↓', 'Chuyển câu hỏi xuống', function () { if (row.nextElementSibling) box.insertBefore(row.nextElementSibling, row); }),
+      btn('Xóa', 'Xóa câu hỏi này', function () { row.remove(); refresh(); }),
+    ]));
+    box.appendChild(row);
+    refresh();
+  }
+  function show(text, ok) {
+    message.className = 'message ' + (ok ? 'message--success' : 'message--error') + ' field-wide';
+    message.textContent = text; message.hidden = false;
+  }
+
+  initial.forEach(addRow);
+  addButton.addEventListener('click', function () { addRow(); });
+
+  document.getElementById('faqForm').addEventListener('submit', async function (event) {
+    event.preventDefault();
+    message.hidden = true;
+    var items = Array.prototype.map.call(box.children, function (row) {
+      return { cau_hoi: row.querySelector('[name=cau_hoi]').value.trim(), tra_loi: row.querySelector('[name=tra_loi]').value.trim() };
+    });
+    try {
+      var response = await apiFetchQuiet('/api/admin/faq-chung', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ items: items }),
+      });
+      var data = await response.json();
+      show(data.message || (data.success ? 'Đã lưu.' : 'Không lưu được.'), !!data.success);   // lỗi thì GIỮ NGUYÊN nội dung đang nhập
+    } catch (error) {
+      show('Không thể kết nối máy chủ.', false);
+    }
+  });
+})();
+</script>
+{% endblock %}

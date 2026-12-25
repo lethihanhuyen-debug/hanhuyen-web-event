@@ -39,6 +39,28 @@
         <span>Thêm, sửa, ẩn/hiện hoặc xóa các đơn vị trong danh sách đăng ký.</span>
       </span>
     </a>
+    {% if can('event.manage') %}
+    <a class="hub-card" href="{{ url_for('event_content.faq_page') }}">
+      <span class="hub-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7"></path><path d="M12 17h.01"></path></svg>
+      </span>
+      <span class="hub-card__body">
+        <strong>Câu hỏi thường gặp chung</strong>
+        <span>Bộ câu hỏi dùng chung, hiện ở trang chi tiết của sự kiện nào bật.</span>
+      </span>
+    </a>
+    {% endif %}
+    {% if can('event.manage') %}
+    <a class="hub-card" href="{{ url_for('home_banner.home_banner_page') }}">
+      <span class="hub-card__icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"></rect><circle cx="9" cy="10" r="1.5"></circle><path d="m21 16-5-5-8 8"></path></svg>
+      </span>
+      <span class="hub-card__body">
+        <strong>Banner trang chủ</strong>
+        <span>Tải, thay hoặc xóa ảnh nền ở đầu trang chủ (gợi ý 1920x700, tối đa 3MB).</span>
+      </span>
+    </a>
+    {% endif %}
     {% if can('report.view') %}
     <a class="hub-card" href="{{ url_for('report.report_page') }}">
       <span class="hub-card__icon" aria-hidden="true">

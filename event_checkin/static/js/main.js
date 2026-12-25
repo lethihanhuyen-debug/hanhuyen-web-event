@@ -216,6 +216,13 @@ window.infoDialog = function (title, text) {
     const settings = Object.assign({}, options);
     const notify = settings.notify !== false;
     delete settings.notify;
+    // Trang có <meta name="csrf-token"> (trang quản trị sự kiện / câu hỏi chung): request ghi gửi kèm mã chống CSRF
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    if (csrfMeta && !/^(GET|HEAD|OPTIONS)$/i.test(settings.method || 'GET')) {
+      const headers = new Headers(settings.headers || {});
+      if (!headers.has('X-CSRF-Token')) headers.set('X-CSRF-Token', csrfMeta.content);
+      settings.headers = headers;
+    }
     let response;
     try {
       response = await fetch(url, settings);

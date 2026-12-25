@@ -31,7 +31,6 @@ NO_PERMISSION_MESSAGE = "Bạn không có quyền thực hiện thao tác này."
 # Câu báo 403 cụ thể theo thao tác bị cấm (giao diện hiện nguyên văn); quyền không có trong bảng dùng câu chung.
 DENIED_MESSAGES = {
     perm.EVENT_DELETE: "Bạn không có quyền xóa sự kiện. Chỉ quản trị cao cấp được xóa sự kiện.",
-    perm.SYSTEM_RESET: "Bạn không có quyền xóa toàn bộ dữ liệu. Chỉ quản trị cao cấp được thực hiện.",
     perm.ACCOUNT_MANAGE: "Bạn không có quyền quản lý tài khoản.",
     perm.AUDIT_VIEW: "Bạn không có quyền xem nhật ký hoạt động.",
     perm.EVENT_MANAGE: "Bạn không có quyền tạo hoặc sửa sự kiện.",
@@ -84,7 +83,7 @@ def get_current_admin():
 
 
 def _wants_json():
-    # Gồm cả POST/PUT/DELETE ngoài /api/ (vd. POST /admin/reset): các thao tác ghi không nên nhận trang HTML/redirect.
+    # Gồm cả POST/PUT/DELETE ngoài /api/ (vd. DELETE /api/admin/events/<id>): các thao tác ghi không nên nhận trang HTML/redirect.
     return request.path.startswith("/api/") or request.method not in ("GET", "HEAD")
 
 

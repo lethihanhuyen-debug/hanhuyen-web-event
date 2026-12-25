@@ -118,11 +118,21 @@ class AnonymousTest(AppTestCase):
 
     def test_protected_apis_return_401_json(self):
         for method, url in (("get", "/api/admin/events"), ("get", "/api/admin/me"), ("get", "/api/lookup/ABC"),
-                            ("post", "/admin/reset"), ("delete", "/api/admin/events/999999"),
+                            ("delete", "/api/admin/events/999999"),
                             ("get", "/api/admin/events/1/checkins/export")):
             response = getattr(self.client, method)(url)
             self.assertEqual(response.status_code, 401, url)
             self.assertFalse(response.get_json()["success"])
+
+    def test_admin_reset_route_is_removed(self):
+        """/admin/reset (xóa toàn bộ dữ liệu) đã gỡ: mọi vai trò, kể cả chưa đăng nhập, đều nhận 404 và không xóa gì."""
+        from event_checkin import permissions
+        self.assertFalse(hasattr(permissions, "SYSTEM_RESET"))
+        self.assertNotIn("system.reset", permissions.ALL_PERMISSIONS)
+        for who in (None, "staff", "admin", "super_admin"):
+            c = self.client if who is None else self.client_for(who)
+            self.assertEqual(c.post("/admin/reset", json={"confirm": True}).status_code, 404, who)
+            self.assertEqual(c.get("/admin/reset").status_code, 404, who)
 
     def test_unknown_route_is_plain_404(self):
         self.assertEqual(self.client.get("/khong-co-trang-nay").status_code, 404)
@@ -141,7 +151,7 @@ class RoleTest(AppTestCase):
         for method, url in (("get", "/api/admin/events"), ("get", "/api/admin/events/1/checkins"),
                             ("get", "/api/admin/events/1/checkins/export"), ("get", "/api/admin/events/1/export-registrations"),
                             ("post", "/api/admin/events"), ("put", "/api/admin/events/999999"),
-                            ("delete", "/api/admin/events/999999"), ("post", "/admin/reset"),
+                            ("delete", "/api/admin/events/999999"),
                             ("post", "/api/admin/events/1/send-certificates"), ("get", "/api/admin/don-vi"),
                             ("get", "/api/admin/lucky-draw/1"), ("post", "/api/certificates/generate")):
             r = getattr(c, method)(url)
@@ -158,8 +168,7 @@ class RoleTest(AppTestCase):
         for url in ("/admin", "/admin/events", "/admin/don-vi", "/admin/lucky-draw", "/api/admin/events",
                     "/api/admin/summary", "/api/admin/don-vi", "/admin/export/csv"):
             self.assertEqual(c.get(url).status_code, 200, url)
-        for method, url in (("delete", "/api/admin/events/999999"), ("post", "/admin/reset")):
-            self.assertEqual(getattr(c, method)(url).status_code, 403, url)
+        self.assertEqual(c.delete("/api/admin/events/999999").status_code, 403)
         self.assertEqual(c.get("/staff/events").status_code, 200)
 
     def test_super_admin(self):
@@ -167,7 +176,6 @@ class RoleTest(AppTestCase):
         for url in ("/admin", "/admin/events", "/api/admin/events", "/staff/events"):
             self.assertEqual(c.get(url).status_code, 200, url)
         self.assertEqual(c.delete("/api/admin/events/999999").status_code, 404)   # qua cổng quyền; sự kiện không tồn tại
-        self.assertEqual(c.post("/admin/reset", json={}).status_code, 400)        # qua cổng quyền; chưa xác nhận nên KHÔNG xóa gì
 
     def test_login_response_and_redirects_by_role(self):
         for role, home in (("staff", "/staff/events"), ("admin", "/admin"), ("super_admin", "/admin")):

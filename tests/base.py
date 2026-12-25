@@ -52,6 +52,8 @@ app.config["REGISTER_RATE_LIMIT"] = 100000
 # từ cùng 1 IP. Test riêng của các giới hạn này phải tự đặt lại số nhỏ.
 app.config["LOGIN_RATE_LIMIT"] = 100000
 app.config["LOGIN_FAIL_LIMIT"] = 100000
+# CSRF tắt mặc định trong test để các test cũ gọi API tạo/sửa sự kiện không phải gửi mã; tests/test_event_content.py bật lại.
+app.config["CSRF_ENABLED"] = False
 
 
 def test_don_vi_id():

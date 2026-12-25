@@ -38,6 +38,8 @@ from event_checkin.models.lucky_draw import LuckyConfig, LuckyWinner
 from event_checkin.models.registration import STATUS_ACTIVE, STATUS_CANCELLED, Registration
 from event_checkin.models.user import User
 from event_checkin.utils import event_image as event_images
+from event_checkin.utils.csrf import csrf_protect
+from event_checkin.utils.event_content import ContentError, apply_content, load_admin_content, validate_content
 from event_checkin.utils.rate_limit import PerIpRateLimiter
 from event_checkin.utils.timezone import format_local, format_utc_as_vn, now_vn_naive, vn_today_range
 
@@ -143,7 +145,7 @@ def _parse_question_settings(payload, current=None):
     return enabled, title
 
 
-def _event_payload(event):
+def _event_payload(event, content=None):
     certificate_layout = json.loads(event.certificate_layout) if event.certificate_layout else {}
     # Trình thiết kế luôn nhận y = tâm dọc chữ (layout cũ được quy đổi, xem to_middle_anchor)
     certificate_layout = to_middle_anchor(certificate_layout) if isinstance(certificate_layout, dict) else {}
@@ -158,6 +160,8 @@ def _event_payload(event):
         "hinh_width": event_images.event_image(event)["width"] if event.hinh else None,
         "hinh_height": event_images.event_image(event)["height"] if event.hinh else None,
         "mo_ta": event.mo_ta,
+        # Chương trình / câu hỏi riêng / công tắc bộ câu hỏi chung (chỉ có khi nơi gọi đã nạp, xem load_admin_content)
+        **(content or {}),
         "dia_diem": event.dia_diem,
         "co_so": event.co_so,
         "so_luong_toi_da": event.so_luong_toi_da,
@@ -261,9 +265,10 @@ def don_vi_page():
 @access(perm.ADMIN_AREA)
 def events_page():
     events = Event.query.order_by(Event.ngay_bat_dau.desc()).all()
+    content_by_event = load_admin_content([event.id for event in events])
     return render_template(
         "admin/index.html",
-        events=[_event_payload(event) for event in events],
+        events=[_event_payload(event, content_by_event.get(event.id)) for event in events],
         co_so_choices=CO_SO_CHOICES,
     )
 
@@ -1635,6 +1640,7 @@ def bulk_delete_don_vi():
 
 @admin_bp.post("/api/admin/events")
 @access(perm.EVENT_MANAGE)
+@csrf_protect
 def create_event():
     payload = request.get_json(silent=True) or request.form
     ten_su_kien = (payload.get("ten_su_kien") or "").strip()
@@ -1691,6 +1697,11 @@ def create_event():
     except ValueError as error:
         return jsonify({"success": False, "message": str(error)}), 400
 
+    try:
+        content = validate_content(payload, ngay_bat_dau, ngay_ket_thuc)
+    except ContentError as error:
+        return jsonify({"success": False, "message": str(error)}), 400
+
     event = Event(
         ten_su_kien=ten_su_kien,
         hinh=(payload.get("hinh") or "").strip() or None,
@@ -1717,15 +1728,18 @@ def create_event():
     db.session.add(event)
     db.session.flush()
     _save_manual_count(event.id, so_nhap_tay)
+    apply_content(event.id, content)        # cùng transaction với sự kiện: lỗi ở đâu cũng rollback hết
     db.session.commit()
     log_action("event.create", "event", event.id,
                {"ten_su_kien": event.ten_su_kien, **({"so_dang_ky_nhap_tay": so_nhap_tay} if da_to_chuc else {})})
-    return jsonify({"success": True, "message": "Đã tạo sự kiện mới.", "data": _event_payload(event)})
+    return jsonify({"success": True, "message": "Đã tạo sự kiện mới.",
+                    "data": _event_payload(event, load_admin_content([event.id])[event.id])})
 
 
 @admin_bp.put("/api/admin/events/<int:event_id>")
 @admin_bp.patch("/api/admin/events/<int:event_id>")
 @access(perm.EVENT_MANAGE)
+@csrf_protect
 @audited("event.update", "event", "event_id")
 def update_event(event_id):
     event = Event.query.get_or_404(event_id)
@@ -1776,6 +1790,11 @@ def update_event(event_id):
     except ValueError as error:
         return jsonify({"success": False, "message": str(error)}), 400
 
+    try:
+        content = validate_content(payload, ngay_bat_dau, ngay_ket_thuc, event_id=event.id)
+    except ContentError as error:
+        return jsonify({"success": False, "message": str(error)}), 400
+
     event.ten_su_kien = ten_su_kien
     if "hinh" in payload:
         new_hinh = (payload.get("hinh") or "").strip() or None
@@ -1800,8 +1819,10 @@ def update_event(event_id):
     event.updated_at = datetime.utcnow()
     event.updated_by = get_current_admin().id   # ai sửa gần nhất
     _save_manual_count(event.id, so_nhap_tay)
+    apply_content(event.id, content)        # cùng transaction với sự kiện
     db.session.commit()
-    return jsonify({"success": True, "message": "Đã cập nhật sự kiện.", "data": _event_payload(event)})
+    return jsonify({"success": True, "message": "Đã cập nhật sự kiện.",
+                    "data": _event_payload(event, load_admin_content([event.id])[event.id])})
 
 
 @admin_bp.post("/api/admin/events/<int:event_id>/image")
@@ -2216,24 +2237,3 @@ def export_csv():
     response.headers["Content-Disposition"] = "attachment; filename=checkin_report.csv"
     return response
 
-
-@admin_bp.post("/admin/reset")
-@access(perm.SYSTEM_RESET)
-@audited("system.reset", skip=lambda: False)
-def reset_data():
-    payload = request.get_json(silent=True) or request.form
-    confirmed = str(payload.get("confirm", "")).lower() in {"1", "true", "yes", "on"}
-    if not confirmed:
-        return jsonify({"success": False, "message": "Chưa xác nhận xóa dữ liệu."}), 400
-
-    # File chứng chỉ (có họ tên) xoá theo dữ liệu, không để sót lại trên đĩa
-    certificate_paths = [path for path in (get_certificate_file_path(item) for item in Certificate.query.all()) if path]
-    db.session.query(EmailLog).delete()
-    db.session.query(Certificate).delete()
-    db.session.query(CheckinRecord).delete()
-    db.session.query(CheckIn).delete()
-    db.session.query(Registration).delete()
-    db.session.commit()
-    for path in certificate_paths:
-        path.unlink(missing_ok=True)
-    return jsonify({"success": True, "message": "Đã xóa toàn bộ dữ liệu đăng ký, check-in và chứng nhận."})

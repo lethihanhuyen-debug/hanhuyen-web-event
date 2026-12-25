@@ -1,66 +1,64 @@
 ﻿{% extends 'base.html' %}
 {% from '_event_media.html' import event_media %}
 {% block title %}{{ 'Đăng ký' if selected_event else 'Trang chủ' }} | Event Check-in{% endblock %}
-{% block head %}{% if not selected_event %}<link rel="stylesheet" href="{{ url_for('static', filename='register-theme/home.css') }}">{% endif %}{% endblock %}
-{% block body_class %}{% if not selected_event %}cm-home{% endif %}{% endblock %}
+{% block head %}{% if not selected_event %}<link rel="stylesheet" href="{{ url_for('static', filename='register-theme/home.css') }}">{% else %}
+  {# Open Graph: xem trước đẹp khi chia sẻ link (mô tả lấy từ mô tả sự kiện, ảnh là link tuyệt đối) #}
+  <meta name="description" content="{{ og.description }}">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Event Check-in">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:title" content="{{ og.title }}">
+  <meta property="og:description" content="{{ og.description }}">
+  <meta property="og:url" content="{{ og.url }}">
+  <meta property="og:image" content="{{ og.image }}">
+  <meta name="twitter:card" content="summary_large_image">
+{% endif %}{% endblock %}
+{% block body_class %}{% if not selected_event %}cm-home{% else %}event-detail-page{% endif %}{% endblock %}
 {% block nav_extra %}{% if not selected_event %}<li><a href="#su-kien">Sự kiện</a></li>{% endif %}{% endblock %}
 
 {% block content %}
 {% if not selected_event %}
 {% set icons = url_for('static', filename='register-theme/icons.svg') %}
-<div class="cm-hero-zone">
-<div class="cm-hero-zone__bg" aria-hidden="true"><i class="cm-blob cm-blob--yellow"></i><i class="cm-blob cm-blob--pink"></i><i class="cm-blob cm-blob--teal"></i><i class="cm-blob cm-blob--violet"></i></div>
-<section class="cm-hero">
-  <div class="cm-hero__copy">
-    <div class="cm-kicker">Vui vẻ - Hòa nhã - Tận tình - Chu đáo</div>
-    <h1 class="cm-hero__title">Khám phá <span class="cm-grad">sự kiện</span> tại CILM</h1>
-    <p>Khám phá các hoạt động dành cho sinh viên, giảng viên và cộng đồng Trường Đại học Khoa học Xã hội và Nhân văn.</p>
-    <div class="cm-hero__actions"><a class="cm-btn cm-btn--primary" id="heroCta" href="{{ hero_events[0].link if hero_events else '#su-kien' }}">Khám phá sự kiện</a><a class="cm-textlink" href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer">Tìm hiểu về thư viện</a></div>
-    <div class="cm-hero__note"><span class="cm-icon"><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg></span><span>Dễ dàng tìm kiếm và đăng ký hoạt động phù hợp.</span></div>
-  </div>
-  {% if hero_events %}
-  <div class="cm-hero__visual">
-    <article class="cm-feature" aria-label="{{ hero_label|lower|capitalize }}">
-      <div class="cm-feature__head">
-        <div class="cm-feature__brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>SỰ KIỆN CILM</span></div>
-        <span class="cm-feature__label">{{ hero_label }}</span>
-      </div>
-      {# Băng chiếu: tối đa 3 sự kiện, ưu tiên đang diễn ra > sắp diễn ra > (chỉ khi không có hai loại đó) vừa kết thúc; xem register_controller._hero_events #}
-<div class="hero-slider" id="heroSlider">
-  {% for event in hero_events %}
-    {# Chỉ hiện ảnh (đủ, contain, trên nền mờ); bấm vào ảnh mở trang đăng ký của sự kiện #}
-    <a class="hero-slide{% if loop.first %} is-active{% endif %}" data-slide="{{ loop.index0 }}" href="{{ event.link }}"
-       aria-label="Đăng ký: {{ event.title }}"{% if not loop.first %} tabindex="-1"{% endif %}>
-      {{ event_media(event, 'hero', alt='Hình sự kiện ' ~ event.title, lazy=not loop.first, date_text=event.date_text) }}
-      <span class="hero-slide__info">
-        <span class="hero-slide__text">
-          {# Sự kiện đã qua: nhãn "SỰ KIỆN VỪA QUA" ở góc trên đã nói rõ, không lặp lại "Đã kết thúc" #}
-          {% if event.status != 'ended' %}<span class="cm-status cm-status--{{ event.status }}">
-            {%- if event.status == 'upcoming' %}Sắp diễn ra{% else %}Đang diễn ra{% endif -%}
-          </span>{% endif %}
-          <strong class="hero-slide__title">{{ event.title }}</strong>
-          <span class="hero-slide__foot">
-            <span class="hero-slide__meta">
-              <span><svg aria-hidden="true"><use href="{{ icons }}#calendar"></use></svg> {{ event.date_text }}</span>
-              {% if event.place %}<span><svg aria-hidden="true"><use href="{{ icons }}#pin"></use></svg> {{ event.place }}</span>{% endif %}
-            </span>
-            <span class="hero-slide__cta">Xem chi tiết</span>
-          </span>
-        </span>
-      </span>
-    </a>
-  {% endfor %}
-
-  {% if hero_events|length > 1 %}
-    {# Chấm chuyển slide nằm đè lên mép dưới ảnh (không có mũi tên) #}
-    <div class="hero-slider__dots" id="heroDots">
-      {% for event in hero_events %}
-        <button type="button" class="hero-slider__dot{% if loop.first %} is-active{% endif %}" data-goto="{{ loop.index0 }}" aria-label="Banner {{ loop.index }}/{{ hero_events|length }}: {{ event.title }}"{% if loop.first %} aria-current="true"{% endif %}></button>
-      {% endfor %}
+{# Banner: ảnh nền rộng hết màn hình (admin tải ở /admin/home-banner; chưa có thì nền xanh) + chữ trắng bên trái + thẻ sự kiện nổi bật
+   bên phải. Chỉ thẻ đổi nội dung khi chuyển sự kiện; KHÔNG tự chạy. Quy tắc chọn sự kiện nổi bật: register_controller._hero_events #}
+<section class="cm-banner{% if home_banner %} has-image{% endif %}" id="homeBanner">
+  <div class="cm-banner__bg" aria-hidden="true">{% if home_banner %}<img src="{{ home_banner.url }}" alt="" fetchpriority="high" decoding="async">{% endif %}</div>
+  <div class="cm-banner__inner">
+    <div class="cm-banner__copy">
+      <p class="cm-banner__kicker">Vui vẻ - Hòa nhã - Tận tình - Chu đáo</p>
+      <h1 class="cm-banner__title">Khám phá <span class="cm-grad">sự kiện</span> tại CILM</h1>
+      <div class="cm-banner__actions"><a class="cm-btn cm-btn--outline" id="heroCta" href="{{ hero_events[0].link if hero_events else '#su-kien' }}">Khám phá sự kiện</a><a class="cm-textlink" href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer">Tìm hiểu về thư viện</a></div>
     </div>
-  {% endif %}
-</div>
-    </article>
+    {% if hero_events %}
+    <div class="cm-hcard" role="region" aria-roledescription="carousel" aria-label="{{ hero_label|lower|capitalize }}">
+      <p class="cm-hcard__label">{{ hero_label }}</p>
+      <div class="cm-slides" id="heroSlider" aria-live="polite">
+        {% for event in hero_events %}
+        <a class="cm-slide{% if loop.first %} is-active{% endif %}" data-slide="{{ loop.index0 }}" href="{{ event.link }}"{% if not loop.first %} tabindex="-1" aria-hidden="true"{% endif %}
+           aria-label="{{ event.title }} - xem chi tiết ({{ loop.index }}/{{ hero_events|length }})">
+          <strong class="cm-slide__title">{{ event.title }}</strong>
+          <span class="cm-slide__row">
+            <span class="cm-date"><span class="cm-date__dow">{{ event.weekday }}</span><span class="cm-date__day">{{ event.day }}</span><span class="cm-date__mon">{{ event.month }}</span></span>
+            <ul class="cm-slide__info">
+              {% if event.time_text %}<li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>{{ event.time_text }}</span></li>{% endif %}
+              {% if event.place %}<li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>{{ event.place }}</span></li>{% endif %}
+              {% if event.slots %}<li><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="9" cy="8" r="3.2"></circle><path d="M3 20c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"></path><path d="M16 5.2a3.2 3.2 0 0 1 0 5.6M18 14.8c1.8.7 3 2.4 3 5.2"></path></svg><span>{{ event.slots }}</span></li>{% endif %}
+            </ul>
+          </span>
+          <span class="cm-slide__cta">Xem chi tiết</span>
+        </a>
+        {% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% if hero_events|length > 1 %}
+  <div class="cm-nav">
+  <button type="button" class="cm-arrow cm-arrow--prev" id="heroPrev" aria-label="Sự kiện trước"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m15 5-7 7 7 7"></path></svg></button>
+  <button type="button" class="cm-arrow cm-arrow--next" id="heroNext" aria-label="Sự kiện sau"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9 5 7 7-7 7"></path></svg></button>
+  <div class="cm-dots" id="heroDots" role="group" aria-label="Chọn sự kiện nổi bật">
+    {% for event in hero_events %}<button type="button" class="cm-dot{% if loop.first %} is-active{% endif %}" data-goto="{{ loop.index0 }}" aria-label="Sự kiện {{ loop.index }}/{{ hero_events|length }}: {{ event.title }}"{% if loop.first %} aria-current="true"{% endif %}></button>{% endfor %}
+  </div>
   </div>
   {% endif %}
 </section>
@@ -74,7 +72,6 @@
     <span><strong>{{ title }}</strong><span class="cm-strip__text">{{ text }}</span></span>
   </div>
   {% endfor %}
-</div>
 </div>
 
 <section class="cm-events" id="su-kien">
@@ -114,38 +111,90 @@
 </section>
 {% endif %}
 
-<section class="admin-panel" id="events">
-  <div class="panel-head">
-    <div>
-      {% if selected_event %}
-        <a class="btn btn--back register-back" href="{{ url_for('register.index') }}">← Quay lại</a>
-        <h1>{{ selected_event.ten_su_kien }}</h1>
-        <p class="muted">
-          {%- if selected_event.co_so and selected_event.dia_diem -%}
-            {{ selected_event.co_so }} — {{ selected_event.dia_diem }}
-          {%- elif selected_event.co_so -%}
-            {{ selected_event.co_so }}
-          {%- else -%}
-            {{ selected_event.dia_diem or 'Chưa có địa điểm' }}
-          {%- endif %}
-          - Diễn ra {{ selected_event.ngay_bat_dau.strftime('%d/%m/%Y %H:%M') if selected_event.ngay_bat_dau else '' }}
-          {% if selected_event.ngay_ket_thuc %} - {{ selected_event.ngay_ket_thuc.strftime('%d/%m/%Y %H:%M') }}{% endif %}
-        </p>
-        {% if selected_event.manual_registration_count is not none %}
-        <p class="muted">Số người đăng ký: {{ selected_event.registration_count }}</p>
+<section class="admin-panel{% if selected_event %} detail-page{% endif %}" id="events">
+{% if selected_event %}
+  {% set reg_block = selected_event.registration_block_reason %}
+  {% set img = event_image(selected_event) %}
+  <a class="btn btn--back register-back" href="{{ url_for('register.index') }}">← Quay lại</a>
+  {# Máy tính (>=1024px): cột trái 42% thông tin + ảnh + nội dung, cột phải 58% form. Nhỏ hơn: một cột theo thứ tự
+     tên, thông tin, ảnh, form, giới thiệu, chương trình, câu hỏi (cột trái dùng display: contents để form chen vào giữa). #}
+  <div class="detail-layout{% if not img.is_default %} detail-layout--media{% endif %}">
+    {# Ảnh to như trước (cả bề ngang); không có ảnh thì bỏ hẳn vùng ảnh (không hiện hình lịch thay thế) #}
+    {% if not img.is_default %}<div class="detail-media">{{ event_media(selected_event, 'detail', alt='Hình sự kiện ' ~ selected_event.ten_su_kien, lazy=false) }}</div>{% endif %}
+    <div class="detail-left" id="detailLeft">
+      <div class="detail-top">
+        {% set st = selected_event.computed_status %}
+        <span class="detail-status detail-status--{{ st }}">{{ 'Đã kết thúc' if st == 'ended' else ('Đang diễn ra' if st == 'ongoing' else 'Sắp diễn ra') }}</span>
+        <h1 class="detail-title">{{ selected_event.ten_su_kien }}</h1>
+      <ul class="detail-info">
+        {% if info.range %}
+        <li><svg class="detail-info__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg><span>{{ info.range }}</span></li>
         {% else %}
-        <p class="muted">
-          Đăng ký {{ selected_event.thoi_gian_mo_dang_ky.strftime('%d/%m/%Y %H:%M') if selected_event.thoi_gian_mo_dang_ky else '' }} - {{ selected_event.thoi_gian_dong_dang_ky.strftime('%d/%m/%Y %H:%M') if selected_event.thoi_gian_dong_dang_ky else '' }}
-        </p>
-        <p class="muted">
-          Đã đăng ký: {{ selected_event.registration_count }} / {{ selected_event.so_luong_toi_da or 'Không giới hạn' }}
-        </p>
+        {% if info.date %}<li><svg class="detail-info__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="16" rx="2"></rect><path d="M8 3v4M16 3v4M3 10h18"></path></svg><span>{{ info.date }}</span></li>{% endif %}
+        {% if info.time %}<li><svg class="detail-info__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>{{ info.time }}</span></li>{% endif %}
         {% endif %}
-      {% endif %}
+        {% if info.place %}<li><svg class="detail-info__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>{{ info.place }}</span></li>{% endif %}
+      </ul>
+        {# Khối thông tin: mỗi ý một dòng, icon trang trí (aria-hidden). Dòng thiếu dữ liệu thì không hiện. #}
+        <div class="detail-actions">
+          {% if calendar_ok %}
+          <a class="btn btn--ghost" href="{{ google_calendar_url }}" target="_blank" rel="noopener noreferrer">Thêm vào lịch</a>
+          {% endif %}
+          <button type="button" class="btn btn--ghost" id="shareBtn" data-url="{{ og.url }}" data-title="{{ og.title }}" data-text="{{ og.description }}" aria-label="Chia sẻ sự kiện" title="Chia sẻ"><svg class="share-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"></path><path d="M12 15V4"></path><path d="m7.5 8.5 4.5-4.5 4.5 4.5"></path></svg></button>
+          <span class="detail-actions__status" id="shareStatus" role="status" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="detail-rest">
+        {% if selected_event.mo_ta %}
+        <section class="detail-section" aria-labelledby="secGioiThieu">
+          <h2 id="secGioiThieu">Giới thiệu</h2>
+          <p class="detail-text">{{ selected_event.mo_ta }}</p>
+        </section>
+        {% endif %}
+        {% if content.chuong_trinh %}
+        <section class="detail-section" aria-labelledby="secChuongTrinh">
+          <h2 id="secChuongTrinh">Chương trình</h2>
+          {% for group in content.chuong_trinh %}
+            {% if multi_day and group.ngay %}<h3 class="timeline__day">{{ group.ngay.strftime('%d/%m/%Y') }}</h3>{% endif %}
+            <ol class="timeline">
+              {% for row in group.dong %}
+              <li class="timeline__item">
+                <span class="timeline__time">{{ row.gio_bat_dau }}{% if row.gio_ket_thuc %} – {{ row.gio_ket_thuc }}{% endif %}</span>
+                <span class="timeline__body">
+                  <strong>{{ row.noi_dung }}</strong>
+                  {% if row.dien_gia %}<span class="timeline__speaker">{{ row.dien_gia }}</span>{% endif %}
+                </span>
+              </li>
+              {% endfor %}
+            </ol>
+          {% endfor %}
+        </section>
+        {% endif %}
+        {% if content.faq %}
+        <section class="detail-section" aria-labelledby="secFaq">
+          <h2 id="secFaq">Câu hỏi thường gặp</h2>
+          <div class="faq-list">
+            {% for item in content.faq %}
+            <details class="faq-item">
+              <summary>{{ item.cau_hoi }}</summary>
+              <p class="detail-text">{{ item.tra_loi }}</p>
+            </details>
+            {% endfor %}
+          </div>
+        </section>
+        {% endif %}
+      </div>
     </div>
+    <aside class="detail-aside" id="detailAside" aria-label="Đăng ký tham gia">
+      {% include 'register/_register_card.html' %}
+    </aside>
   </div>
-
-  {% if not selected_event %}
+  {% if reg_block is none %}
+  {# Thanh cố định chỉ hiện trên điện thoại (CSS), tự ẩn khi form đã hiện (event-detail.js) #}
+  <div class="reg-sticky" id="regSticky"><a class="btn btn--primary btn--full" href="#registerForm" data-register-cta>Đăng ký tham gia</a></div>
+  {% endif %}
+{% else %}
+  <div class="panel-head"><div></div></div>
     <div class="cm-week" id="eventWeek">
       <div class="cm-week__head">
         <button type="button" class="cm-week__nav" id="weekPrev" aria-label="Tuần trước">&#8249;</button>
@@ -173,71 +222,7 @@
       <p class="muted">Thử đổi từ khoá, bỏ bớt bộ lọc hoặc chọn ngày khác.</p>
       <button type="button" class="btn btn--ghost" id="eventEmptyClear">Xóa bộ lọc</button>
     </div>
-  {% else %}
-    {{ event_media(selected_event, 'detail', alt='Hình sự kiện ' ~ selected_event.ten_su_kien, lazy=false) }}
-    {% if not selected_event.is_registration_open %}
-      <div class="form-card">
-        <p class="muted">{{ selected_event.registration_block_reason }}</p>
-      </div>
-    {% else %}
-    <div class="form-card">
-      <div id="registerMessage" class="message" tabindex="-1" hidden></div>
-      <form id="registerForm" class="form-grid" novalidate>
-        <input type="hidden" name="event_id" id="event_id" value="{{ selected_event.id }}">
-        <label>
-          <span>Mã số (cán bộ/sinh viên)</span>
-          <input type="text" name="ma_cbsv" id="ma_cbsv" placeholder="Nhập mã số cán bộ/sinh viên" required>
-        </label>
-        <label>
-          <span>Họ tên</span>
-          <input type="text" name="ho_ten" id="ho_ten" placeholder="Họ và tên" pattern="[^0-9]*" title="Họ tên không được chứa chữ số" required>
-        </label>
-        <label>
-          <span>Đơn vị (phòng/ban/viện/trung tâm/khoa)</span>
-          {# Dòng gợi ý không chọn được (disabled): người dùng PHẢI tự chọn, không lưu nhầm đơn vị đầu danh sách #}
-          <select name="don_vi" id="don_vi"{% if don_vi_items %} required{% endif %}>
-            <option value="" disabled selected hidden>— Chọn đơn vị —</option>
-            {% for item in don_vi_items %}
-              <option value="{{ item.id }}">{{ item.ten_don_vi }}</option>
-            {% endfor %}
-          </select>
-        </label>
-        <label>
-          <span>Đối tượng</span>
-          {# Lưu vào cột users.chuc_vu; server chỉ nhận đúng 3 giá trị này (register_controller.DOI_TUONG_CHOICES) #}
-          <select name="chuc_vu" id="chuc_vu" required>
-            <option value="" disabled selected hidden>— Chọn đối tượng —</option>
-            <option value="Cán bộ">Cán bộ</option>
-            <option value="Sinh viên">Sinh viên</option>
-            <option value="Ngoài trường">Ngoài trường</option>
-          </select>
-        </label>
-        <label>
-          <span>SĐT</span>
-          <input type="text" name="so_dien_thoai" id="so_dien_thoai" placeholder="Số điện thoại" pattern="\d{9,11}" title="Số điện thoại chỉ gồm 9-11 chữ số">
-        </label>
-        <label>
-          <span>Email</span>
-          <input type="email" name="email" id="email" placeholder="Email" required>
-        </label>
-        {# Ô bẫy chống đăng ký tự động: ẩn bằng CSS (.hp-field), KHÔNG dùng display:none/hidden trong HTML; người dùng
-           thật không thấy, không Tab tới được. Có giá trị -> server giả vờ thành công nhưng không lưu. #}
-        <div class="hp-field" aria-hidden="true">
-          <label for="ghi_chu_noi_bo">Để trống ô này</label>
-          <input type="text" name="ghi_chu_noi_bo" id="ghi_chu_noi_bo" tabindex="-1" autocomplete="off" value="">
-        </div>
-        {% if selected_event.cho_phep_cau_hoi %}
-        <label class="field-wide question-field">
-          <span>{{ selected_event.question_title }} <em class="question-field__optional">(không bắt buộc)</em></span>
-          <textarea name="cau_hoi" id="cau_hoi" rows="4" placeholder="Nhập câu hỏi của bạn (có thể bỏ trống)"></textarea>
-          <small class="question-field__counter" id="cauHoiCounter" aria-live="polite">0/1000</small>
-        </label>
-        {% endif %}
-        <button class="btn btn--primary btn--full" type="submit">Gửi đăng ký</button>
-      </form>
-    </div>
-    {% endif %}
-  {% endif %}
+{% endif %}
 </section>
 {% if not selected_event %}
 <section class="cm-about" id="gioi-thieu">
@@ -284,59 +269,53 @@
     }
   }
 
-  // ---------- Hero slider: tự chuyển + chấm ----------
+  // ---------- Banner: chuyển sự kiện bằng mũi tên / chấm / bàn phím / vuốt; KHÔNG tự chạy ----------
   const slider = document.getElementById('heroSlider');
   if (slider) {
     const heroCta = document.getElementById('heroCta');
-    const slides = Array.from(slider.querySelectorAll('.hero-slide'));
-    const dots = Array.from(slider.querySelectorAll('.hero-slider__dot'));
+    const slides = Array.from(slider.querySelectorAll('.cm-slide'));
+    const dots = Array.from(document.querySelectorAll('#heroDots .cm-dot'));
     let current = 0;
-    let timer = null;
 
     function goTo(index) {
       current = (index + slides.length) % slides.length;
       slides.forEach((slide, i) => {
         slide.classList.toggle('is-active', i === current);
-        if (i === current) slide.removeAttribute('tabindex'); else slide.setAttribute('tabindex', '-1');  // Tab chỉ vào slide đang hiện
+        if (i === current) { slide.removeAttribute('tabindex'); slide.removeAttribute('aria-hidden'); }
+        else { slide.setAttribute('tabindex', '-1'); slide.setAttribute('aria-hidden', 'true'); }   // Tab chỉ vào thẻ đang hiện
       });
       dots.forEach((dot, i) => {
         dot.classList.toggle('is-active', i === current);
         if (i === current) dot.setAttribute('aria-current', 'true'); else dot.removeAttribute('aria-current');
       });
-      // Nút "Khám phá sự kiện" dẫn tới sự kiện đang hiện trên banner
+      // Nút "Khám phá sự kiện" dẫn tới sự kiện đang hiện trên thẻ
       if (heroCta) heroCta.setAttribute('href', slides[current].getAttribute('href'));
     }
 
-    // Tự chuyển chỉ chạy khi chuột/bàn phím không ở trong banner và hệ điều hành không bật "giảm chuyển động"
-    // (khi đó không tự chuyển, người dùng vẫn bấm chấm để xem slide khác).
-    const reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-    let userPaused = reduceMotion.matches;
-    let hovering = false;
-    let focusing = false;
-
-    function stopAutoplay() {
-      if (timer) { clearInterval(timer); timer = null; }
-    }
-
-    function restartAutoplay() {
-      stopAutoplay();
-      if (userPaused || hovering || focusing) return;
-      timer = setInterval(() => goTo(current + 1), 6000);
-    }
-
-    // Chấm chỉ được render khi có > 1 slide (xem index.html); 1 slide thì không cần tự chuyển.
     if (slides.length > 1) {
-      dots.forEach((dot) => dot.addEventListener('click', () => { goTo(Number(dot.dataset.goto)); restartAutoplay(); }));
-      slider.addEventListener('mouseenter', () => { hovering = true; stopAutoplay(); });
-      slider.addEventListener('mouseleave', () => { hovering = false; restartAutoplay(); });
-      slider.addEventListener('focusin', () => { focusing = true; stopAutoplay(); });
-      slider.addEventListener('focusout', (event) => {
-        if (!slider.contains(event.relatedTarget)) { focusing = false; restartAutoplay(); }
-      });
-      if (reduceMotion.addEventListener) reduceMotion.addEventListener('change', (event) => {
-        userPaused = event.matches; restartAutoplay();
-      });
-      restartAutoplay();
+      document.getElementById('heroPrev')?.addEventListener('click', () => goTo(current - 1));
+      document.getElementById('heroNext')?.addEventListener('click', () => goTo(current + 1));
+      dots.forEach((dot) => dot.addEventListener('click', () => goTo(Number(dot.dataset.goto))));
+      // Bàn phím: mũi tên trái/phải khi đang ở trên thẻ hoặc chấm
+      const arrowKeys = (event) => {
+        if (event.key === 'ArrowLeft') { goTo(current - 1); event.preventDefault(); }
+        else if (event.key === 'ArrowRight') { goTo(current + 1); event.preventDefault(); }
+      };
+      slider.addEventListener('keydown', arrowKeys);
+      document.getElementById('heroDots')?.addEventListener('keydown', arrowKeys);
+      // Vuốt ngang trên điện thoại
+      let startX = 0, startY = 0, swiped = false;
+      slider.addEventListener('touchstart', (event) => { startX = event.touches[0].clientX; startY = event.touches[0].clientY; }, { passive: true });
+      slider.addEventListener('touchend', (event) => {
+        const dx = event.changedTouches[0].clientX - startX;
+        const dy = event.changedTouches[0].clientY - startY;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+          swiped = true;                                       // cú vuốt không được tính là bấm vào link của thẻ
+          setTimeout(() => { swiped = false; }, 400);
+          goTo(current + (dx < 0 ? 1 : -1));
+        }
+      }, { passive: true });
+      slider.addEventListener('click', (event) => { if (swiped) { event.preventDefault(); swiped = false; } }, true);
     }
   }
 
@@ -587,6 +566,7 @@
 </script>
 {% endif %}
 {% if selected_event %}
+<script src="{{ url_for('static', filename='js/event-detail.js') }}" defer></script>
 <script>
 (function () {
   const form = document.getElementById('registerForm');
@@ -605,6 +585,7 @@
     message.className = 'message message--' + type;
     message.setAttribute('role', type === 'error' ? 'alert' : 'status');   // đọc ngay cho người dùng trình đọc màn hình
     message.textContent = text;
+    if (type === 'error' && cauHoiInput && cauHoiInput.value.trim()) openQuestion(true);
     if (type === 'error') { message.focus(); message.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
 
@@ -647,6 +628,7 @@
   }
 
   function showErrorSummary(problems) {
+    if (cauHoiInput && cauHoiInput.value.trim()) openQuestion(true);   // đã nhập câu hỏi thì giữ ô mở khi form báo lỗi
     message.hidden = false;
     message.className = 'message message--error';
     message.setAttribute('role', 'alert');
@@ -689,9 +671,25 @@
     cauHoiCounter.textContent = `${count}/${QUESTION_MAX}`;
     cauHoiCounter.classList.toggle('is-limit', count >= QUESTION_MAX);
   }
+  // Ô câu hỏi thu gọn thành một dòng "+ Gửi câu hỏi...": bấm mới mở; tự mở khi đã có nội dung hoặc khi gửi bị báo lỗi
+  const questionToggle = document.getElementById('questionToggle');
+  const questionBox = document.getElementById('questionBox');
+  function openQuestion(open) {
+    if (!questionToggle) return;
+    questionBox.hidden = !open;
+    questionToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if (questionToggle) {
+    questionToggle.addEventListener('click', () => {
+      const open = questionBox.hidden;
+      openQuestion(open);
+      if (open) cauHoiInput.focus();
+    });
+  }
   if (cauHoiInput) {
     cauHoiInput.addEventListener('input', updateQuestionCounter);
     updateQuestionCounter();
+    if (cauHoiInput.value.trim()) openQuestion(true);
   }
 
   form.addEventListener('submit', async (event) => {
@@ -729,7 +727,7 @@
       }
       showMessage(result.message, 'success');
       form.reset();
-      if (cauHoiInput) updateQuestionCounter();
+      if (cauHoiInput) { updateQuestionCounter(); openQuestion(false); }
       eventInput.value = payload.event_id;
       maInput.focus();
     } catch (error) {

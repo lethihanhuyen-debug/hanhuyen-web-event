@@ -3,7 +3,7 @@
 Ba vai trò (từ thấp đến cao):
 - staff        : nhân viên check-in. Xem sự kiện/người đăng ký (ẩn thông tin liên lạc) và check-in.
 - admin        : quản lý sự kiện, check-in, chứng chỉ, xuất dữ liệu, đơn vị, quay số. KHÔNG xóa sự kiện,
-                 KHÔNG quản lý tài khoản, KHÔNG xem nhật ký, KHÔNG dùng /admin/reset.
+                 KHÔNG quản lý tài khoản, KHÔNG xem nhật ký.
 - super_admin  : toàn quyền.
 
 Mỗi route được khai báo MỘT mức truy cập (bước b sẽ gắn vào toàn bộ route):
@@ -61,7 +61,6 @@ REPORT_MANAGE = "report.manage"            # nhập/sửa số liệu báo cáo 
 
 # Quyền thêm của super_admin.
 EVENT_DELETE = "event.delete"              # xóa sự kiện
-SYSTEM_RESET = "system.reset"              # /admin/reset: xóa toàn bộ dữ liệu
 ACCOUNT_MANAGE = "account.manage"          # quản lý tài khoản, đổi vai trò, đặt lại mật khẩu
 AUDIT_VIEW = "audit.view"                  # xem nhật ký hoạt động
 EFFECT_MANAGE = "effect.manage"            # hiệu ứng theo mùa ở trang chủ
@@ -89,7 +88,6 @@ _ADMIN_EXTRA = frozenset({
 
 _SUPER_ADMIN_EXTRA = frozenset({
     EVENT_DELETE,
-    SYSTEM_RESET,
     ACCOUNT_MANAGE,
     AUDIT_VIEW,
     EFFECT_MANAGE,

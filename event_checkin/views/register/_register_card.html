@@ -1,0 +1,83 @@
+{# Khung đăng ký (cột phải): tiêu đề, hạn đăng ký, form; hoặc khung trạng thái khi chưa mở / hết hạn / đủ chỗ. Nhận reg_block, reg_info từ trang chi tiết. #}
+{% macro reg_meta(info, blocked) %}
+  {%- if (info.deadline and not blocked) or info.opens or info.slots -%}
+  <ul class="reg-meta">
+    {% if info.opens %}<li>{{ info.opens }}</li>{% endif %}
+    {% if info.deadline and not blocked %}<li>{{ info.deadline }}</li>{% endif %}
+    {% if info.slots %}<li>{{ info.slots }}</li>{% endif %}
+  </ul>
+  {%- endif -%}
+{% endmacro %}
+{% if reg_block is not none %}
+<div class="form-card reg-card reg-card--status" id="registerStatusCard">
+  <h2 class="reg-card__title">Đăng ký tham gia</h2>
+  <p class="reg-card__status" role="status">{{ reg_block }}</p>
+  {{ reg_meta(reg_info, true) }}
+</div>
+{% else %}
+<div class="form-card reg-card" id="registerCard">
+  <h2 class="reg-card__title">Đăng ký tham gia</h2>
+  {{ reg_meta(reg_info, false) }}
+  <div id="registerMessage" class="message" tabindex="-1" hidden></div>
+  <form id="registerForm" class="form-grid" novalidate>
+    <input type="hidden" name="event_id" id="event_id" value="{{ selected_event.id }}">
+    {# Dấu * theo quy tắc đang có: server bắt buộc mã, họ tên, email, đối tượng; trang này còn bắt chọn đơn vị khi có danh sách đơn vị #}
+    <label>
+      <span>Mã số CB/SV <b class="req" aria-hidden="true">*</b></span>
+      <input type="text" name="ma_cbsv" id="ma_cbsv" placeholder="Nhập mã số" autocomplete="off" required>
+    </label>
+    <label>
+      <span>Họ tên <b class="req" aria-hidden="true">*</b></span>
+      <input type="text" name="ho_ten" id="ho_ten" placeholder="Họ và tên" autocomplete="name" pattern="[^0-9]*" title="Họ tên không được chứa chữ số" required>
+    </label>
+    <label class="field-wide">
+      <span>Đơn vị{% if don_vi_items %} <b class="req" aria-hidden="true">*</b>{% endif %}</span>
+      {# Dòng gợi ý không chọn được (disabled): người dùng PHẢI tự chọn, không lưu nhầm đơn vị đầu danh sách #}
+      <select name="don_vi" id="don_vi"{% if don_vi_items %} required{% endif %}>
+        <option value="" disabled selected hidden>— Chọn đơn vị —</option>
+        {% for item in don_vi_items %}
+          <option value="{{ item.id }}">{{ item.ten_don_vi }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Đối tượng <b class="req" aria-hidden="true">*</b></span>
+      {# Lưu vào cột users.chuc_vu; server chỉ nhận đúng 3 giá trị này (register_controller.DOI_TUONG_CHOICES) #}
+      <select name="chuc_vu" id="chuc_vu" required>
+        <option value="" disabled selected hidden>— Chọn đối tượng —</option>
+        <option value="Cán bộ">Cán bộ</option>
+        <option value="Sinh viên">Sinh viên</option>
+        <option value="Ngoài trường">Ngoài trường</option>
+      </select>
+    </label>
+    <label>
+      <span>Số điện thoại</span>
+      <input type="tel" inputmode="tel" name="so_dien_thoai" id="so_dien_thoai" placeholder="Số điện thoại" autocomplete="tel" pattern="\d{9,11}" title="Số điện thoại chỉ gồm 9-11 chữ số">
+    </label>
+    <label class="field-wide">
+      <span>Email <b class="req" aria-hidden="true">*</b></span>
+      <input type="email" inputmode="email" name="email" id="email" placeholder="Email" autocomplete="email" required>
+    </label>
+    {# Ô bẫy chống đăng ký tự động: ẩn bằng CSS (.hp-field), KHÔNG dùng display:none/hidden trong HTML; người dùng
+       thật không thấy, không Tab tới được. Có giá trị -> server giả vờ thành công nhưng không lưu. #}
+    <div class="hp-field" aria-hidden="true">
+      <label for="ghi_chu_noi_bo">Để trống ô này</label>
+      <input type="text" name="ghi_chu_noi_bo" id="ghi_chu_noi_bo" tabindex="-1" autocomplete="off" value="">
+    </div>
+    {% if selected_event.cho_phep_cau_hoi %}
+    {# Thu gọn thành một dòng; bấm mới mở ô nhập. Tự mở khi đã có nội dung hoặc khi gửi bị báo lỗi (event-detail script) #}
+    <div class="field-wide question-field" id="questionField">
+      <button type="button" class="question-toggle" id="questionToggle" aria-expanded="false" aria-controls="questionBox">+ Gửi câu hỏi cho diễn giả <span class="question-field__optional">(không bắt buộc)</span></button>
+      <div id="questionBox" class="question-box" hidden>
+        <label>
+          <span>{{ selected_event.question_title }}</span>
+          <textarea name="cau_hoi" id="cau_hoi" rows="3" placeholder="Nhập câu hỏi của bạn (có thể bỏ trống)"></textarea>
+          <small class="question-field__counter" id="cauHoiCounter" aria-live="polite">0/1000</small>
+        </label>
+      </div>
+    </div>
+    {% endif %}
+    <button class="btn btn--primary btn--full field-wide reg-submit" type="submit">Gửi đăng ký</button>
+  </form>
+</div>
+{% endif %}

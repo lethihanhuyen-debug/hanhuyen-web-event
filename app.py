@@ -14,6 +14,8 @@ from event_checkin.controllers.admin_controller import admin_bp
 from event_checkin.controllers.certificate_controller import certificate_bp
 from event_checkin.controllers.checkin_controller import checkin_bp
 from event_checkin.controllers.effect_controller import effect_bp
+from event_checkin.controllers.event_content_controller import event_content_bp
+from event_checkin.controllers.home_banner_controller import home_banner_bp
 from event_checkin.controllers.kpi_controller import kpi_bp
 from event_checkin.controllers.lucky_draw_controller import lucky_bp
 from event_checkin.controllers.password_controller import password_bp
@@ -27,6 +29,7 @@ from event_checkin.models.admin import Admin
 from event_checkin.models.event import Event
 from event_checkin.startup_checks import admin_password_problem, secret_key_problem
 from event_checkin.schema_status import init_schema_status, record_pending_migrations
+from event_checkin.utils.csrf import csrf_token
 from event_checkin.utils.event_image import init_event_images
 
 
@@ -232,6 +235,7 @@ def create_app():
     init_schema_status(app)
 
     # Kiểm tra quyền cho MỌI route (route chưa khai báo @access thì bị từ chối) -- xem event_checkin/access.py
+    app.add_template_global(csrf_token, "csrf_token")   # chỉ trang admin cần mã mới gọi (không tạo cookie cho khách)
     init_access(app)
 
     app.register_blueprint(register_bp)
@@ -246,6 +250,8 @@ def create_app():
     app.register_blueprint(account_bp)
     app.register_blueprint(report_bp)
     app.register_blueprint(effect_bp)
+    app.register_blueprint(event_content_bp)
+    app.register_blueprint(home_banner_bp)
 
     with app.app_context():
         db.create_all()

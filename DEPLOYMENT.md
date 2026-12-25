@@ -123,6 +123,11 @@ robocopy "C:\apps\eventcheckin\event_checkin\static\events" "C:\backups\events" 
 robocopy "C:\apps\eventcheckin\instance\event_images_goc" "C:\backups\event_images_goc" /E /R:1 /W:1 | Out-Null
 ```
 
+**Ảnh nền banner trang chủ** (`home-banner.png/.jpg/.webp`, admin tải ở Quản trị → "Banner trang chủ") nằm **cùng thư mục** `static\events`
+nên đã nằm trong lệnh robocopy `/MIR` ở trên; chỉ cần kiểm tra bản sao có file đó: `Get-ChildItem "C:\backups\events\home-banner.*"`
+(chưa tải ảnh banner thì không có file, không phải lỗi). Không được xóa file này khi dọn thư mục `static\events` bằng tay: nó không gắn với sự kiện nào
+nhưng **không phải ảnh thừa** (m008 và code app đã bỏ qua nó).
+
 Khuyến nghị: định kỳ copy thư mục `C:\backups` ra ngoài server (Google Drive, OneDrive, ổ ngoài...) — backup nằm chung server sẽ mất luôn nếu server hỏng/bị mã hoá.
 
 ## 3. Deploy code lên server
@@ -299,9 +304,12 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
 - [ ] `python -m event_checkin.migrations.m008_event_image_size --check` báo `OK`
 - [ ] `python -m event_checkin.migrations.m009_huy_dang_ky --check` báo `OK`
 - [ ] `python -m event_checkin.migrations.m010_bao_cao_thong_ke --check` báo `OK` (module Báo cáo thống kê; thiếu m010 chỉ module này báo bảo trì)
+- [ ] `python -m event_checkin.migrations.m011_noi_dung_su_kien --check` báo `OK` (chạy SAU m010; trang chi tiết sự kiện vẫn mở được nếu thiếu, nhưng không có chương trình/câu hỏi)
+- [ ] Đã rà mô tả sự kiện bằng `scripts\liet_ke_mo_ta_su_kien.py` (mô tả nay hiện công khai); trang `/events/<id>/register` có nút "Đăng ký tham gia", "Thêm vào lịch", nút mũi tên chia sẻ; tạo/sửa sự kiện trong Quản trị lưu được (có chống CSRF: nếu báo "Phiên làm việc đã cũ" thì tải lại trang)
 - [ ] Giới hạn đăng ký: **Nhật ký hoạt động** ghi IP thật của máy khác (không phải `127.0.0.1`) -- nếu không, giới hạn `REGISTER_RATE_LIMIT` sẽ tính cả trường là 1 IP
 - [ ] Xóa người đăng ký: đăng nhập admin, mở chi tiết 1 sự kiện thử, xóa 1 người → biến khỏi danh sách, số "Đã đăng ký" giảm 1, có trong mục "Đã hủy"; bấm Khôi phục → quay lại như cũ. Đăng nhập staff: không thấy nút Xóa
 - [ ] **Ảnh sau khi `git pull`**: trước pull đã sao lưu `event_checkin\static\events` và `instance\` (mục 9 → Cập nhật code); sau pull số file ảnh bằng số trước pull; thiếu thì chép lại từ bản sao lưu. Mở trang chủ: sự kiện nào có ảnh đều hiện đúng ảnh (không hiện ảnh mặc định ngoài ý muốn)
+- [ ] **Ảnh nền banner trang chủ (`home-banner.*`) sau `git pull`**: đếm file ở bước trên đã gồm `home-banner.*` (nếu trước pull có). Mở trang chủ: ảnh nền hiện đủ rộng hết màn hình, chữ trắng đọc rõ, thẻ sự kiện nằm bên phải. Nếu mất ảnh: trang tự dùng nền xanh (không lỗi); chép lại từ `C:\backups\truoc_pull_$ngay\events\home-banner.*` hoặc tải lại ở Quản trị → "Banner trang chủ". Thư mục `static\events` có đúng **một** file `home-banner.<đuôi>` (không có `.home-banner.*.tmp` sót lại); tài khoản chạy service cần quyền ghi thư mục này
 - [ ] Tải thử ảnh sự kiện > 15MB: báo "File quá lớn..." (không phải trang lỗi 413 trống)
 - [ ] **Kiểm tra migration lúc khởi động**: sau `Restart-Service EventCheckinApp`, `C:\apps\eventcheckin\logs\app.log` **không** có dòng `Chưa chạy migration m00X, xem DEPLOYMENT.md`, và trang Quản trị **không** có banner đỏ "Lỗi hệ thống". Nếu có: app vẫn chạy nhưng phần liên quan tạm ngưng (thiếu m007 → mọi link chứng chỉ báo "Hệ thống chứng chỉ đang bảo trì"; thiếu m006 → đăng nhập/quản trị/check-in báo bảo trì, chỉ trang đăng ký còn mở; thiếu m008 → ảnh vẫn hiện, riêng nút tải ảnh sự kiện báo bảo trì; thiếu m009 → **mọi trang** báo bảo trì). Chạy migration còn thiếu theo mục 9 rồi **khởi động lại app** (app chỉ kiểm tra lúc khởi động)
 - [ ] Menu **Quay số may mắn** (`/admin/lucky-draw`) mở được; thiết lập thử 1 sự kiện (giải + ảnh nền), quay thử, Lưu, rồi xóa thiết lập thử (sau khi chạy m004)
@@ -324,7 +332,7 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
   ```
   Sau `git pull`: đếm lại số file ảnh, phải **bằng** số đã ghi. Thiếu thì chép lại từ bản sao lưu (không ghi đè file
   đang có): `robocopy "C:\backups\truoc_pull_$ngay\events" "C:\apps\eventcheckin\event_checkin\static\events" /E /XC /XN /XO`
-  (tương tự cho `instance`). Các bước còn lại: `git pull` trong `C:\apps\eventcheckin`, `pip install -r requirements.txt` nếu có thư viện mới, rồi `Restart-Service EventCheckinApp`. App tự chạy `ensure_schema_upgrades()`/`db.create_all()` mỗi lần khởi động nên các thay đổi schema nhỏ (thêm cột/index) tự áp dụng, không cần chạy migration thủ công.
+  (tương tự cho `instance`). Ảnh banner trang chủ `home-banner.*` nằm trong `static\events` nên được sao lưu/đếm cùng các ảnh này; sau pull kiểm tra `Get-ChildItem "C:\apps\eventcheckin\event_checkin\static\events\home-banner.*"` còn đủ (nếu trước pull có). Các bước còn lại: `git pull` trong `C:\apps\eventcheckin`, `pip install -r requirements.txt` nếu có thư viện mới, rồi `Restart-Service EventCheckinApp`. App tự chạy `ensure_schema_upgrades()`/`db.create_all()` mỗi lần khởi động nên các thay đổi schema nhỏ (thêm cột/index) tự áp dụng, không cần chạy migration thủ công.
 - **Ngoại lệ — bản cập nhật check-in/gửi chứng chỉ (10/2026)**: thêm bảng/cột mà `db.create_all()` không tự thêm vào bảng đã có. Sao lưu database, chép code mới, `Restart-Service EventCheckinApp`, rồi chạy **ngay** theo thứ tự (chạy lại nhiều lần vẫn an toàn):
   ```powershell
   .venv\Scripts\python -m event_checkin.migrations.m001_checkin_records --dry-run   # xem trước
@@ -472,6 +480,18 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
      .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke             # thực hiện
      .venv\Scripts\python -m event_checkin.migrations.m010_bao_cao_thong_ke --check     # mã thoát 0 + dòng "OK" là đạt
      ```
+  7b. **Chạy m011** (trang chi tiết sự kiện: chương trình + câu hỏi thường gặp; **sau m010**, và vẫn khi app đang dừng, trước bước khởi động lại). Chỉ TẠO 4 bảng mới `event_chuong_trinh`, `event_faq`, `faq_chung`, `event_faq_setting` (không sửa bảng/cột/dữ liệu nào của event). Chạy lại nhiều lần vẫn an toàn, kể cả khi app đã tự tạo bảng lúc khởi động:
+     ```powershell
+     .venv\Scripts\python -m event_checkin.migrations.m011_noi_dung_su_kien --dry-run   # xem sẽ tạo bảng nào
+     .venv\Scripts\python -m event_checkin.migrations.m011_noi_dung_su_kien             # thực hiện
+     .venv\Scripts\python -m event_checkin.migrations.m011_noi_dung_su_kien --check     # mã thoát 0 + dòng "OK" là đạt (đủ bảng, cột, chỉ mục, khóa ngoại)
+     ```
+  7c. **Rà mô tả sự kiện TRƯỚC khi mở lại app** (từ bản này, mô tả `events.mo_ta` hiện CÔNG KHAI ở mục "Giới thiệu" và làm mô tả khi chia sẻ link; trước đây không hiện ở đâu ngoài trang quản trị). Script chỉ đọc (một câu `SELECT`):
+     ```powershell
+     .venv\Scripts\python scripts\liet_ke_mo_ta_su_kien.py            # mỗi sự kiện có mô tả: mã, ngày, tên, 120 ký tự đầu
+     .venv\Scripts\python scripts\liet_ke_mo_ta_su_kien.py --day-du    # in đủ nội dung
+     ```
+     Đọc từng mô tả: có số điện thoại, email, ghi chú nội bộ hay thông tin không muốn công khai thì **sửa/xóa trong Quản trị → Sửa sự kiện** (mở app lại ở bước 9 hoặc tạm sửa trực tiếp trong DB theo hướng dẫn của chủ dự án) rồi mới cho khách vào. Chỉ sang bước 9 khi đã rà xong.
   8. **Nhập số liệu cũ** (chỉ THÊM phần còn thiếu, không ghi đè số đã sửa trên web, không xóa gì, chạy lại không trùng; khóa "2025-2026" tự thành 2026):
      ```powershell
      .venv\Scripts\python scripts\nhap_bao_cao_cu.py --dry-run --json C:\tam\so-lieu-bao-cao.json   # xem trước

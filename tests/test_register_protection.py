@@ -115,7 +115,8 @@ class RegisterProtectionTest(AppTestCase):
         with app.app_context():
             self.assertEqual(db.session.get(User, f"{self.prefix}022").chuc_vu, "Ngoài trường")
         page = client.get(f"/events/{self.event_id}/register").get_data(as_text=True)
-        self.assertIn("<span>Đối tượng</span>", page)
+        self.assertIn("<span>Đối tượng <b", page)         # nhãn có dấu * (b.req)
+        self.assertRegex(page, r'<span>Đơn vị <b class="req"[^>]*>\*</b></span>')   # Đơn vị cũng có dấu * (khi có danh sách đơn vị)
         self.assertIn('<option value="Sinh viên">Sinh viên</option>', page)
         self.assertIn('<option value="Ngoài trường">Ngoài trường</option>', page)
         self.assertNotIn("Học viên sau đại học", page)
