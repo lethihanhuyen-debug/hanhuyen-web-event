@@ -15,7 +15,8 @@
         {% set status = event.computed_status %}
         <article class="cm-card" data-status="{{ status }}">
           <a class="cm-card__media" href="{{ link }}" tabindex="-1" aria-hidden="true">
-            {{ event_media(event, 'card', alt='', extra_class='cm-card__img') }}
+            {% set _a = event.ngay_bat_dau %}{% set _b = event.ngay_ket_thuc %}
+            {{ event_media(event, 'card', alt='', extra_class='cm-card__img', date_text=(_a.strftime('%d/%m/%Y') if (not _b or _a.date() == _b.date()) else _a.strftime('%d/%m') ~ ' – ' ~ _b.strftime('%d/%m/%Y'))) }}
           </a>
           <div class="cm-card__body">
             <span class="cm-status cm-status--{{ status }}"><span></span>
