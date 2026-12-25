@@ -218,9 +218,8 @@ class HomeFeatureTest(AppTestCase):
             self.assertIn(needle, html)
         with fake_now(self.NOW):
             html = app.test_client().get("/").get_data(as_text=True)
-        if "heroDots" in html:                                   # chỉ có chấm/nút dừng khi có từ 2 banner trở lên
-            self.assertIn('id="heroPause"', html)
-            self.assertIn("prefers-reduced-motion", html)
+        self.assertNotIn("heroPause", html)                      # đã bỏ nút tạm dừng/tiếp tục
+        self.assertIn("prefers-reduced-motion", html)           # vẫn không tự chuyển khi hệ điều hành bật giảm chuyển động
 
     def test_register_form_shows_inline_errors_with_summary(self):
         with fake_now(self.NOW):
@@ -228,6 +227,34 @@ class HomeFeatureTest(AppTestCase):
         self.assertIn('<form id="registerForm" class="form-grid" novalidate>', html)
         for needle in ('id="registerMessage" class="message" tabindex="-1"', "showErrorSummary", "setFieldError", "Chọn đơn vị."):
             self.assertIn(needle, html)
+
+    def _hero_html(self, now):
+        with fake_now(now):
+            html = app.test_client().get("/").get_data(as_text=True)
+        start = html.index('id="heroSlider"')
+        return html[start:html.index("</article>", start)]
+
+    def test_hero_slide_has_placeholder_date_and_aligned_footer(self):
+        hero = self._hero_html(self.NOW)
+        for needle in ('class="event-media__ph"', "#calendar", "hero-slide__foot", "hero-slide__cta"):
+            self.assertIn(needle, hero)
+        self.assertIn("<span>14/06/2090</span>", hero)               # ngày dưới icon lịch ở ô thay thế
+        self.assertNotIn("cm-status--ended", hero)                   # còn sự kiện đang/sắp diễn ra: không có slide đã qua
+
+    def test_hero_of_past_events_hides_duplicate_ended_chip(self):
+        with fake_now(datetime(2095, 1, 1, 9, 0)):                   # mọi sự kiện thử đều đã qua
+            html = app.test_client().get("/").get_data(as_text=True)
+        self.assertIn("SỰ KIỆN VỪA QUA", html)
+        start = html.index('id="heroSlider"')
+        hero = html[start:html.index("</article>", start)]
+        self.assertNotIn("cm-status", hero)                          # không lặp "Đã kết thúc" trong slide
+        self.assertNotIn("Đã kết thúc", hero)
+
+    def test_event_card_placeholder_has_date_and_card_markup_is_stable(self):
+        html = self.search(month="2090-6")["html"]
+        self.assertIn('class="event-media__ph"', html)
+        self.assertIn("<span>14/06/2090</span>", html)
+        self.assertIn("<span>15/06 – 17/06/2090</span>", html)       # sự kiện nhiều ngày
 
     def test_week_starts_on_monday_when_today_is_sunday(self):
         with fake_now(datetime(2090, 6, 18, 8, 0)):

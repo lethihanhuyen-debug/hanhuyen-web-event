@@ -877,3 +877,33 @@ window.listUi = (function () {
 
   return { icon, el, normalize, infoButton, rowMenu, closeMenu };
 })();
+
+
+/* Ảnh sự kiện tải lỗi (404, file hỏng): đánh dấu .is-broken để CSS ẩn ảnh vỡ và hiện ô thay thế (xem _event_media.html).
+   Xử lý cả ảnh đã lỗi TRƯỚC khi script này chạy (complete && naturalWidth === 0), ảnh lỗi muộn (sự kiện error, bắt ở giai
+   đoạn capture vì error không nổi bọt) và thẻ nạp thêm bằng JS (MutationObserver). Bỏ qua ảnh mặc định (.event-media--default)
+   và ảnh chi tiết (.event-media--detail). */
+(function () {
+  const SELECTOR = '.event-media:not(.event-media--default):not(.event-media--detail) > img.event-media__img';
+  function mark(img) {
+    const box = img.closest('.event-media');
+    if (box) box.classList.add('is-broken');
+  }
+  function check(img) {
+    if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) mark(img);
+  }
+  function scan(root) {
+    if (!root || !root.querySelectorAll) return;
+    if (root.matches && root.matches(SELECTOR)) check(root);
+    root.querySelectorAll(SELECTOR).forEach(check);
+  }
+  document.addEventListener('error', (event) => {
+    const img = event.target;
+    if (img && img.tagName === 'IMG' && img.matches(SELECTOR)) mark(img);
+  }, true);
+  scan(document);
+  window.addEventListener('load', () => scan(document));
+  new MutationObserver((records) => records.forEach((record) => record.addedNodes.forEach((node) => {
+    if (node.nodeType === 1) scan(node);
+  }))).observe(document.documentElement, { childList: true, subtree: true });
+})();
