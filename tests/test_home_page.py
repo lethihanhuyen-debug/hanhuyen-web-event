@@ -1,5 +1,6 @@
 """Giao diện trang chủ theo mẫu CILM: các id/chức năng cũ vẫn còn, CSS chỉ nạp ở trang chủ và được giới hạn phạm vi."""
 import re
+import unittest
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -12,7 +13,7 @@ from event_checkin.models.event import Event
 from tests.base import AppTestCase, app
 
 CSS = Path(app.static_folder) / "register-theme" / "home.css"
-FILTER_IDS = ["eventSearchInput", "eventMonthFilter", "eventCoSoFilter", "eventFilterTabs", "eventGroups",
+FILTER_IDS = ["eventSearchInput", "eventMonthFilter", "eventCoSoFilter", "eventStatusFilter", "eventRangeFilter", "eventGroups",
               "eventEmptyState", "eventLoadMore", "loadMoreEvents", "eventLoadMoreMessage"]
 
 
@@ -332,6 +333,46 @@ class HomeFeatureTest(AppTestCase):
     # ---- trang chủ có đủ phần tử mới ----
     def test_home_has_quick_filters_week_strip_and_clear_button(self):
         html = app.test_client().get("/").get_data(as_text=True)
-        for needle in ('id="eventQuickFilters"', 'data-range="week"', 'data-range="month"', 'id="eventClearFilters"',
+        for needle in ('id="eventQuickFilters"', 'id="eventRangeFilter"', '<option value="week">Tuần này</option>', '<option value="month">Tháng này</option>',
+                       'id="eventStatusFilter"', '<option value="upcoming">Sắp diễn ra</option>', '<option value="ongoing">Đang diễn ra</option>', '<option value="ended">Đã kết thúc</option>', 'id="eventClearFilters"',
                        'id="eventWeek"', 'id="weekDays"', 'id="weekPrev"', 'id="weekNext"', 'id="eventEmptyClear"'):
             self.assertIn(needle, html)
+
+
+class CardStatusStyleTest(unittest.TestCase):
+    """Thẻ sắp/đang diễn ra nổi bật hơn thẻ đã kết thúc (chỉ đổi màu, không đổi chữ/bố cục)."""
+
+    def test_css_rules(self):
+        css = open("event_checkin/static/register-theme/home.css", encoding="utf-8").read()
+        self.assertIn('.cm-card:not([data-status="ended"]) { border-color: #9CC3E3; }', css)
+        self.assertIn('.cm-card:not([data-status="ended"]) .cm-card__when strong { color: #C2410C; font-weight: 700; }', css)
+        self.assertIn('.cm-card:not([data-status="ended"]) .cm-card__link { background: #0B4F8A;', css)
+        self.assertNotIn('[data-status="ended"] .cm-card__link', css)        # thẻ đã kết thúc giữ kiểu cũ
+        self.assertNotIn("opacity", css[css.index('.cm-card:not([data-status="ended"]) { border-color'):])
+
+
+class FilterAndWeekStripTest(AppTestCase):
+    """Nhãn/thứ tự ô lọc, kiểu ô đang lọc, kiểu ngày trên lịch tuần, nút "Hôm nay"."""
+
+    def test_filter_order_labels_and_aria(self):
+        html = app.test_client().get("/").get_data(as_text=True)
+        order = [html.index(f'id="{i}"') for i in ("eventStatusFilter", "eventRangeFilter", "eventMonthFilter", "eventCoSoFilter")]
+        self.assertEqual(order, sorted(order))                                           # Trạng thái, Khoảng thời gian, Tháng, Cơ sở
+        for label, aria in (("Trạng thái", "Lọc theo trạng thái"), ("Khoảng thời gian", "Lọc theo khoảng thời gian"),
+                            ("Tháng", "Lọc theo tháng"), ("Cơ sở", "Lọc theo cơ sở")):
+            self.assertRegex(html, rf'aria-label="{aria}">\s*<option value="[^"]*">{label}</option>')
+        self.assertNotIn("Tất cả tháng", html)
+
+    def test_week_css_and_markup(self):
+        css = Path("event_checkin/static/register-theme/home.css").read_text(encoding="utf-8")
+        self.assertIn(".cm-week__day.is-today { background: #fff; border: 2px solid #0B74C4;", css)
+        self.assertIn("background: #0B4F8A; border-color: #0B4F8A; color: #fff; }", css)
+        self.assertNotIn("cm-c-yellow)", css[css.index(".cm-week__day.is-today {"):css.index(".cm-week__day.is-today {") + 400])
+        self.assertIn(".filter-select.is-filtering { border-color: #0B74C4; background-color: #E6F2FB;", css)
+        self.assertIn("font-weight: 600", css[css.index(".filter-select.is-filtering"):][:200])
+        html = app.test_client().get("/").get_data(as_text=True)
+        self.assertIn('id="weekToday"', html)
+        script = html[html.index("function renderWeek"):]
+        for needle in ("aria-current', 'date'", "'Hôm nay'", "aria-pressed"):
+            self.assertIn(needle, html)
+        self.assertIn("monthFilter.value = 'all'", script)                                  # chọn khoảng thời gian/ngày thì tháng về mặc định

@@ -29,6 +29,13 @@
       <h1 class="cm-banner__title">Khám phá <span class="cm-grad">sự kiện</span> tại CILM</h1>
       <div class="cm-banner__actions"><a class="cm-btn cm-btn--outline" id="heroCta" href="{{ hero_events[0].link if hero_events else '#su-kien' }}">Khám phá sự kiện</a><a class="cm-textlink" href="https://hcmussh.edu.vn/cilm" target="_blank" rel="noopener noreferrer">Tìm hiểu về thư viện</a></div>
     </div>
+    <div class="cm-banner__side">
+    {# Ô tìm kiếm sự kiện (chuyển từ thanh lọc lên banner; vẫn là #eventSearchInput, logic tìm kiếm giữ nguyên) #}
+    <form class="cm-search" id="eventSearchForm" role="search" aria-label="Tìm kiếm sự kiện" action="#su-kien" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input type="search" id="eventSearchInput" class="cm-search__input" aria-label="Tìm kiếm sự kiện theo tên" placeholder="Tìm kiếm sự kiện theo tên..." autocomplete="off" enterkeyhint="search">
+      <button type="submit" class="cm-search__btn">Tìm</button>
+    </form>
     {% if hero_events %}
     <div class="cm-hcard" role="region" aria-roledescription="carousel" aria-label="{{ hero_label|lower|capitalize }}">
       <p class="cm-hcard__label">{{ hero_label }}</p>
@@ -51,6 +58,7 @@
       </div>
     </div>
     {% endif %}
+    </div>
   </div>
   {% if hero_events|length > 1 %}
   <div class="cm-nav">
@@ -80,31 +88,31 @@
   </div>
 <div class="filter-panel">
   <div class="filter-row">
-    <div class="search-box">
-      <input type="search" id="eventSearchInput" class="search-input" aria-label="Tìm kiếm sự kiện theo tên" placeholder="Tìm kiếm sự kiện theo tên..." autocomplete="off">
-    </div>
+    <select id="eventStatusFilter" class="filter-select" aria-label="Lọc theo trạng thái">
+      <option value="all">Trạng thái</option>
+      <option value="upcoming">Sắp diễn ra</option>
+      <option value="ongoing">Đang diễn ra</option>
+      <option value="ended">Đã kết thúc</option>
+    </select>
+    <select id="eventRangeFilter" class="filter-select" aria-label="Lọc theo khoảng thời gian">
+      <option value="">Khoảng thời gian</option>
+      <option value="week">Tuần này</option>
+      <option value="month">Tháng này</option>
+    </select>
     <select id="eventMonthFilter" class="filter-select" aria-label="Lọc theo tháng">
-      <option value="all">Tất cả tháng</option>
+      <option value="all">Tháng</option>
       {% for value, label in month_options %}
         <option value="{{ value }}">{{ label }}</option>
       {% endfor %}
     </select>
     <select id="eventCoSoFilter" class="filter-select" aria-label="Lọc theo cơ sở">
-      <option value="all">Tất cả cơ sở</option>
+      <option value="all">Cơ sở</option>
       {% for choice in co_so_choices %}
         <option value="{{ choice }}">{{ choice }}</option>
       {% endfor %}
     </select>
   </div>
-  <div class="filter-tabs" id="eventFilterTabs">
-    <button type="button" class="filter-tab is-active" data-status="all">Tất cả</button>
-    <button type="button" class="filter-tab" data-status="upcoming">Sắp diễn ra</button>
-    <button type="button" class="filter-tab" data-status="ongoing">Đang diễn ra</button>
-    <button type="button" class="filter-tab" data-status="ended">Đã kết thúc</button>
-  </div>
-  <div class="cm-quick" id="eventQuickFilters" role="group" aria-label="Lọc nhanh theo thời gian">
-    <button type="button" class="filter-tab cm-quick__btn cm-quick__btn--week" data-range="week" aria-pressed="false">Tuần này</button>
-    <button type="button" class="filter-tab cm-quick__btn cm-quick__btn--month" data-range="month" aria-pressed="false">Tháng này</button>
+  <div class="cm-quick" id="eventQuickFilters">
     <button type="button" class="cm-quick__clear" id="eventClearFilters" hidden>Xóa bộ lọc</button>
   </div>
 </div>
@@ -198,10 +206,14 @@
     <div class="cm-week" id="eventWeek">
       <div class="cm-week__head">
         <button type="button" class="cm-week__nav" id="weekPrev" aria-label="Tuần trước">&#8249;</button>
-        <span class="cm-week__range" id="weekRange" aria-live="polite">Lịch tuần</span>
+        <span class="cm-week__title"><span class="cm-week__range" id="weekRange" aria-live="polite">Lịch tuần</span><button type="button" class="cm-week__today" id="weekToday" aria-label="Về tuần hiện tại" aria-hidden="true" tabindex="-1">Hôm nay</button></span>
         <button type="button" class="cm-week__nav" id="weekNext" aria-label="Tuần sau">&#8250;</button>
       </div>
       <div class="cm-week__days" id="weekDays" role="group" aria-label="Chọn một ngày để lọc sự kiện"></div>
+    </div>
+    <div class="cm-result" id="eventResultBar" role="status" aria-live="polite" hidden>
+      <p class="cm-result__text" id="eventResultText"></p>
+      <button type="button" class="cm-result__clear" id="eventSearchClear">Xóa tìm kiếm</button>
     </div>
     <div class="event-groups" id="eventGroups">
       {% if event_groups %}
@@ -238,14 +250,6 @@
 </section>
 {% endif %}
 {% endblock %}
-
-{% block site_footer %}{% if not selected_event %}
-<footer class="cm-footer"><i class="cm-footer__blob cm-footer__blob--violet" aria-hidden="true"></i><i class="cm-footer__blob cm-footer__blob--teal" aria-hidden="true"></i><div class="cm-footer__inner">
-  <div class="cm-footer__brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><div><strong>Trung tâm Thông tin, Thư viện và Bảo tàng</strong><span>Trường Đại học Khoa học Xã hội và Nhân văn, ĐHQG-HCM</span></div></div>
-  <div class="cm-footer__side"><span>CỔNG SỰ KIỆN CILM</span></div>
-</div></footer>
-{% endif %}{% endblock %}
-
 {% block scripts %}
 {% if not selected_event %}
 {% if seasonal_effect %}<script defer src="{{ url_for('static', filename='hieu-ung/engine.js') }}" data-khai-bao="{{ url_for('static', filename='hieu-ung/' ~ seasonal_effect ~ '.json') }}"></script>{% endif %}
@@ -325,9 +329,12 @@
   // API /api/events/search (trả về toàn bộ kết quả khớp, không phân trang)
   // thay vì chỉ ẩn/hiện thẻ đã render sẵn trên trang.
   const searchInput = document.getElementById('eventSearchInput');
+  // màn hình rất hẹp (<=360px) không đủ chỗ cho chữ gợi ý đầy đủ ở cỡ 16px: dùng bản ngắn để không bị cắt
+  if (searchInput && window.matchMedia('(max-width: 360px)').matches) searchInput.placeholder = 'Tìm sự kiện theo tên...';
   const monthFilter = document.getElementById('eventMonthFilter');
   const coSoFilter = document.getElementById('eventCoSoFilter');
-  const filterTabs = document.getElementById('eventFilterTabs');
+  const statusFilter = document.getElementById('eventStatusFilter');
+  const rangeFilter = document.getElementById('eventRangeFilter');
   const eventGroups = document.getElementById('eventGroups');
   const emptyState = document.getElementById('eventEmptyState');
   const loadMoreWrap = document.getElementById('eventLoadMore');
@@ -363,7 +370,7 @@
     if (!eventGroups) return;
     eventGroups.innerHTML = defaultGroupsHtml;
     // HTML khôi phục là bản chụp lúc tải trang (thẻ chưa có .is-revealed -> đang trong suốt): phải bật lại hiệu
-    // ứng hiện thẻ, nếu không chọn lại "Tất cả tháng" sẽ thấy danh sách trống trơn.
+    // ứng hiện thẻ, nếu không chọn lại lại mục mặc định "Tháng" sẽ thấy danh sách trống trơn.
     window.appUtils.observeReveal(eventGroups);
     if (loadMoreWrap) {
       loadMoreWrap.dataset.nextOffset = defaultLoadMoreOffset;
@@ -375,13 +382,15 @@
   }
 
   const clearBtn = document.getElementById('eventClearFilters');
-  const quickBtns = Array.from(document.querySelectorAll('#eventQuickFilters [data-range]'));
 
   function syncFilterUi() {
-    quickBtns.forEach((btn) => {
-      const on = !activeDay && btn.dataset.range === activeRange;
-      btn.classList.toggle('is-active', on);
-      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    // chọn một ngày ở dải lịch thì ô "thời gian" về "Mọi thời gian" (ngày được ưu tiên hơn Tuần này/Tháng này)
+    if (rangeFilter) rangeFilter.value = activeDay ? '' : activeRange;
+    // ô đang lọc (khác mục mặc định) được tô nổi bật
+    [statusFilter, rangeFilter, monthFilter, coSoFilter].forEach((el) => {
+      if (!el) return;
+      const isDefault = el.value === '' || el.value === 'all';
+      el.classList.toggle('is-filtering', !isDefault);
     });
     document.querySelectorAll('#weekDays [data-date]').forEach((btn) => {
       const on = btn.dataset.date === activeDay;
@@ -391,12 +400,30 @@
     if (clearBtn) clearBtn.hidden = isDefaultFilterState();
   }
 
+  // Dòng kết quả phía trên danh sách: chỉ hiện khi có từ khóa. Từ khóa đưa vào bằng textContent (không phải HTML) nên đã được escape.
+  const resultBar = document.getElementById('eventResultBar');
+  const resultText = document.getElementById('eventResultText');
+  function showResultBar(count) {
+    const term = (searchInput?.value || '').trim();
+    if (!resultBar || !resultText) return;
+    if (!term || count === null || count === undefined) {
+      resultBar.hidden = true;
+      resultText.textContent = '';
+      return;
+    }
+    resultText.textContent = count === 0
+      ? `Không tìm thấy sự kiện nào cho “${term}”`
+      : `Kết quả cho “${term}” (${count} sự kiện)`;
+    resultBar.hidden = false;
+  }
+
   async function runSearch() {
     if (!eventGroups) return;
     syncFilterUi();
 
     if (isDefaultFilterState()) {
       restoreDefaultView();
+      showResultBar(null);
       return;
     }
 
@@ -419,6 +446,7 @@
       }
       eventGroups.innerHTML = result.data.html;
       window.appUtils.observeReveal(eventGroups);
+      showResultBar(result.data.count);
       if (loadMoreWrap) loadMoreWrap.hidden = true; // kết quả tìm kiếm đã đầy đủ, không phân trang
       if (emptyState) emptyState.hidden = result.data.count !== 0;
     } catch (error) {
@@ -431,22 +459,42 @@
     window.clearTimeout(searchDebounce);
     searchDebounce = window.setTimeout(runSearch, 300);
   });
-  monthFilter?.addEventListener('change', runSearch);
+  // Enter hoặc nút "Tìm": tìm ngay rồi cuộn xuống danh sách ("scroll-margin-top" của #su-kien chừa chỗ cho header cố định)
+  document.getElementById('eventSearchForm')?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    window.clearTimeout(searchDebounce);
+    await runSearch();
+    const target = document.getElementById('su-kien');
+    if (target) {
+      // vị trí = đầu khối trừ chiều cao header cố định (đo thực tế) và 16px đệm, để tiêu đề không bị header che
+      const header = document.querySelector('.site-header');
+      const top = target.getBoundingClientRect().top + window.scrollY - (header ? header.getBoundingClientRect().bottom : 0) - 16;
+      window.scrollTo({ top: Math.max(0, top), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
+  });
+  document.getElementById('eventSearchClear')?.addEventListener('click', () => {
+    if (searchInput) searchInput.value = '';
+    runSearch();
+    searchInput?.focus({ preventScroll: true });
+  });
+  // "Tháng", "Khoảng thời gian" và ngày chọn trên lịch chỉ dùng một cái mỗi lúc: chọn cái này thì hai cái kia về mặc định
+  monthFilter?.addEventListener('change', () => {
+    if (monthFilter.value !== 'all') { activeRange = ''; activeDay = ''; }
+    runSearch();
+  });
   coSoFilter?.addEventListener('change', runSearch);
-  filterTabs?.addEventListener('click', (event) => {
-    const tab = event.target.closest('.filter-tab');
-    if (!tab) return;
-    filterTabs.querySelectorAll('.filter-tab').forEach((el) => el.classList.toggle('is-active', el === tab));
-    activeStatus = tab.dataset.status;
+  statusFilter?.addEventListener('change', () => {
+    activeStatus = statusFilter.value || 'all';
     runSearch();
   });
 
-  // Tuần này / Tháng này: bấm lại để bỏ lọc; chọn cái này thì bỏ ngày đang chọn ở dải lịch
-  quickBtns.forEach((btn) => btn.addEventListener('click', () => {
-    activeRange = activeRange === btn.dataset.range && !activeDay ? '' : btn.dataset.range;
+  // Thời gian (Mọi thời gian / Tuần này / Tháng này): chọn thì bỏ ngày đang chọn ở dải lịch
+  rangeFilter?.addEventListener('change', () => {
+    activeRange = rangeFilter.value || '';
     activeDay = '';
+    if (activeRange && monthFilter) monthFilter.value = 'all';
     runSearch();
-  }));
+  });
 
   function clearAllFilters() {
     if (searchInput) searchInput.value = '';
@@ -455,7 +503,8 @@
     activeStatus = 'all';
     activeRange = '';
     activeDay = '';
-    filterTabs?.querySelectorAll('.filter-tab').forEach((el) => el.classList.toggle('is-active', el.dataset.status === 'all'));
+    if (statusFilter) statusFilter.value = 'all';
+    if (rangeFilter) rangeFilter.value = '';
     runSearch();
   }
   clearBtn?.addEventListener('click', clearAllFilters);
@@ -466,6 +515,7 @@
   const weekRange = document.getElementById('weekRange');
   const weekPrev = document.getElementById('weekPrev');
   const weekNext = document.getElementById('weekNext');
+  const weekToday = document.getElementById('weekToday');
   const WEEKDAY_LABELS = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
   const WEEKDAY_NAMES = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
   let weekData = null;
@@ -482,7 +532,8 @@
       btn.type = 'button';
       btn.className = 'cm-week__day' + (day.is_today ? ' is-today' : '');
       btn.dataset.date = day.date;
-      const name = document.createElement('span'); name.className = 'cm-week__name'; name.textContent = WEEKDAY_LABELS[day.weekday];
+      const name = document.createElement('span'); name.className = 'cm-week__name'; name.textContent = day.is_today ? 'Hôm nay' : WEEKDAY_LABELS[day.weekday];
+      if (day.is_today) btn.setAttribute('aria-current', 'date');
       const num = document.createElement('span'); num.className = 'cm-week__num'; num.textContent = String(day.day);
       const dot = document.createElement('span'); dot.className = 'cm-week__dot'; dot.setAttribute('aria-hidden', 'true');
       dot.hidden = day.count === 0;     // chấm xanh mặc định; (chưa có trường loại sự kiện nên chưa tô màu theo loại)
@@ -492,10 +543,14 @@
       btn.addEventListener('click', () => {
         activeDay = activeDay === day.date ? '' : day.date;
         activeRange = '';
+        if (activeDay && monthFilter) monthFilter.value = 'all';
         runSearch();
       });
       weekDays.appendChild(btn);
     });
+    // nút "Hôm nay" chỉ hiện khi đang xem tuần khác (vẫn giữ chỗ để tiêu đề không nhảy)
+    const onThisWeek = data.days.some((day) => day.is_today);
+    if (weekToday) { weekToday.style.visibility = onThisWeek ? 'hidden' : 'visible'; weekToday.tabIndex = onThisWeek ? -1 : 0; weekToday.setAttribute('aria-hidden', onThisWeek ? 'true' : 'false'); }
     syncFilterUi();
   }
 
@@ -514,6 +569,7 @@
   }
   weekPrev?.addEventListener('click', () => weekData && loadWeek(weekData.prev));
   weekNext?.addEventListener('click', () => weekData && loadWeek(weekData.next));
+  weekToday?.addEventListener('click', () => loadWeek(''));    // chỉ về tuần hiện tại, không tự lọc theo ngày
   loadWeek('');
 
   // ---------- Xem thêm (chỉ áp dụng cho danh sách mặc định, không lọc) ----------

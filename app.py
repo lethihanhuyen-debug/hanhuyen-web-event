@@ -253,6 +253,12 @@ def create_app():
     app.register_blueprint(event_content_bp)
     app.register_blueprint(home_banner_bp)
 
+    @app.context_processor
+    def footer_context():
+        """Năm ở chân trang tự cập nhật theo giờ Việt Nam; liên kết Facebook lấy từ cấu hình (trống thì ẩn dòng đó)."""
+        from event_checkin.utils.timezone import now_vn_naive
+        return {"footer_year": now_vn_naive().year, "footer_facebook_url": (app.config.get("CILM_FACEBOOK_URL") or "").strip()}
+
     with app.app_context():
         db.create_all()
         ensure_schema_upgrades()

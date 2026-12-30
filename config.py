@@ -95,6 +95,8 @@ class Config:
     # môi trường này để bật: lấy ở https://www.google.com/recaptcha/admin (chọn reCAPTCHA v2 "Hộp kiểm").
     RECAPTCHA_SITE_KEY = os.getenv("RECAPTCHA_SITE_KEY", "")
     RECAPTCHA_SECRET_KEY = os.getenv("RECAPTCHA_SECRET_KEY", "")
+    # Liên kết Facebook của CILM ở chân trang (mặc định là trang chính thức; đặt biến môi trường thành chuỗi rỗng thì ẩn dòng "Kết nối cùng CILM").
+    CILM_FACEBOOK_URL = os.getenv("CILM_FACEBOOK_URL", "https://www.facebook.com/hcmussh.cilm")
     PERMANENT_SESSION_LIFETIME = timedelta(days=REMEMBER_LOGIN_DAYS)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

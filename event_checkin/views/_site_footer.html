@@ -1,0 +1,35 @@
+{# Chân trang dùng chung cho mọi trang (base.html). Nền/dải màu giống trước; nội dung: Trung tâm, địa chỉ, liên hệ. #}
+<footer class="site-footer">
+  <i class="site-footer__blob site-footer__blob--violet" aria-hidden="true"></i><i class="site-footer__blob site-footer__blob--teal" aria-hidden="true"></i>
+  <div class="site-footer__inner">
+    <div class="site-footer__cols">
+      <div class="site-footer__col site-footer__brand">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="" width="48" height="48">
+        <div>
+          <strong>Trung tâm Thông tin, Thư viện và Bảo tàng</strong>
+          <span>Trường Đại học Khoa học Xã hội và Nhân văn, <span class="nw">ĐHQG-HCM</span></span>
+        </div>
+      </div>
+      <div class="site-footer__col">
+        <h2 class="site-footer__title">Địa chỉ</h2>
+        <address class="site-footer__list">
+          <p><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span><b>Cơ sở Sài Gòn:</b><span class="site-footer__addr">10 - 12 Đinh Tiên Hoàng, P. Sài Gòn, TP. HCM</span></span></p>
+          <p><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span><b>Cơ sở Linh Xuân:</b><span class="site-footer__addr">Khu đô thị <span class="nw">ĐHQG-HCM</span>, P. Linh Xuân, TP. HCM</span></span></p>
+        </address>
+      </div>
+      <div class="site-footer__col">
+        <h2 class="site-footer__title">Liên hệ</h2>
+        <ul class="site-footer__list">
+          <li><a href="tel:+842837246028"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg><span>Bàn tư vấn thông tin cơ sở Linh Xuân: <span class="nw">(028) 3724 6028</span></span></a></li>
+          <li><a href="tel:+84977257763"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"></path></svg><span>Hotline/Zalo: <span class="nw">0977 257 763</span></span></a></li>
+          <li><a href="mailto:cilm@hcmussh.edu.vn"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="5" width="18" height="14" rx="2"></rect><path d="m3 7 9 6 9-6"></path></svg><span>Email: <span class="nw">cilm@hcmussh.edu.vn</span></span></a></li>
+          {% if footer_facebook_url %}<li><a href="{{ footer_facebook_url }}" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path></svg><span>Kết nối cùng CILM</span></a></li>{% endif %}
+        </ul>
+      </div>
+    </div>
+    <div class="site-footer__bottom">
+      <span>© {{ footer_year }} CILM</span>
+      <span>Cổng sự kiện CILM</span>
+    </div>
+  </div>
+</footer>

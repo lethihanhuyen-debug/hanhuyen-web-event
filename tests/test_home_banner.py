@@ -321,19 +321,83 @@ class HomeCarouselBrowserTest(TempDirCase):
                         over: document.documentElement.scrollWidth > document.documentElement.clientWidth,
                         title: getComputedStyle(document.querySelector('.cm-slide__title')).fontSize, label: getComputedStyle(document.querySelector('.cm-hcard__label')).color}; }""")
             self.assertEqual(m["bw"], width)                                            # rộng 100% màn hình
-            self.assertEqual(m["bh"], 480)
+            self.assertEqual(m["bh"], 520)
             self.assertAlmostEqual(m["top"], m["header"], delta=1)                      # sát dưới header
-            self.assertEqual((m["card"], m["fit"], m["title"], m["label"]), (440, "cover", "26px", "rgb(194, 65, 12)"))
+            self.assertEqual((m["card"], m["fit"], m["title"], m["label"]), (440, "cover", "22px", "rgb(194, 65, 12)"))
             self.assertFalse(m["over"])
         for width in (375, 768):
             page = self.open(width, height=800, touch=True)
             m = page.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect();
                 return {bg: r('.cm-banner__bg').height, cardTop: r('.cm-hcard').top, bgBottom: r('.cm-banner__bg').bottom, arrows: getComputedStyle(document.getElementById('heroNext')).display,
                         over: document.documentElement.scrollWidth > document.documentElement.clientWidth}; }""")
-            self.assertEqual(m["bg"], 260)
+            self.assertEqual(m["bg"], 320)                                               # 24 + chữ 196 + 12 + ô tìm 48 + thẻ đè 40
             self.assertAlmostEqual(m["bgBottom"] - m["cardTop"], 40, delta=1)           # thẻ đè lên mép ảnh 40px
             self.assertEqual(m["arrows"], "none")                                        # ẩn mũi tên trên điện thoại
             self.assertFalse(m["over"])
+
+    def test_search_box_lives_in_banner_above_card(self):
+        self.make_events(3)
+        for width in (1024, 1440, 1920):
+            page = self.open(width)
+            self.assertEqual(page.locator("#eventSearchInput").count(), 1)               # di chuyển, không nhân đôi
+            self.assertEqual(page.locator(".cm-banner #eventSearchInput").count(), 1)
+            self.assertEqual(page.locator(".filter-panel #eventSearchInput, .search-box").count(), 0)
+            m = page.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect();
+                return {s: r('.cm-search'), c: r('.cm-hcard'), h: r('.header-container > :last-child'), nav: document.querySelector('.cm-nav').getBoundingClientRect(),
+                        font: getComputedStyle(document.getElementById('eventSearchInput')).fontSize, btn: getComputedStyle(document.querySelector('.cm-search__btn')).backgroundColor,
+                        label: document.getElementById('eventSearchInput').getAttribute('aria-label'), ph: document.getElementById('eventSearchInput').placeholder}; }""")
+            self.assertEqual((m["s"]["width"], m["s"]["height"], m["c"]["width"]), (440, 48, 440))
+            self.assertAlmostEqual(m["c"]["top"] - m["s"]["bottom"], 16, delta=1)
+            self.assertAlmostEqual(m["s"]["right"], m["h"]["right"], delta=1)           # mép phải thẳng hàng với nút Đăng xuất
+            self.assertAlmostEqual(m["c"]["right"], m["h"]["right"], delta=1)
+            self.assertEqual((m["font"], m["btn"]), ("16px", "rgb(11, 79, 138)"))
+            self.assertEqual(m["ph"], "Tìm kiếm sự kiện theo tên...")
+            self.assertTrue(m["label"])
+            if width >= 1280:
+                self.assertLessEqual(m["c"]["bottom"], 520 + 92)                       # không đè dải chấm tròn
+
+    def test_search_placeholder_is_not_clipped(self):
+        self.make_events(3)
+        for width in (375, 768, 1440):
+            page = self.open(width, height=800, touch=width < 800)
+            m = page.evaluate("""() => { const i = document.getElementById('eventSearchInput'); const cs = getComputedStyle(i);
+                const c = document.createElement('canvas').getContext('2d'); c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+                return {text: c.measureText(i.placeholder).width, room: i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}; }""")
+            self.assertLessEqual(m["text"], m["room"], width)
+
+    def test_search_enter_scrolls_to_list_and_shows_escaped_summary(self):
+        self.make_events(3)
+        page = self.open(1440)
+        page.fill("#eventSearchInput", "Sự kiện A")
+        page.wait_for_timeout(700)
+        self.assertEqual(page.evaluate("scrollY"), 0)                                    # gõ chữ: trang không tự nhảy
+        page.press("#eventSearchInput", "Enter")
+        page.wait_for_timeout(1200)
+        gap = page.evaluate("document.getElementById('su-kien').getBoundingClientRect().top - document.querySelector('.site-header').getBoundingClientRect().bottom")
+        self.assertGreaterEqual(gap, 0)                                                   # không bị header che
+        self.assertLess(gap, 40)
+        self.assertIn("Kết quả cho “Sự kiện A”", page.inner_text("#eventResultText"))
+        self.assertRegex(page.inner_text("#eventResultText"), r"\(\d+ sự kiện\)")
+        page.fill("#eventSearchInput", "<img src=x onerror=alert(1)>")
+        page.click(".cm-search__btn")
+        page.wait_for_timeout(1000)
+        self.assertEqual(page.locator("#eventResultBar img").count(), 0)                 # từ khóa được escape
+        self.assertIn("Không tìm thấy sự kiện nào cho “<img src=x onerror=alert(1)>”", page.inner_text("#eventResultText"))
+        self.assertFalse(page.evaluate("document.getElementById('eventEmptyState').hidden"))
+        page.click("#eventSearchClear")
+        page.wait_for_timeout(800)
+        self.assertTrue(page.evaluate("document.getElementById('eventResultBar').hidden"))
+        self.assertEqual(page.input_value("#eventSearchInput"), "")
+
+    def test_tab_order_reaches_search_then_card(self):
+        self.make_events(3)
+        page = self.open(1440)
+        page.focus("#heroCta")
+        page.keyboard.press("Tab")
+        page.keyboard.press("Tab")
+        self.assertEqual(page.evaluate("document.activeElement.id"), "eventSearchInput")
+        page.keyboard.press("Tab")
+        self.assertEqual(page.evaluate("document.activeElement.className"), "cm-search__btn")
 
     def test_swipe_changes_event_on_phone(self):
         """Vuốt ngang trên thẻ: dùng TouchEvent thật dựng bằng JS (ổn định hơn giả lập ngón tay qua CDP)."""
@@ -362,7 +426,7 @@ class HomeCarouselBrowserTest(TempDirCase):
         self.make_events(3, long_title=True)
         page = self.open(1440)
         h = page.evaluate("document.querySelector('.cm-slide.is-active .cm-slide__title').getBoundingClientRect().height")
-        self.assertLessEqual(h, 26 * 1.3 * 2 + 1)
+        self.assertLessEqual(h, 22 * 1.3 * 3 + 1)                                        # tối đa 3 dòng, cỡ 22px
         page.click("#heroNext")
         text = page.inner_text(".cm-slide.is-active .cm-slide__info")
         self.assertIn("08:00 ngày 15/06 – 17:00 ngày 17/06/2090", text)                  # nhiều ngày ghi cả khoảng
