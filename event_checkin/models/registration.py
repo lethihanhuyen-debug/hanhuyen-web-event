@@ -1,9 +1,14 @@
 from datetime import datetime
 
+from sqlalchemy.dialects import mysql
+
 from event_checkin.models import db
+from event_checkin.utils.qr import new_qr_token
 
 STATUS_ACTIVE = "active"
 STATUS_CANCELLED = "cancelled"
+# Token QR phải so sánh PHÂN BIỆT hoa thường (MySQL mặc định không phân biệt) -- xem m012
+QR_TOKEN_TYPE = db.String(64).with_variant(mysql.VARCHAR(64, charset="ascii", collation="ascii_bin"), "mysql", "mariadb")
 
 
 class Registration(db.Model):
@@ -17,6 +22,7 @@ class Registration(db.Model):
     __table_args__ = (
         db.UniqueConstraint("ma_cbsv", "event_id", name="uq_registrations_user_event"),
         db.Index("ix_registrations_event_status", "event_id", "trang_thai"),
+        db.Index("uq_registrations_qr_token", "qr_token", unique=True),
     )
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -30,6 +36,13 @@ class Registration(db.Model):
     huy_boi = db.Column(db.Integer, db.ForeignKey("admins.id"))
     ly_do_huy = db.Column(db.String(500))
     chan_dang_ky_lai = db.Column(db.Boolean, nullable=False, default=False, server_default="0")
+    # ---- Mã QR + email theo từng đăng ký (m012) ----
+    # KHÔNG đưa qr_token vào to_dict() hay danh sách/Excel của admin, staff: ai có token là check-in được thay người này.
+    # Hủy đăng ký thì token giữ lại (để báo đúng "đã hủy"); mark_active() cấp token mới.
+    qr_token = db.Column(QR_TOKEN_TYPE, default=new_qr_token)
+    # Email nhập ở chính lượt đăng ký này. "Sự kiện của tôi" đối chiếu theo cột này, KHÔNG theo users.email (đăng ký
+    # sau có thể ghi đè users.email và làm người khác xem được QR).
+    email = db.Column(db.String(255))
 
     user = db.relationship("User", lazy="joined")
     event = db.relationship("Event", lazy="joined")
@@ -69,6 +82,13 @@ class Registration(db.Model):
         self.huy_boi = None
         self.ly_do_huy = None
         self.chan_dang_ky_lai = False
+        self.qr_token = new_qr_token()
+
+    def ensure_qr_token(self):
+        """Đăng ký tạo trong lúc chưa chạy đủ m012 có thể thiếu token. Người gọi tự commit."""
+        if not self.qr_token:
+            self.qr_token = new_qr_token()
+        return self.qr_token
 
     def to_dict(self):
         return {

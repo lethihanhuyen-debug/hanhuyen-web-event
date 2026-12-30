@@ -18,6 +18,7 @@ from event_checkin.utils.email_rules import EMAIL_PATTERN, school_email_error
 from event_checkin.utils.event_content import load_public_content
 from event_checkin.utils.event_image import event_image
 from event_checkin.utils.rate_limit import PerIpRateLimiter
+from event_checkin.utils.ticket import build_ticket, queue_confirmation_email
 from event_checkin.utils.timezone import now_vn_naive
 
 
@@ -658,6 +659,7 @@ def register():
             cau_hoi=cau_hoi,
         )
         db.session.add(registration)
+    registration.email = email
     try:
         db.session.commit()
     except IntegrityError:
@@ -671,8 +673,14 @@ def register():
     if existed:
         log_action("registration.reregister", "event", event_id, {"ma_cbsv": ma_cbsv, "ten_su_kien": event.ten_su_kien},
                    username="(người đăng ký)")
-    return jsonify({
+    result = {
         "success": True,
         "message": f"Đăng ký thành công cho {user.ho_ten}.",
         "data": registration.to_dict(),
-    })
+    }
+    try:
+        ticket, png = build_ticket(registration)
+        queue_confirmation_email(current_app._get_current_object(), ticket, png)
+    except Exception:  # đăng ký đã lưu: lỗi tạo QR/gửi thư không được biến thành "đăng ký thất bại"
+        current_app.logger.exception("Không tạo được phiếu/email xác nhận cho đăng ký %s", registration.id)
+    return jsonify(result)

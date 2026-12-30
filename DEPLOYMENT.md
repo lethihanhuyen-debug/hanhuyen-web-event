@@ -304,6 +304,7 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
 - [ ] `python -m event_checkin.migrations.m008_event_image_size --check` báo `OK`
 - [ ] `python -m event_checkin.migrations.m009_huy_dang_ky --check` báo `OK`
 - [ ] `python -m event_checkin.migrations.m010_bao_cao_thong_ke --check` báo `OK` (module Báo cáo thống kê; thiếu m010 chỉ module này báo bảo trì)
+- [ ] `python -m event_checkin.migrations.m012_qr_va_walk_in --check` báo `OK` (thiếu thì mọi trang báo bảo trì)
 - [ ] `python -m event_checkin.migrations.m011_noi_dung_su_kien --check` báo `OK` (chạy SAU m010; trang chi tiết sự kiện vẫn mở được nếu thiếu, nhưng không có chương trình/câu hỏi)
 - [ ] Đã rà mô tả sự kiện bằng `scripts\liet_ke_mo_ta_su_kien.py` (mô tả nay hiện công khai); trang `/events/<id>/register` có nút "Đăng ký tham gia", "Thêm vào lịch", nút mũi tên chia sẻ; tạo/sửa sự kiện trong Quản trị lưu được (có chống CSRF: nếu báo "Phiên làm việc đã cũ" thì tải lại trang)
 - [ ] Giới hạn đăng ký: **Nhật ký hoạt động** ghi IP thật của máy khác (không phải `127.0.0.1`) -- nếu không, giới hạn `REGISTER_RATE_LIMIT` sẽ tính cả trường là 1 IP
@@ -516,6 +517,20 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
   - **Chưa chạy m010** thì **chỉ** module báo cáo báo bảo trì (503); mọi trang khác (đăng ký, check-in, chứng chỉ, quay số, quản trị) chạy bình thường. App ghi dòng `Chưa chạy migration m010` vào `logs\app.log` lúc khởi động. m010 **không** nằm trong banner đỏ/chặn toàn hệ thống như m006–m009.
   - Số liệu báo cáo (bảng `bc_`) cần nằm trong bản sao lưu DB định kỳ như mọi bảng khác. Không còn file `data.js` hay `localStorage`; thư mục `bao-cao-thong-ke` cũ không được đưa lên web.
   - Hai người cùng sửa một năm: người lưu sau nhận thông báo "vừa được ... sửa", số của họ chưa được lưu và có nút tải lại bản mới.
+- **Bản cập nhật mã QR + check-in tại chỗ (migration m012)**: đăng ký xong có mã QR (hiện trên trang + gửi email), check-in quét được QR, người chưa đăng ký check-in tại chỗ được. Đối tượng "Cán bộ"/"Sinh viên" bắt buộc email `@hcmussh.edu.vn` (đăng ký cũ giữ nguyên). m012 thêm `registrations.qr_token` (collation `ascii_bin`, phân biệt hoa thường), `registrations.email`, `checkin_records.checkin_type`; sinh mã cho đăng ký đã có (**không** gửi email). Cần chạy xong m001–m011 trước. **Thiếu m012 thì mọi trang báo bảo trì**, nên làm đúng thứ tự:
+  1. Sao lưu DB (mục 2.3) và source.
+  2. `Stop-Service EventCheckinApp`, rồi `git pull`.
+  3. `.venv\Scripts\python -m pip install -r requirements.txt` (thư viện mới: `segno`, `google-auth`, `requests` và các gói đi kèm).
+  4. Chạy m012:
+     ```powershell
+     .venv\Scripts\python -m event_checkin.migrations.m012_qr_va_walk_in --dry-run   # xem sẽ thêm gì
+     .venv\Scripts\python -m event_checkin.migrations.m012_qr_va_walk_in             # thực hiện (chạy lại nhiều lần vẫn an toàn)
+     .venv\Scripts\python -m event_checkin.migrations.m012_qr_va_walk_in --check     # mã thoát 0 + dòng "OK" là đạt
+     ```
+  5. `Start-Service EventCheckinApp`. Đăng ký thử một người: trang hiện mã QR, email đến nơi, quét mã ở trang check-in được.
+  - Email xác nhận dùng chung tài khoản SMTP với email chứng chỉ. Sự kiện đông người đăng ký có thể làm hết **hạn mức gửi trong ngày** (Gmail thường khoảng 500, Google Workspace khoảng 2000), khi đó chứng chỉ cũng không gửi được cho đến hôm sau.
+  - Chưa cấu hình mail hoặc gửi lỗi: đăng ký vẫn thành công, lỗi ghi ở `logs\app.log`.
+
 - **Gia hạn SSL**: tự động qua Scheduled Task của win-acme, không cần làm gì thêm trừ khi domain đổi hoặc chứng chỉ gặp lỗi (kiểm tra bằng `wacs.exe` → renew manually nếu nghi ngờ).
 - **Giám sát**: định kỳ xem `Get-Service EventCheckinApp, MariaDB, W3SVC` để chắc cả 3 đang `Running`.
 

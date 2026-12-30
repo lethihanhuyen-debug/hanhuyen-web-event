@@ -3,6 +3,9 @@ from event_checkin.utils.timezone import now_vn_naive
 
 
 CERT_STATUSES = ("pending", "sent", "failed", "duplicate")
+TYPE_PRE_REGISTERED = "pre_registered"
+TYPE_WALK_IN = "walk_in"
+CHECKIN_TYPE_LABELS = {TYPE_PRE_REGISTERED: "Đăng ký trước", TYPE_WALK_IN: "Tại chỗ"}
 
 
 class CheckinRecord(db.Model):
@@ -31,6 +34,9 @@ class CheckinRecord(db.Model):
     checked_in_by = db.Column(db.Integer, db.ForeignKey("admins.id"))
     checkin_at = db.Column(db.DateTime, nullable=False, default=now_vn_naive)
     cert_status = db.Column(db.String(20), nullable=False, default="pending")
+    # 'walk_in' = check-in tại chỗ, không có đăng ký (m012); dữ liệu cũ là 'pre_registered'
+    checkin_type = db.Column(db.String(20), nullable=False, default=TYPE_PRE_REGISTERED,
+                             server_default=TYPE_PRE_REGISTERED)
     patron_name = db.Column(db.String(255))
     patron_email = db.Column(db.String(255))
     cert_sent_at = db.Column(db.DateTime)
