@@ -680,6 +680,7 @@ def register():
     }
     try:
         ticket, png = build_ticket(registration)
+        result["phieu"] = ticket     # chỉ trả cho chính lần đăng ký này, không có URL công khai để xem lại
         queue_confirmation_email(current_app._get_current_object(), ticket, png)
     except Exception:  # đăng ký đã lưu: lỗi tạo QR/gửi thư không được biến thành "đăng ký thất bại"
         current_app.logger.exception("Không tạo được phiếu/email xác nhận cho đăng ký %s", registration.id)

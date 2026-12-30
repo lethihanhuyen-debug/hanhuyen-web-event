@@ -73,6 +73,15 @@ class QrTest(AppTestCase):
         self.assertNotIn("<i>", message.html)          # dữ liệu người dùng được escape
         self.assertNotIn(f"<b>{self.suffix}</b>", message.html)
 
+    def test_register_response_has_ticket_without_public_url(self):
+        ticket = self.register(9).get_json()["phieu"]
+        token, email = self.row(9)
+        self.assertEqual((ticket["ma_cbsv"], ticket["email"], ticket["dia_diem"]), (f"{self.prefix}9", email, "Hội trường D"))
+        self.assertEqual(ticket["ho_ten"], "Người <i>Thử</i>")
+        for key in ("don_vi", "ten_su_kien", "thoi_gian"):
+            self.assertTrue(ticket[key], key)
+        self.assertEqual(ticket["qr"], qr.png_data_url(qr.qr_png(token)))
+
     def test_mail_failure_does_not_fail_registration(self):
         with mock.patch.dict(app.config, SMTP), mock.patch.object(mail, "send", side_effect=OSError("mất mạng")), \
                 self.assertLogs("event_checkin.utils.email_service", "ERROR"):

@@ -19,6 +19,7 @@
   <h2 class="reg-card__title">Đăng ký tham gia</h2>
   {{ reg_meta(reg_info, false) }}
   <div id="registerMessage" class="message" tabindex="-1" hidden></div>
+  <div id="registerTicket" hidden></div>
   <form id="registerForm" class="form-grid" novalidate>
     <input type="hidden" name="event_id" id="event_id" value="{{ selected_event.id }}">
     {# Dấu * theo quy tắc đang có: server bắt buộc mã, họ tên, email, đối tượng; trang này còn bắt chọn đơn vị khi có danh sách đơn vị #}

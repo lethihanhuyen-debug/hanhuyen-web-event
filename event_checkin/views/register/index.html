@@ -623,6 +623,7 @@
 {% endif %}
 {% if selected_event %}
 <script src="{{ url_for('static', filename='js/event-detail.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/ticket.js') }}" defer></script>
 <script>
 (function () {
   const form = document.getElementById('registerForm');
@@ -767,6 +768,28 @@
     if (cauHoiInput.value.trim()) openQuestion(true);
   }
 
+  // Đăng ký xong: thay form bằng phiếu có mã QR
+  const ticketBox = document.getElementById('registerTicket');
+  function showTicket(ticket) {
+    const card = window.EventTicket.render(ticket);
+    const again = document.createElement('button');
+    again.type = 'button';
+    again.className = 'btn btn--outline btn--full ticket-again';
+    again.textContent = 'Đăng ký cho người khác';
+    again.addEventListener('click', () => {
+      ticketBox.hidden = true;
+      ticketBox.textContent = '';                 // bỏ phiếu khỏi trang (máy dùng chung)
+      message.hidden = true;
+      form.hidden = false;
+      maInput.focus();
+    });
+    ticketBox.textContent = '';
+    ticketBox.append(card, again);
+    ticketBox.hidden = false;
+    form.hidden = true;
+    card.focus();
+  }
+
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const problems = [];
@@ -805,7 +828,8 @@
       updateEmailHint();
       if (cauHoiInput) { updateQuestionCounter(); openQuestion(false); }
       eventInput.value = payload.event_id;
-      maInput.focus();
+      if (result.phieu && window.EventTicket) showTicket(result.phieu);
+      else maInput.focus();
     } catch (error) {
       showMessage('Lỗi khi gửi đăng ký.', 'error');
     }

@@ -4844,3 +4844,22 @@ body.event-detail-page .page-shell { padding-top: var(--space-4); }
   .site-footer__list p, .site-footer__list a { min-height: 44px; padding: 10px 0; box-sizing: border-box; }
   .site-footer__list p { min-height: 0; padding: 8px 0; }
 }
+
+/* ---------- Phiếu đăng ký có mã QR (static/js/ticket.js) ---------- */
+.ticket { display: grid; gap: 12px; justify-items: center; padding: 20px; border: 2px solid #2E7D5B; border-radius: 14px; background: #FFFDF6; color: #14345f; text-align: center; overflow-wrap: anywhere; }
+.ticket__event { margin: 0; font-size: 18px; color: #0B4F8A; }
+.ticket__info { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; width: 100%; margin: 0; text-align: left; font-size: 14px; }
+.ticket__info dt { font-weight: 600; }
+.ticket__info dd { margin: 0; }
+.ticket__qr { width: 240px; max-width: 100%; height: auto; aspect-ratio: 1; border-radius: 8px; background: #fff; }
+.ticket__note { margin: 0; font-size: 14px; font-weight: 600; color: #1F6B4A; }
+.ticket__actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+#ticketPrintRoot { display: none; }
+@media print {
+  body.printing-ticket > *:not(#ticketPrintRoot) { display: none !important; }
+  body.printing-ticket { background: #fff; }
+  body.printing-ticket #ticketPrintRoot { display: block; max-width: 420px; margin: 0 auto; }
+  #ticketPrintRoot .ticket { break-inside: avoid; }
+}
+.ticket-again { margin-top: 10px; }
+#registerForm[hidden], #registerTicket[hidden] { display: none; }
