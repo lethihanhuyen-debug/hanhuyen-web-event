@@ -11,24 +11,6 @@
     return 'ma-qr-' + String(ticket.ma_cbsv).replace(/[^A-Za-z0-9_-]+/g, '_') + '.png';
   }
 
-  // In / Lưu PDF: chép phiếu ra thẳng <body> rồi CSS in chỉ hiện bản chép đó (xem style.css, "Phiếu đăng ký")
-  function print(card) {
-    const root = el('div');
-    root.id = 'ticketPrintRoot';
-    const copy = card.cloneNode(true);
-    copy.querySelectorAll('.ticket__actions').forEach((node) => node.remove());
-    root.appendChild(copy);
-    document.body.appendChild(root);
-    document.body.classList.add('printing-ticket');
-    const done = () => {
-      document.body.classList.remove('printing-ticket');
-      root.remove();
-      window.removeEventListener('afterprint', done);
-    };
-    window.addEventListener('afterprint', done);
-    window.print();
-  }
-
   function render(ticket) {
     const card = el('section', 'ticket');
     card.setAttribute('aria-label', 'Phiếu đăng ký ' + ticket.ten_su_kien);
@@ -50,16 +32,13 @@
     image.width = 240;
     image.height = 240;
     card.appendChild(image);
-    card.appendChild(el('p', 'ticket__note', 'Hãy lưu lại mã QR này (tải về hoặc in) và mang đến để check-in.'));
+    card.appendChild(el('p', 'ticket__note', 'Hãy tải mã QR này về và mang đến để check-in.'));
 
     const actions = el('div', 'ticket__actions');
     const download = el('a', 'btn btn--primary', 'Tải mã QR');
     download.href = ticket.qr;
     download.download = fileName(ticket);
-    const printButton = el('button', 'btn btn--outline', 'In / Lưu PDF');
-    printButton.type = 'button';
-    printButton.addEventListener('click', () => print(card));
-    actions.append(download, printButton);
+    actions.append(download);
     card.appendChild(actions);
     return card;
   }

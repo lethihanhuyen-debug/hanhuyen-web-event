@@ -38,7 +38,7 @@ class TicketUiTest(BrowserTestCase):
             db.session.commit()
         super().tearDownClass()
 
-    def test_register_shows_ticket_with_download_and_print(self):
+    def test_register_shows_ticket_with_download_only(self):
         register_controller.register_limiter.reset()
         page = self.open_page(f"/events/{self.event_id}/register", width=390)
         page.fill("#ma_cbsv", self.code)
@@ -52,20 +52,13 @@ class TicketUiTest(BrowserTestCase):
         page.click("#registerForm button[type=submit]")
         page.wait_for_selector("#registerTicket .ticket")
         text = page.inner_text("#registerTicket")
-        for value in ("Người Phiếu", self.code, "Phòng 1", f"Phiếu {self.suffix}", "lưu lại mã QR"):
+        for value in ("Người Phiếu", self.code, "Phòng 1", f"Phiếu {self.suffix}", "tải mã QR này về"):
             self.assertIn(value, text)
         self.assertNotIn("đã gửi", page.inner_text("#registerCard").lower())
         self.assertFalse(page.is_visible("#registerForm"))
         self.assertEqual(page.get_attribute("#registerTicket a[download]", "download"), f"ma-qr-{self.code}.png")
         self.assertTrue(page.get_attribute("#registerTicket a[download]", "href").startswith("data:image/png;base64,"))
-        page.evaluate("() => { window.print = () => { window.__printed = document.querySelector('#ticketPrintRoot').innerText; }; }")
-        page.click("#registerTicket button:has-text('In / Lưu PDF')")
-        self.assertIn(self.code, page.evaluate("window.__printed"))
-        page.emulate_media(media="print")
-        self.assertTrue(page.is_visible("#ticketPrintRoot .ticket__qr"))
-        self.assertFalse(page.is_visible("#siteHeader"))
-        page.emulate_media(media="screen")
-        page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+        self.assertEqual(page.locator("#registerTicket .ticket__actions button").count(), 0)
         page.click("text=Đăng ký cho người khác")
         self.assertTrue(page.is_visible("#registerForm"))
         self.assertEqual(page.locator(".ticket").count(), 0)
