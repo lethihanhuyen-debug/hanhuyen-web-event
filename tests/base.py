@@ -30,6 +30,11 @@ from event_checkin.models.password_reset import PasswordReset  # noqa: E402
 
 TEST_PASSWORD = "Test1234x"
 
+# Test KHÔNG được gửi email thật: .env có thể chứa tài khoản SMTP thật, mà địa chỉ thử dùng đuôi @hcmussh.edu.vn
+app.config["MAIL_USERNAME"] = ""
+app.config["MAIL_PASSWORD"] = ""
+app.extensions["mail"].suppress = True
+
 # File chứng chỉ do test tạo ra nằm ở thư mục tạm riêng, không lẫn vào thư mục chứng chỉ thật (instance/certificates)
 import atexit  # noqa: E402
 import shutil  # noqa: E402

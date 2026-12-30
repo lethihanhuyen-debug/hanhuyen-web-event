@@ -4732,6 +4732,7 @@ body.event-detail-page .page-shell { padding-top: var(--space-4); }
 .reg-card textarea { min-height: 0; padding: 10px 14px; border: 1px solid #C5D3E0; border-radius: 10px; font-size: 15px; line-height: 1.5; }
 .reg-card [aria-invalid="true"] { border-color: var(--danger, #B42318); }
 .reg-card .field-error { margin: 0; }
+.reg-card .field-hint { margin: 0; font-size: .85rem; color: #14345f; }
 .question-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: #0B4F8A; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-align: left; }
 .question-toggle:hover { text-decoration: underline; }
 .question-toggle:focus-visible { outline: 3px solid #0B4F8A; outline-offset: 2px; border-radius: 4px; }

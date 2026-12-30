@@ -14,6 +14,7 @@ from event_checkin.models.event import Event
 from event_checkin.models.registration import STATUS_ACTIVE, Registration
 from event_checkin.models.user import User
 from event_checkin.utils import calendar_links, home_banner, seasonal_effects
+from event_checkin.utils.email_rules import EMAIL_PATTERN, school_email_error
 from event_checkin.utils.event_content import load_public_content
 from event_checkin.utils.event_image import event_image
 from event_checkin.utils.rate_limit import PerIpRateLimiter
@@ -21,7 +22,6 @@ from event_checkin.utils.timezone import now_vn_naive
 
 
 register_bp = Blueprint("register", __name__)
-EMAIL_PATTERN = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
 PHONE_PATTERN = re.compile(r"^\d{9,11}$")
 QUESTION_MAX_LENGTH = 1000
 CRLF, CR, LF = chr(13) + chr(10), chr(13), chr(10)  # chuẩn hoá xuống dòng của câu hỏi về LF
@@ -539,6 +539,10 @@ def register():
     chuc_vu = (payload.get("chuc_vu") or "").strip()
     if chuc_vu not in DOI_TUONG_CHOICES:
         return jsonify({"success": False, "message": "Vui lòng chọn đối tượng: cán bộ, sinh viên hay ngoài trường."}), 400
+
+    email_problem = school_email_error(chuc_vu, email)
+    if email_problem:
+        return jsonify({"success": False, "message": email_problem}), 400
 
     if any(ch.isdigit() for ch in ho_ten):
         return jsonify({"success": False, "message": "Họ tên không được chứa chữ số."}), 400

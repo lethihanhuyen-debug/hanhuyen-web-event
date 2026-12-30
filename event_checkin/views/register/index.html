@@ -661,8 +661,27 @@
     const value = (input.value || '').trim();
     if (input.required && !value) return missingText;
     if (value && (input.validity.patternMismatch || input.validity.typeMismatch)) return invalidText;
+    // Cán bộ / Sinh viên bắt buộc email trường (server kiểm tra lại, xem utils/email_rules.py)
+    if (input === emailInput && value && needsSchoolEmail() && !value.toLowerCase().endsWith(SCHOOL_DOMAIN)) {
+      return 'Đối tượng ' + chucVuInput.value + ' phải dùng email trường (đuôi ' + SCHOOL_DOMAIN + ').';
+    }
     return '';
   }
+
+  const SCHOOL_DOMAIN = '@hcmussh.edu.vn';
+  const emailHint = document.getElementById('emailHint');
+  function needsSchoolEmail() { return chucVuInput.value === 'Cán bộ' || chucVuInput.value === 'Sinh viên'; }
+  function updateEmailHint() {
+    const outside = chucVuInput.value === 'Ngoài trường';
+    emailHint.textContent = outside ? 'Nhập email bạn đang dùng.'
+      : needsSchoolEmail() ? 'Bắt buộc dùng email trường, đuôi ' + SCHOOL_DOMAIN + '.'
+      : 'Cán bộ, sinh viên dùng email ' + SCHOOL_DOMAIN + '.';
+    emailInput.placeholder = needsSchoolEmail() ? 'ten' + SCHOOL_DOMAIN : 'Email';
+  }
+  chucVuInput.addEventListener('change', () => {
+    updateEmailHint();
+    if (emailInput.value.trim()) setFieldError(emailInput, fieldProblem(FIELD_RULES.find((rule) => rule[0] === emailInput)));
+  });
 
   function setFieldError(input, text) {
     let note = document.getElementById('err_' + input.id);
@@ -783,6 +802,7 @@
       }
       showMessage(result.message, 'success');
       form.reset();
+      updateEmailHint();
       if (cauHoiInput) { updateQuestionCounter(); openQuestion(false); }
       eventInput.value = payload.event_id;
       maInput.focus();
