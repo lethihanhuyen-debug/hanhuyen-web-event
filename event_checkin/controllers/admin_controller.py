@@ -29,7 +29,7 @@ from event_checkin.models.admin import Admin
 from event_checkin.models.audit_log import AuditLog
 from event_checkin.models.certificate import Certificate
 from event_checkin.models.checkin import CheckIn
-from event_checkin.models.checkin_record import CheckinRecord
+from event_checkin.models.checkin_record import CHECKIN_TYPE_LABELS, TYPE_WALK_IN, CheckinRecord
 from event_checkin.models.don_vi import DonVi
 from event_checkin.models.email_log import EmailLog
 from event_checkin.models.event import Event
@@ -591,11 +591,13 @@ CHECKIN_STATUS_LABELS = {
 CHECKIN_TIME_FORMAT = "%d/%m/%Y %H:%M"
 
 
-def _checkin_rows(event_id, status=None):
+def _checkin_rows(event_id, status=None, checkin_type=None):
     # Người đã bị hủy đăng ký không hiện ở danh sách check-in (dòng check-in vẫn giữ, khôi phục thì hiện lại)
     query = CheckinRecord.query.filter_by(event_id=event_id).filter(Registration.checkin_not_cancelled())
     if status:
         query = query.filter_by(cert_status=status)
+    if checkin_type:
+        query = query.filter_by(checkin_type=checkin_type)
     records = query.order_by(CheckinRecord.checkin_at.asc(), CheckinRecord.id.asc()).all()
     # Họ tên/email chỉ được điền vào dòng check-in lúc gửi chứng chỉ; trước đó
     # hiển thị tạm theo dữ liệu đăng ký (registered=True để giao diện làm mờ).
@@ -612,7 +614,9 @@ def _checkin_rows(event_id, status=None):
             "patron_code": item.patron_code,
             "checkin_at": format_local(item.checkin_at, CHECKIN_TIME_FORMAT),
             "patron_name": item.patron_name or (user.ho_ten if user else ""),
-            "patron_email": item.patron_email or (user.email if user else ""),
+            "patron_email": item.patron_email or item.email_override or (user.email if user else ""),
+            "checkin_type": item.checkin_type,
+            "checkin_type_label": CHECKIN_TYPE_LABELS.get(item.checkin_type, item.checkin_type),
             "patron_unit": (user.ten_don_vi if user else "") or "",
             "from_registration": not item.patron_name and bool(user),
             "cert_display_name": item.cert_display_name or "",
@@ -639,7 +643,14 @@ def _checkin_counts(event_id):
         .filter(Registration.checkin_not_cancelled())
         .scalar()
     )
+    walk_in = (
+        db.session.query(db.func.count(db.distinct(CheckinRecord.patron_code)))
+        .filter_by(event_id=event_id, checkin_type=TYPE_WALK_IN)
+        .filter(Registration.checkin_not_cancelled())
+        .scalar()
+    )
     return {
+        "walk_in": walk_in or 0,
         "checked_in": checked_in or 0,
         "pending": counts.get("pending", 0),
         "sent": counts.get("sent", 0),
@@ -651,6 +662,11 @@ def _checkin_counts(event_id):
 def _status_filter_arg():
     status = (request.args.get("status") or "").strip()
     return status if status in CHECKIN_STATUS_LABELS else None
+
+
+def _type_filter_arg():
+    checkin_type = (request.args.get("type") or "").strip()
+    return checkin_type if checkin_type in CHECKIN_TYPE_LABELS else None
 
 
 def _saved_layout(event):
@@ -698,7 +714,7 @@ def list_checkins(event_id):
     Event.query.get_or_404(event_id)
     return jsonify({
         "success": True,
-        "rows": _checkin_rows(event_id, _status_filter_arg()),
+        "rows": _checkin_rows(event_id, _status_filter_arg(), _type_filter_arg()),
         "counts": _checkin_counts(event_id),
     })
 
@@ -714,6 +730,7 @@ def dedupe_checkins(event_id):
     groups = {}
     for item in (
         CheckinRecord.query.filter_by(event_id=event_id)
+        .filter(Registration.checkin_not_cancelled())
         .order_by(CheckinRecord.checkin_at.asc(), CheckinRecord.id.asc())
         .all()
     ):
@@ -1180,12 +1197,12 @@ def certificate_purge(event_id):
 @audited("export.checkins", "event", "event_id")
 def export_checkins(event_id):
     event = Event.query.get_or_404(event_id)
-    rows = _checkin_rows(event_id, _status_filter_arg())
+    rows = _checkin_rows(event_id, _status_filter_arg(), _type_filter_arg())
 
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Danh sach check-in"
-    sheet.append(["STT", "Mã CB/SV", "Thời gian check-in", "Họ tên", "Email", "Trạng thái", "Số lần gửi", "Ghi chú lỗi"])
+    sheet.append(["STT", "Mã CB/SV", "Thời gian check-in", "Họ tên", "Email", "Trạng thái", "Số lần gửi", "Ghi chú lỗi", "Loại check-in"])
     for cell in sheet[1]:
         cell.font = Font(bold=True)
     for row in rows:
@@ -1198,8 +1215,9 @@ def export_checkins(event_id):
             row["cert_status_label"],
             row["send_count"],
             row["error_msg"],
+            row["checkin_type_label"],
         ])
-    for index, width in enumerate([6, 16, 22, 26, 28, 12, 11, 36], start=1):
+    for index, width in enumerate([6, 16, 22, 26, 28, 12, 11, 36, 16], start=1):
         sheet.column_dimensions[get_column_letter(index)].width = width
 
     today = now_vn_naive().strftime("%d-%m-%Y")
@@ -2218,11 +2236,18 @@ def export_csv():
 
     buffer = StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["STT", "Mã CB/SV", "Họ tên", "Đơn vị", "Email", "Giờ đăng ký", "Trạng thái check-in"])
+    writer.writerow(["STT", "Mã CB/SV", "Họ tên", "Đơn vị", "Email", "Giờ đăng ký", "Trạng thái check-in", "Loại"])
 
+    walk_ins = {}       # (mã, sự kiện) -> lượt check-in tại chỗ sớm nhất
+    for item in (CheckinRecord.query.filter_by(checkin_type=TYPE_WALK_IN).filter(Registration.checkin_not_cancelled())
+                 .order_by(CheckinRecord.checkin_at.asc(), CheckinRecord.id.asc())):
+        walk_ins.setdefault((item.patron_code.lower(), item.event_id), item)
+
+    position = 0
     for position, registration in enumerate(registrations, start=1):
         user = registration.user
-        checkin_item = today_checkin_map.get((registration.ma_cbsv, registration.event_id))
+        walk_in = walk_ins.pop((registration.ma_cbsv.lower(), registration.event_id), None)
+        checkin_item = walk_in or today_checkin_map.get((registration.ma_cbsv, registration.event_id))
         writer.writerow([
             position,
             registration.ma_cbsv,
@@ -2231,6 +2256,26 @@ def export_csv():
             user.email if user else "",
             format_utc_as_vn(registration.thoi_gian_dang_ky),
             "Đã check-in" if checkin_item else "Chưa check-in",
+            CHECKIN_TYPE_LABELS[TYPE_WALK_IN if walk_in else "pre_registered"],
+        ])
+
+    # Người check-in tại chỗ không có đăng ký: nối vào cuối
+    users = {
+        user.ma_cbsv.lower(): user
+        for user in User.query.filter(User.ma_cbsv.in_([item.patron_code for item in walk_ins.values()])).all()
+    } if walk_ins else {}
+    for item in walk_ins.values():
+        position += 1
+        user = users.get(item.patron_code.lower())
+        writer.writerow([
+            position,
+            item.patron_code,
+            user.ho_ten if user else "",
+            user.ten_don_vi if user else "",
+            item.email_override or (user.email if user else ""),
+            "",
+            "Đã check-in",
+            CHECKIN_TYPE_LABELS[TYPE_WALK_IN],
         ])
 
     response = Response(buffer.getvalue(), mimetype="text/csv; charset=utf-8")

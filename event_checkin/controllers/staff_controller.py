@@ -3,8 +3,10 @@ from flask import Blueprint, render_template
 from event_checkin import permissions as perm
 from event_checkin.access import access
 from event_checkin.certificates import mailer
+from event_checkin.models.checkin_record import TYPE_WALK_IN
 from event_checkin.models.event import Event
 from event_checkin.models.registration import Registration
+from event_checkin.models.user import User
 from event_checkin.utils.timezone import format_local
 
 
@@ -50,13 +52,36 @@ def event_page(event_id):
             "don_vi": user.ten_don_vi if user else "",
             "checked_in": bool(checkin_item),
             "checkin_time": format_local(checkin_item["first_checkin_at"]) if checkin_item else "",
+            "walk_in": bool(checkin_item) and checkin_item["primary"].checkin_type == TYPE_WALK_IN,
         })
 
     checked = sum(1 for row in rows if row["checked_in"])
+    # Người check-in tại chỗ (không có đăng ký): liệt kê ở cuối, đếm riêng
+    registered = {row["ma_cbsv"].lower() for row in rows}
+    walk_ins = [
+        (code, info) for code, info in sorted(checkin_map.items(), key=lambda pair: pair[1]["first_checkin_at"])
+        if code.lower() not in registered and info["primary"].checkin_type == TYPE_WALK_IN
+    ]
+    users = {
+        user.ma_cbsv.lower(): user for user in User.query.filter(User.ma_cbsv.in_([code for code, _ in walk_ins])).all()
+    } if walk_ins else {}
+    for code, info in walk_ins:
+        user = users.get(code.lower())
+        rows.append({
+            "stt": len(rows) + 1,
+            "ma_cbsv": code,
+            "ho_ten": user.ho_ten if user else "",
+            "don_vi": user.ten_don_vi if user else "",
+            "checked_in": True,
+            "checkin_time": format_local(info["first_checkin_at"]),
+            "walk_in": True,
+        })
+    registrations_total = len(registrations)
     return render_template(
         "staff/event.html",
         event=event,
         status_label=STATUS_LABELS.get(event.computed_status, event.computed_status),
         rows=rows,
-        totals={"registrations": len(rows), "checkins": checked, "pending": len(rows) - checked},
+        totals={"registrations": registrations_total, "checkins": checked, "pending": registrations_total - checked,
+                "walk_ins": len(walk_ins)},
     )

@@ -4871,3 +4871,15 @@ body.event-detail-page .page-shell { padding-top: var(--space-4); }
 .my-events__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; align-items: start; }
 .my-events__google { min-height: 44px; }
 .my-events__hint { font-size: 14px; }
+
+/* ---------- Check-in tại chỗ + quét camera ---------- */
+.walkin-open[hidden], .walkin-form[hidden], .walkin-form .message[hidden], .camera-box video[hidden] { display: none; }
+.walkin-open { margin-top: 10px; }
+.walkin-form { display: grid; gap: 10px; margin-top: 12px; padding: 16px; border: 2px solid #2E7D5B; border-radius: 14px; background: #FFFDF6; color: #14345f; text-align: left; }
+.walkin-form h2 { margin: 0; font-size: 18px; color: #0B4F8A; }
+.walkin-form label { display: grid; gap: 4px; font-size: 14px; font-weight: 600; }
+.walkin-form input, .walkin-form select { min-height: 44px; width: 100%; font-weight: 400; }
+.walkin-form__hint { margin: 0; font-size: 13px; }
+.camera-box { display: grid; gap: 10px; justify-items: center; margin-top: 12px; }
+.camera-box video { width: 100%; max-width: 420px; border-radius: 12px; border: 2px solid #0B4F8A; }
+.list-type-filter select { width: auto; min-height: 36px; height: 36px; padding: 0 10px; font-size: .85rem; border-radius: 999px; }

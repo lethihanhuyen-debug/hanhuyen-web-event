@@ -56,13 +56,15 @@ class Registration(db.Model):
     @classmethod
     def checkin_not_cancelled(cls):
         """Điều kiện cho query CheckinRecord: bỏ dòng check-in của người đã bị hủy đăng ký sự kiện đó. Dòng check-in
-        vẫn giữ trong DB (khôi phục đăng ký thì tính lại), chỉ không hiện/không gửi chứng chỉ/không quay số."""
-        from event_checkin.models.checkin_record import CheckinRecord
+        vẫn giữ trong DB (khôi phục đăng ký thì tính lại), chỉ không hiện/không gửi chứng chỉ/không quay số.
+        Riêng dòng check-in TẠI CHỖ (họ đến sau khi bị hủy) vẫn được tính, trừ khi bị chặn đăng ký lại."""
+        from event_checkin.models.checkin_record import TYPE_WALK_IN, CheckinRecord
 
         return ~db.exists().where(
             cls.ma_cbsv == CheckinRecord.patron_code,
             cls.event_id == CheckinRecord.event_id,
             cls.trang_thai == STATUS_CANCELLED,
+            db.or_(CheckinRecord.checkin_type != TYPE_WALK_IN, cls.chan_dang_ky_lai.is_(True)),
         )
 
     @property

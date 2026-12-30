@@ -532,6 +532,8 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
     1. Ở [Google Cloud Console](https://console.cloud.google.com/apis/credentials) tạo **OAuth client ID** loại *Web application*, thêm **Authorized JavaScript origins** là địa chỉ web (ví dụ `https://TEN-MIEN-EVENT`). Màn hình đồng ý (OAuth consent screen) để loại *Internal* nếu tổ chức Google của trường cho phép.
     2. Thêm `GOOGLE_CLIENT_ID=...` vào `.env` rồi `Restart-Service EventCheckinApp`. Bỏ trống thì tính năng và link trên menu tự ẩn.
     3. Máy chủ phải gọi ra được `https://www.googleapis.com` (xác thực ID token); trình duyệt người dùng tải `https://accounts.google.com/gsi/client`.
+  - **Ở bàn check-in:** máy quét USB gõ chuỗi QR vào ô nhập như bàn phím, nên phải **tắt bộ gõ tiếng Việt (Unikey...) và Caps Lock**. Nút "Quét bằng camera" cần mở trang bằng `https://` và cho phép camera (thư viện jsQR 1.4.0 nằm sẵn ở `event_checkin\static\vendor\jsqr`, không tải từ ngoài).
+  - **Check-in tại chỗ:** người chưa đăng ký được staff bấm "Check-in tại chỗ" rồi nhập thông tin. Không tạo đăng ký nên không tính vào số đăng ký, số chỗ, báo cáo thống kê và API KPI; vẫn được chứng chỉ và quay số. Người bị hủy đăng ký **và chặn** thì không check-in tại chỗ được. Người đã có trong hệ thống mà nhập email khác: chứng chỉ của sự kiện đó gửi đến email vừa nhập, thông tin cũ không bị ghi đè.
   - Email xác nhận dùng chung tài khoản SMTP với email chứng chỉ. Sự kiện đông người đăng ký có thể làm hết **hạn mức gửi trong ngày** (Gmail thường khoảng 500, Google Workspace khoảng 2000), khi đó chứng chỉ cũng không gửi được cho đến hôm sau.
   - Chưa cấu hình mail hoặc gửi lỗi: đăng ký vẫn thành công, lỗi ghi ở `logs\app.log`.
 

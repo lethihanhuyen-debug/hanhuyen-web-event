@@ -32,18 +32,20 @@
     <div class="message message--warning">Sự kiện đã kết thúc lúc {{ event.ended_label }}, đã quá thời gian check-in: chỉ xem danh sách. Cần bổ sung check-in thì báo admin.</div>
   {% endif %}
 
-  <div class="stat-grid stat-grid--compact" style="--stat-cols: 3">
+  <div class="stat-grid stat-grid--compact" style="--stat-cols: 4">
     <div class="stat-card stat-card--registered"><span>Đã đăng ký</span><strong>{{ totals.registrations }}</strong></div>
     <div class="stat-card stat-card--checked"><span>Đã check-in</span><strong>{{ totals.checkins }}</strong></div>
     <div class="stat-card stat-card--pending"><span>Chưa check-in</span><strong>{{ totals.pending }}</strong></div>
+    <div class="stat-card stat-card--checked"><span>Tại chỗ</span><strong>{{ totals.walk_ins }}</strong></div>
   </div>
 
   <div class="table-card">
     <div class="list-toolbar">
       <div class="chips" id="staffFilterTabs" role="group" aria-label="Lọc theo trạng thái">
-        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả <span class="chip__count">{{ totals.registrations }}</span></button>
-        <button type="button" class="chip" data-filter="checked-in" aria-pressed="false">Đã check-in <span class="chip__count">{{ totals.checkins }}</span></button>
+        <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">Tất cả <span class="chip__count">{{ totals.registrations + totals.walk_ins }}</span></button>
+        <button type="button" class="chip" data-filter="checked-in" aria-pressed="false">Đã check-in <span class="chip__count">{{ totals.checkins + totals.walk_ins }}</span></button>
         <button type="button" class="chip" data-filter="pending" aria-pressed="false">Chưa check-in <span class="chip__count">{{ totals.pending }}</span></button>
+        <button type="button" class="chip" data-filter="walk-in" aria-pressed="false">Tại chỗ <span class="chip__count">{{ totals.walk_ins }}</span></button>
       </div>
       <label class="list-search">
         <span class="sr-only">Tìm theo tên hoặc mã số</span>
@@ -60,19 +62,21 @@
             <th>Đơn vị</th>
             <th>Check-in</th>
             <th>Giờ check-in</th>
+            <th>Loại</th>
           </tr>
         </thead>
         <tbody id="staffRows">
           {% for row in rows %}
-          <tr data-checked="{{ 1 if row.checked_in else 0 }}" data-key="{{ (row.ma_cbsv ~ ' ' ~ row.ho_ten)|lower }}">
+          <tr data-checked="{{ 1 if row.checked_in else 0 }}" data-walk="{{ 1 if row.walk_in else 0 }}" data-key="{{ (row.ma_cbsv ~ ' ' ~ row.ho_ten)|lower }}">
             <td>{{ row.ma_cbsv }}</td>
             <td><strong>{{ row.ho_ten }}</strong></td>
             <td>{{ row.don_vi }}</td>
             <td>{% if row.checked_in %}<span class="badge badge--success">Đã check-in</span>{% else %}<span class="badge badge--muted">Chưa</span>{% endif %}</td>
             <td>{{ row.checkin_time or '—' }}</td>
+            <td>{{ 'Tại chỗ' if row.walk_in else 'Đăng ký trước' }}</td>
           </tr>
           {% else %}
-          <tr><td colspan="5" class="table-empty">Chưa có ai đăng ký sự kiện này.</td></tr>
+          <tr><td colspan="6" class="table-empty">Chưa có ai đăng ký sự kiện này.</td></tr>
           {% endfor %}
         </tbody>
       </table>
@@ -99,7 +103,8 @@
     let shown = 0;
     rows.forEach((row) => {
       const checked = row.dataset.checked === '1';
-      const okFilter = filter === 'all' || (filter === 'checked-in' ? checked : !checked);
+      const okFilter = filter === 'all' || (filter === 'walk-in' ? row.dataset.walk === '1'
+        : filter === 'checked-in' ? checked : !checked);
       const okSearch = !query || fold(row.dataset.key).includes(query);
       row.hidden = !(okFilter && okSearch);
       if (!row.hidden) shown += 1;
