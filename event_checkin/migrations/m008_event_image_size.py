@@ -27,6 +27,7 @@ from pathlib import Path
 from flask import current_app
 from sqlalchemy import inspect, text
 
+from event_checkin.utils.home_banner import is_banner_file
 from event_checkin.utils.event_image import EVENT_IMAGE_SUBDIR, MAX_BYTES, MAX_WIDTH, ImageRejected, new_filename, optimize
 
 COLUMNS = (("hinh_width", "ALTER TABLE events ADD COLUMN hinh_width INT NULL"),
@@ -96,7 +97,8 @@ def orphan_files(connection):
     if not root.is_dir():
         return []
     used = {_file_of(row.hinh).name for row in _events(connection) if _file_of(row.hinh)}
-    return sorted(path for path in root.iterdir() if path.is_file() and path.name not in used)
+    # home-banner.* (ảnh nền banner trang chủ, admin tải ở /admin/home-banner) không gắn với sự kiện nhưng KHÔNG phải ảnh thừa
+    return sorted(path for path in root.iterdir() if path.is_file() and path.name not in used and not is_banner_file(path.name))
 
 
 def problems():

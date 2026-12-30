@@ -1,5 +1,6 @@
 """Giao diện trang chủ theo mẫu CILM: các id/chức năng cũ vẫn còn, CSS chỉ nạp ở trang chủ và được giới hạn phạm vi."""
 import re
+import unittest
 from contextlib import contextmanager
 from datetime import datetime, timedelta
 from pathlib import Path
@@ -12,7 +13,7 @@ from event_checkin.models.event import Event
 from tests.base import AppTestCase, app
 
 CSS = Path(app.static_folder) / "register-theme" / "home.css"
-FILTER_IDS = ["eventSearchInput", "eventMonthFilter", "eventCoSoFilter", "eventFilterTabs", "eventGroups",
+FILTER_IDS = ["eventSearchInput", "eventMonthFilter", "eventCoSoFilter", "eventStatusFilter", "eventRangeFilter", "eventGroups",
               "eventEmptyState", "eventLoadMore", "loadMoreEvents", "eventLoadMoreMessage"]
 
 
@@ -34,7 +35,7 @@ class HomePageTest(AppTestCase):
         self.assertNotIn('id="heroTitle"', html)
         self.assertIn('id="heroCta"', html)
         if 'id="heroSlider"' in html:  # chỉ có khi DB có sự kiện
-            for cls in ("hero-slide__title", "hero-slide__meta", "hero-slide__cta"):
+            for cls in ("cm-slide__title", "cm-slide__info", "cm-slide__cta"):
                 self.assertIn(cls, html)
 
     def test_api_returns_cards_and_keeps_json_shape(self):
@@ -218,8 +219,10 @@ class HomeFeatureTest(AppTestCase):
             self.assertIn(needle, html)
         with fake_now(self.NOW):
             html = app.test_client().get("/").get_data(as_text=True)
-        self.assertNotIn("heroPause", html)                      # đã bỏ nút tạm dừng/tiếp tục
-        self.assertIn("prefers-reduced-motion", html)           # vẫn không tự chuyển khi hệ điều hành bật giảm chuyển động
+        self.assertNotIn("heroPause", html)                      # không có nút tạm dừng/tiếp tục
+        self.assertNotIn("setInterval", html)                    # banner KHÔNG tự chạy (chỉ đổi khi bấm mũi tên/chấm/phím/vuốt)
+        for needle in ('aria-label="Sự kiện trước"', 'aria-label="Sự kiện sau"', 'role="group" aria-label="Chọn sự kiện nổi bật"'):
+            self.assertIn(needle, html)
 
     def test_register_form_shows_inline_errors_with_summary(self):
         with fake_now(self.NOW):
@@ -231,24 +234,54 @@ class HomeFeatureTest(AppTestCase):
     def _hero_html(self, now):
         with fake_now(now):
             html = app.test_client().get("/").get_data(as_text=True)
-        start = html.index('id="heroSlider"')
-        return html[start:html.index("</article>", start)]
+        start = html.index('class="cm-banner')
+        return html[start:html.index('<div class="cm-strip">', start)]
 
-    def test_hero_slide_has_placeholder_date_and_aligned_footer(self):
+    def test_hero_card_shows_date_box_time_place_and_button(self):
         hero = self._hero_html(self.NOW)
-        for needle in ('class="event-media__ph"', "#calendar", "hero-slide__foot", "hero-slide__cta"):
+        for needle in ('class="cm-date"', 'class="cm-date__dow">', 'class="cm-date__day">', 'class="cm-date__mon">Tháng 6<', "cm-slide__info", "cm-slide__cta", "Xem chi tiết",
+                       "SỰ KIỆN NỔI BẬT"):
             self.assertIn(needle, hero)
-        self.assertIn("<span>14/06/2090</span>", hero)               # ngày dưới icon lịch ở ô thay thế
-        self.assertNotIn("cm-status--ended", hero)                   # còn sự kiện đang/sắp diễn ra: không có slide đã qua
+        self.assertNotIn("event-media", hero)                         # poster không phải ảnh nền, không còn ô thay thế
+        self.assertNotIn("SỰ KIỆN VỪA QUA", hero)
+        self.assertIn('class="cm-date__day">14<', hero)
 
-    def test_hero_of_past_events_hides_duplicate_ended_chip(self):
-        with fake_now(datetime(2095, 1, 1, 9, 0)):                   # mọi sự kiện thử đều đã qua
-            html = app.test_client().get("/").get_data(as_text=True)
-        self.assertIn("SỰ KIỆN VỪA QUA", html)
-        start = html.index('id="heroSlider"')
-        hero = html[start:html.index("</article>", start)]
-        self.assertNotIn("cm-status", hero)                          # không lặp "Đã kết thúc" trong slide
+    def test_hero_card_links_are_not_nested_and_arrows_dots_only_with_several_events(self):
+        for now in (self.NOW, datetime(2095, 1, 1, 9, 0)):
+            hero = self._hero_html(now)
+            for slide in re.findall(r'<a class="cm-slide.*?</a>', hero, flags=re.S):
+                self.assertNotIn("<a ", slide[3:])                    # cả thẻ là MỘT link
+                self.assertNotIn("<button", slide)
+        hero = self._hero_html(self.NOW)
+        self.assertEqual(hero.count('data-goto='), hero.count('<a class="cm-slide'))
+        self.assertIn('id="heroPrev"', hero)
+
+    def test_hero_of_past_events_label_and_no_duplicate_ended_chip(self):
+        hero = self._hero_html(datetime(2095, 1, 1, 9, 0))           # mọi sự kiện thử đều đã qua
+        self.assertIn("SỰ KIỆN VỪA QUA", hero)
+        self.assertNotIn("cm-status", hero)
         self.assertNotIn("Đã kết thúc", hero)
+        self.assertNotIn("Còn ", hero)                               # sự kiện đã qua không hiện số chỗ còn lại
+
+    def test_banner_background_image_present_or_blue_fallback(self):
+        import tempfile
+        from event_checkin.utils import home_banner
+        from tests.test_home_banner import png_bytes
+        with tempfile.TemporaryDirectory() as folder:
+            old = app.config["EVENT_IMAGE_DIR"]
+            app.config["EVENT_IMAGE_DIR"] = folder
+            try:
+                none = self._hero_html(self.NOW)
+                self.assertIn('class="cm-banner" id="homeBanner"', none)     # chưa có ảnh: nền xanh (CSS #0B4F8A), không thẻ img
+                self.assertNotIn("<img", none[:none.index("cm-banner__inner")])
+                with app.test_request_context():
+                    home_banner.save(png_bytes(1920, 700))
+                with fake_now(self.NOW):
+                    html = app.test_client().get("/").get_data(as_text=True)
+                self.assertIn('<section class="cm-banner has-image"', html)
+                self.assertRegex(html, r'<img src="/static/events/home-banner\.png\?v=\d+"')   # kèm phiên bản theo thời gian sửa file
+            finally:
+                app.config["EVENT_IMAGE_DIR"] = old
 
     def test_event_card_placeholder_has_date_and_card_markup_is_stable(self):
         html = self.search(month="2090-6")["html"]
@@ -300,6 +333,46 @@ class HomeFeatureTest(AppTestCase):
     # ---- trang chủ có đủ phần tử mới ----
     def test_home_has_quick_filters_week_strip_and_clear_button(self):
         html = app.test_client().get("/").get_data(as_text=True)
-        for needle in ('id="eventQuickFilters"', 'data-range="week"', 'data-range="month"', 'id="eventClearFilters"',
+        for needle in ('id="eventQuickFilters"', 'id="eventRangeFilter"', '<option value="week">Tuần này</option>', '<option value="month">Tháng này</option>',
+                       'id="eventStatusFilter"', '<option value="upcoming">Sắp diễn ra</option>', '<option value="ongoing">Đang diễn ra</option>', '<option value="ended">Đã kết thúc</option>', 'id="eventClearFilters"',
                        'id="eventWeek"', 'id="weekDays"', 'id="weekPrev"', 'id="weekNext"', 'id="eventEmptyClear"'):
             self.assertIn(needle, html)
+
+
+class CardStatusStyleTest(unittest.TestCase):
+    """Thẻ sắp/đang diễn ra nổi bật hơn thẻ đã kết thúc (chỉ đổi màu, không đổi chữ/bố cục)."""
+
+    def test_css_rules(self):
+        css = open("event_checkin/static/register-theme/home.css", encoding="utf-8").read()
+        self.assertIn('.cm-card:not([data-status="ended"]) { border-color: #9CC3E3; }', css)
+        self.assertIn('.cm-card:not([data-status="ended"]) .cm-card__when strong { color: #C2410C; font-weight: 700; }', css)
+        self.assertIn('.cm-card:not([data-status="ended"]) .cm-card__link { background: #0B4F8A;', css)
+        self.assertNotIn('[data-status="ended"] .cm-card__link', css)        # thẻ đã kết thúc giữ kiểu cũ
+        self.assertNotIn("opacity", css[css.index('.cm-card:not([data-status="ended"]) { border-color'):])
+
+
+class FilterAndWeekStripTest(AppTestCase):
+    """Nhãn/thứ tự ô lọc, kiểu ô đang lọc, kiểu ngày trên lịch tuần, nút "Hôm nay"."""
+
+    def test_filter_order_labels_and_aria(self):
+        html = app.test_client().get("/").get_data(as_text=True)
+        order = [html.index(f'id="{i}"') for i in ("eventStatusFilter", "eventRangeFilter", "eventMonthFilter", "eventCoSoFilter")]
+        self.assertEqual(order, sorted(order))                                           # Trạng thái, Khoảng thời gian, Tháng, Cơ sở
+        for label, aria in (("Trạng thái", "Lọc theo trạng thái"), ("Khoảng thời gian", "Lọc theo khoảng thời gian"),
+                            ("Tháng", "Lọc theo tháng"), ("Cơ sở", "Lọc theo cơ sở")):
+            self.assertRegex(html, rf'aria-label="{aria}">\s*<option value="[^"]*">{label}</option>')
+        self.assertNotIn("Tất cả tháng", html)
+
+    def test_week_css_and_markup(self):
+        css = Path("event_checkin/static/register-theme/home.css").read_text(encoding="utf-8")
+        self.assertIn(".cm-week__day.is-today { background: #fff; border: 2px solid #0B74C4;", css)
+        self.assertIn("background: #0B4F8A; border-color: #0B4F8A; color: #fff; }", css)
+        self.assertNotIn("cm-c-yellow)", css[css.index(".cm-week__day.is-today {"):css.index(".cm-week__day.is-today {") + 400])
+        self.assertIn(".filter-select.is-filtering { border-color: #0B74C4; background-color: #E6F2FB;", css)
+        self.assertIn("font-weight: 600", css[css.index(".filter-select.is-filtering"):][:200])
+        html = app.test_client().get("/").get_data(as_text=True)
+        self.assertIn('id="weekToday"', html)
+        script = html[html.index("function renderWeek"):]
+        for needle in ("aria-current', 'date'", "'Hôm nay'", "aria-pressed"):
+            self.assertIn(needle, html)
+        self.assertIn("monthFilter.value = 'all'", script)                                  # chọn khoảng thời gian/ngày thì tháng về mặc định

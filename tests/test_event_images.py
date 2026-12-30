@@ -154,10 +154,11 @@ class EventImageTest(AppTestCase):
         admin_page = self.client_for("admin").get("/admin/events").get_data(as_text=True)
         self.assertIn('width="1920" height="600"', admin_page)
 
-    def test_event_without_image_shows_default(self):
+    def test_event_without_image_has_no_image_area_on_detail_page(self):
+        """Trang chi tiết: không có ảnh thì bỏ hẳn vùng ảnh (không hiện ảnh mặc định/hình lịch). Danh sách và băng chiếu vẫn dùng ô thay thế."""
         page = self.client_for().get(f"/events/{self.plain_event_id}/register").get_data(as_text=True)
-        self.assertIn("images/event-default.svg", page)
-        self.assertIn("event-media--default", page)
+        self.assertNotIn("event-media", page)
+        self.assertNotIn("images/event-default.svg", page)
 
     def test_missing_m008_keeps_pages_and_blocks_only_upload(self):
         saved = app.extensions[schema_status.EXTENSION_KEY]

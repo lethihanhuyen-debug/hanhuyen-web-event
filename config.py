@@ -73,6 +73,8 @@ class Config:
     # được gọi. Rate limit: mỗi IP mỗi phút, để cao vì cả trường dùng chung 1 IP và mỗi lượt xem trang nhúng gọi 2 request.
     EVENT_SITE_URL = (os.getenv("EVENT_SITE_URL") or "").strip().rstrip("/")
     PUBLIC_API_RATE_LIMIT = int(os.getenv("PUBLIC_API_RATE_LIMIT", "300"))
+    # Chống CSRF cho route tạo/sửa sự kiện và bộ câu hỏi chung (xem utils/csrf.py). Chỉ tắt trong test.
+    CSRF_ENABLED = True
     # Ảnh (banner) sự kiện: IIS/Flask phục vụ qua /static/events/... nên trên server PHẢI để mặc định. Biến môi trường
     # chỉ dùng khi chạy thử m008 trên một bản sao thư mục ảnh.
     EVENT_IMAGE_DIR = Path(os.getenv("EVENT_IMAGE_DIR") or (BASE_DIR / "event_checkin" / "static" / "events"))
@@ -93,6 +95,11 @@ class Config:
     # môi trường này để bật: lấy ở https://www.google.com/recaptcha/admin (chọn reCAPTCHA v2 "Hộp kiểm").
     RECAPTCHA_SITE_KEY = os.getenv("RECAPTCHA_SITE_KEY", "")
     RECAPTCHA_SECRET_KEY = os.getenv("RECAPTCHA_SECRET_KEY", "")
+    # Liên kết Facebook của CILM ở chân trang (mặc định là trang chính thức; đặt biến môi trường thành chuỗi rỗng thì ẩn dòng "Kết nối cùng CILM").
+    CILM_FACEBOOK_URL = os.getenv("CILM_FACEBOOK_URL", "https://www.facebook.com/hcmussh.cilm")
+    # "Sự kiện của tôi": đăng nhập Google của trường. OAuth Client ID loại "Web application"; bỏ trống thì ẩn tính năng.
+    GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    MY_LOGIN_RATE_LIMIT = int(os.getenv("MY_LOGIN_RATE_LIMIT", "30"))
     PERMANENT_SESSION_LIFETIME = timedelta(days=REMEMBER_LOGIN_DAYS)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

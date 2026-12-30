@@ -6,6 +6,7 @@ from pathlib import Path
 
 from flask import current_app
 from flask_mail import Message
+from markupsafe import escape
 
 from event_checkin.extensions import mail
 from event_checkin.utils.timezone import format_local
@@ -199,3 +200,40 @@ def send_system_email(email, subject, text_body, html_body=None):
     except Exception as error:  # noqa: BLE001
         logger.error(f"Gửi email hệ thống thất bại tới {email}: {type(error).__name__}: {error}")
         return False, describe_mail_error(error, email)
+
+
+def send_registration_email(ho_ten, email, ten_su_kien, thoi_gian, dia_diem, png):
+    """Email xác nhận đăng ký kèm ảnh QR. Trả True nếu đã gửi. Họ tên/tên sự kiện là dữ liệu người dùng nhập -> escape."""
+    config = current_app.config
+    if not email or not config.get("MAIL_USERNAME") or not config.get("MAIL_PASSWORD"):
+        logger.warning("Chưa gửi email xác nhận đăng ký: thiếu địa chỉ nhận hoặc cấu hình SMTP.")
+        return False
+
+    name = " ".join(str(ten_su_kien).split())
+    rows = [("Sự kiện", name), ("Thời gian", thoi_gian)] + ([("Địa điểm", dia_diem)] if dia_diem else [])
+    reminder = "Vui lòng lưu lại mã QR này và mang đến để check-in."
+    text_body = (
+        f"Chào {ho_ten},\n\nBạn đã đăng ký thành công.\n"
+        + "".join(f"{label}: {value}\n" for label, value in rows)
+        + f"\n{reminder} Ảnh mã QR được đính kèm trong email.\n\nTrân trọng."
+    )
+    html_body = (
+        f'<div style="color:#14345f"><p>Chào <b>{escape(ho_ten)}</b>,</p><p>Bạn đã đăng ký thành công.</p>'
+        + "".join(f"<p>{label}: <b>{escape(value)}</b></p>" for label, value in rows)
+        + f'<p><img src="cid:evqr" alt="Mã QR check-in" width="240" height="240"></p><p>{reminder}</p><p>Trân trọng.</p></div>'
+    )
+    try:
+        message = Message(
+            subject=f"Xác nhận đăng ký: {name}",
+            sender=config.get("MAIL_SENDER") or config.get("MAIL_USERNAME"),
+            recipients=[email],
+            body=text_body,
+            html=html_body,
+        )
+        message.attach("ma-qr-check-in.png", "image/png", png, "inline", headers={"Content-ID": "<evqr>"})
+        mail.send(message)
+        logger.info(f"Đã gửi email xác nhận đăng ký tới {email}")
+        return True
+    except Exception as error:  # noqa: BLE001
+        logger.error(f"Gửi email xác nhận đăng ký thất bại tới {email}: {type(error).__name__}: {error}")
+        return False

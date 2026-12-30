@@ -46,7 +46,7 @@ class RegisterProtectionTest(AppTestCase):
         register_controller.register_limiter.reset()
 
     def payload(self, n, **extra):
-        return {"ma_cbsv": f"{self.prefix}{n:03d}", "ho_ten": "Người Thử", "email": f"rp{n}@example.com", "chuc_vu": "Sinh viên",
+        return {"ma_cbsv": f"{self.prefix}{n:03d}", "ho_ten": "Người Thử", "email": f"rp{n}@hcmussh.edu.vn", "chuc_vu": "Sinh viên",
                 "don_vi_id": test_don_vi_id(), "event_id": self.event_id, **extra}
 
     def registered(self, n):
@@ -115,7 +115,8 @@ class RegisterProtectionTest(AppTestCase):
         with app.app_context():
             self.assertEqual(db.session.get(User, f"{self.prefix}022").chuc_vu, "Ngoài trường")
         page = client.get(f"/events/{self.event_id}/register").get_data(as_text=True)
-        self.assertIn("<span>Đối tượng</span>", page)
+        self.assertIn("<span>Đối tượng <b", page)         # nhãn có dấu * (b.req)
+        self.assertRegex(page, r'<span>Đơn vị <b class="req"[^>]*>\*</b></span>')   # Đơn vị cũng có dấu * (khi có danh sách đơn vị)
         self.assertIn('<option value="Sinh viên">Sinh viên</option>', page)
         self.assertIn('<option value="Ngoài trường">Ngoài trường</option>', page)
         self.assertNotIn("Học viên sau đại học", page)
@@ -125,11 +126,11 @@ class RegisterProtectionTest(AppTestCase):
 
     def test_same_name_allowed_same_email_blocked(self):
         client = self.client_for()
-        first = client.post("/api/register", json=self.payload(40, email="trung40@example.com"))
+        first = client.post("/api/register", json=self.payload(40, email="trung40@hcmussh.edu.vn"))
         self.assertEqual(first.status_code, 200, first.get_json())
-        same_name = client.post("/api/register", json=self.payload(41, email="khac41@example.com"))   # cùng họ tên "Người Thử"
+        same_name = client.post("/api/register", json=self.payload(41, email="khac41@hcmussh.edu.vn"))   # cùng họ tên "Người Thử"
         self.assertEqual(same_name.status_code, 200, same_name.get_json())
-        same_email = client.post("/api/register", json=self.payload(42, email="TRUNG40@example.com"))
+        same_email = client.post("/api/register", json=self.payload(42, email="TRUNG40@HCMUSSH.edu.vn"))
         self.assertEqual(same_email.status_code, 409)
         self.assertIn("Email này đã được dùng", same_email.get_json()["message"])
         self.assertEqual(self.registered(42), 0)

@@ -30,6 +30,13 @@ from event_checkin.models.password_reset import PasswordReset  # noqa: E402
 
 TEST_PASSWORD = "Test1234x"
 
+# Test KHÔNG được gửi email thật: .env có thể chứa tài khoản SMTP thật, mà địa chỉ thử dùng đuôi @hcmussh.edu.vn
+app.config["MAIL_USERNAME"] = ""
+app.config["MAIL_PASSWORD"] = ""
+app.extensions["mail"].suppress = True
+# Test không phụ thuộc cấu hình Google trong .env; test_my_events tự bật
+app.config["GOOGLE_CLIENT_ID"] = ""
+
 # File chứng chỉ do test tạo ra nằm ở thư mục tạm riêng, không lẫn vào thư mục chứng chỉ thật (instance/certificates)
 import atexit  # noqa: E402
 import shutil  # noqa: E402
@@ -52,6 +59,8 @@ app.config["REGISTER_RATE_LIMIT"] = 100000
 # từ cùng 1 IP. Test riêng của các giới hạn này phải tự đặt lại số nhỏ.
 app.config["LOGIN_RATE_LIMIT"] = 100000
 app.config["LOGIN_FAIL_LIMIT"] = 100000
+# CSRF tắt mặc định trong test để các test cũ gọi API tạo/sửa sự kiện không phải gửi mã; tests/test_event_content.py bật lại.
+app.config["CSRF_ENABLED"] = False
 
 
 def test_don_vi_id():

@@ -1,6 +1,8 @@
 {% extends 'base.html' %}
 {% block title %}Check-in | Event Check-in{% endblock %}
 
+{% block head %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endblock %}
+
 {% block content %}
 <section class="checkin-stage">
   <div class="checkin-card">
@@ -22,6 +24,10 @@
         <span class="checkin-stats__label">Tổng cộng</span>
         <strong><b data-stat="total-in">{{ stats.check_in }}</b>/<span data-stat="total">{{ stats.dang_ky }}</span></strong>
       </div>
+      <div class="checkin-stats__cell">
+        <span class="checkin-stats__label">Tại chỗ</span>
+        <strong><b data-stat="walk">{{ stats.tai_cho }}</b></strong>
+      </div>
       {% for g in stats.nhom %}
       <div class="checkin-stats__cell" data-group="{{ g.key }}">
         <span class="checkin-stats__label">{{ g.label }}</span>
@@ -31,11 +37,42 @@
     </div>
 
     <div class="checkin-form">
-      <input id="checkinInput" type="text" aria-label="Mã cán bộ/sinh viên" placeholder="Nhập hoặc quét Mã CB/SV" autocomplete="off" {% if state == 'closed' %}disabled{% else %}autofocus{% endif %}>
+      <input id="checkinInput" type="text" aria-label="Mã cán bộ/sinh viên hoặc mã QR" placeholder="Nhập mã CB/SV hoặc quét QR" autocomplete="off" autocapitalize="off" spellcheck="false" {% if state == 'closed' %}disabled{% else %}autofocus{% endif %}>
       <button id="checkinBtn" class="btn btn--primary" type="button" {% if state == 'closed' %}disabled{% endif %}>Check-in</button>
     </div>
 
     <div id="checkinResult" class="checkin-result" aria-live="polite"></div>
+
+    <button id="walkInOpen" class="btn btn--primary btn--full walkin-open" type="button" hidden>Check-in tại chỗ</button>
+    <form id="walkInForm" class="walkin-form" novalidate hidden>
+      <h2>Check-in tại chỗ (chưa đăng ký)</h2>
+      <label><span>Mã CB/SV *</span><input name="ma_cbsv" maxlength="50" autocomplete="off" required></label>
+      <label><span>Họ tên *</span><input name="ho_ten" maxlength="255" autocomplete="off" required></label>
+      <label><span>Email *</span><input name="email" type="email" maxlength="255" autocomplete="off" required></label>
+      <label><span>Đơn vị *</span>
+        <select name="don_vi_id" required>
+          <option value="" disabled selected hidden>— Chọn đơn vị —</option>
+          {% for item in don_vi_items %}<option value="{{ item.id }}">{{ item.ten_don_vi }}</option>{% endfor %}
+        </select>
+      </label>
+      <label><span>Đối tượng *</span>
+        <select name="chuc_vu" required>
+          <option value="" disabled selected hidden>— Chọn đối tượng —</option>
+          {% for value in doi_tuong_choices %}<option value="{{ value }}">{{ value }}</option>{% endfor %}
+        </select>
+      </label>
+      <p class="walkin-form__hint">Cán bộ, sinh viên bắt buộc dùng email @hcmussh.edu.vn.</p>
+      <p id="walkInError" class="message message--error" role="alert" hidden></p>
+      <div class="btn-row">
+        <button class="btn btn--primary" type="submit">Xác nhận check-in tại chỗ</button>
+        <button id="walkInCancel" class="btn btn--outline" type="button">Hủy</button>
+      </div>
+    </form>
+
+    <div class="camera-box">
+      <button id="cameraToggle" class="btn btn--outline" type="button" {% if state == 'closed' %}disabled{% endif %}>Quét bằng camera</button>
+      <video id="cameraVideo" playsinline muted hidden></video>
+    </div>
     <div class="checkin-switch">
       <a class="btn btn--outline" href="{{ url_for('staff.events_page') }}">Chọn sự kiện khác</a>
     </div>
@@ -54,6 +91,23 @@
   // Bumped on every new check-in so a late-arriving response from an earlier
   // scan can't overwrite the message for whatever was scanned after it.
   let latestToken = 0;
+  const walkInOpen = document.getElementById('walkInOpen');
+  const walkInForm = document.getElementById('walkInForm');
+  const walkInError = document.getElementById('walkInError');
+  let walkInCode = '';
+
+  function closeWalkIn() {
+    walkInOpen.hidden = true;
+    walkInForm.hidden = true;
+    walkInError.hidden = true;
+    walkInForm.reset();
+  }
+
+  function showSuccess(data) {
+    const name = data.ho_ten ? data.ho_ten + ' (' + data.ma_cbsv + '): ' : '';
+    paint(data.already_checked_in ? 'warning' : 'success', name + data.message);
+    refreshStats();
+  }
 
   function paint(kind, text) {
     result.className = 'checkin-result checkin-result--' + kind;
@@ -69,6 +123,7 @@
       const data = await response.json();
       statsBox.querySelector('[data-stat="total"]').textContent = data.dang_ky;
       statsBox.querySelector('[data-stat="total-in"]').textContent = data.check_in;
+      statsBox.querySelector('[data-stat="walk"]').textContent = data.tai_cho;
       const cells = statsBox.querySelectorAll('[data-group]');
       if (cells.length !== data.nhom.length) {
         cells.forEach((c) => c.remove());
@@ -92,9 +147,10 @@
   }
   setInterval(() => { if (!document.hidden) refreshStats(); }, 30000);
 
-  async function submitCheckin() {
+  // scanned: chuỗi đọc được từ camera; bỏ trống thì lấy ô nhập (gõ tay hoặc máy quét USB)
+  async function submitCheckin(scanned) {
     if (submitting) return; // ignore double-tap / double-Enter while a request is in flight
-    const ma_cbsv = input.value.trim();
+    const ma_cbsv = (scanned || input.value).trim();
     if (!ma_cbsv) {
       paint('error', 'Vui lòng nhập mã CB/SV.');
       input.focus();
@@ -103,6 +159,7 @@
 
     submitting = true;
     button.disabled = true;
+    closeWalkIn();
     const token = ++latestToken;
     paint('pending', 'Đang xử lý...');
 
@@ -116,13 +173,12 @@
       const data = await response.json();
       if (token !== latestToken) return; // a newer scan already started
 
-      if (response.status === 404) {
+      if (data.code === 'not_registered') {
         paint('error', 'Mã ' + ma_cbsv + ' chưa đăng ký tham gia chương trình');
-      } else if (data.success && data.already_checked_in) {
-        paint('warning', data.message);
+        walkInCode = ma_cbsv;
+        walkInOpen.hidden = !data.can_walk_in;     // staff phải bấm, không tự tạo
       } else if (data.success) {
-        paint('success', data.message);
-        refreshStats();
+        showSuccess(data);
       } else {
         paint('error', data.message || 'Đã xảy ra lỗi.');
       }
@@ -136,7 +192,134 @@
     }
   }
 
-  button.addEventListener('click', submitCheckin);
+  walkInOpen.addEventListener('click', async () => {
+    walkInOpen.hidden = true;
+    walkInForm.hidden = false;
+    const fields = walkInForm.elements;
+    fields.ma_cbsv.value = walkInCode;
+    fields.ho_ten.focus();
+    // Người đã có trong hệ thống: điền sẵn họ tên, đơn vị (không có thì staff tự nhập)
+    try {
+      const response = await apiFetchQuiet('/api/lookup/' + encodeURIComponent(walkInCode));
+      const data = await response.json();
+      if (!data.success) return;
+      if (!fields.ho_ten.value) fields.ho_ten.value = data.data.ho_ten || '';
+      if (!fields.don_vi_id.value && data.data.don_vi_id) fields.don_vi_id.value = String(data.data.don_vi_id);
+    } catch (error) { /* không tra được: nhập tay */ }
+  });
+  document.getElementById('walkInCancel').addEventListener('click', () => { closeWalkIn(); input.focus(); });
+
+  walkInForm.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (submitting) return;
+    const payload = { event_id: EVENT_ID };
+    ['ma_cbsv', 'ho_ten', 'email', 'don_vi_id', 'chuc_vu'].forEach((name) => { payload[name] = walkInForm.elements[name].value.trim(); });
+    submitting = true;
+    const submit = walkInForm.querySelector('[type="submit"]');
+    submit.disabled = true;
+    walkInError.hidden = true;
+    try {
+      const response = await apiFetchQuiet('/api/checkin/walk-in', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json();
+      if (data.success) {
+        ++latestToken;
+        closeWalkIn();
+        showSuccess(data);
+        input.focus();
+      } else {
+        walkInError.textContent = data.message || 'Đã xảy ra lỗi.';
+        walkInError.hidden = false;
+      }
+    } catch (error) {
+      walkInError.textContent = 'Không thể kết nối máy chủ.';
+      walkInError.hidden = false;
+    } finally {
+      submitting = false;
+      submit.disabled = false;
+    }
+  });
+
+  // ---------- Quét bằng camera (thư viện jsQR nằm trong static, chỉ tải khi bấm) ----------
+  const cameraToggle = document.getElementById('cameraToggle');
+  const video = document.getElementById('cameraVideo');
+  const SAME_CODE_PAUSE_MS = 5000;     // mã vẫn nằm trước camera: không ghi thêm lượt quét
+  let stream = null;
+  let lastScan = { text: '', at: 0 };
+
+  function loadScanner() {
+    if (window.jsQR) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = {{ url_for('static', filename='vendor/jsqr/jsQR.js')|tojson }};
+      script.onload = resolve;
+      script.onerror = () => { script.remove(); reject(new Error('jsQR')); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function stopCamera() {
+    if (stream) stream.getTracks().forEach((track) => track.stop());
+    stream = null;
+    video.srcObject = null;
+    video.hidden = true;
+    cameraToggle.textContent = 'Quét bằng camera';
+  }
+
+  const canvas = document.createElement('canvas');
+  function scanFrame(active) {
+    if (stream !== active) return;       // đã tắt camera
+    if (video.readyState >= 2 && !submitting && walkInForm.hidden) {
+      const scale = Math.min(1, 640 / video.videoWidth);
+      canvas.width = Math.round(video.videoWidth * scale);
+      canvas.height = Math.round(video.videoHeight * scale);
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+      const image = context.getImageData(0, 0, canvas.width, canvas.height);
+      const found = window.jsQR(image.data, image.width, image.height);
+      if (found && found.data) {
+        const now = Date.now();
+        const repeated = found.data === lastScan.text && now - lastScan.at < SAME_CODE_PAUSE_MS;
+        lastScan = { text: found.data, at: now };
+        if (!repeated) {
+          if (found.data.startsWith('EVQR1:')) submitCheckin(found.data);
+          else paint('error', 'Đây không phải mã QR check-in.');
+        }
+      }
+    }
+    window.setTimeout(() => scanFrame(active), 200);
+  }
+
+  cameraToggle.addEventListener('click', async () => {
+    if (stream) { stopCamera(); input.focus(); return; }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      paint('error', 'Trình duyệt không cho dùng camera (cần mở trang bằng https).');
+      return;
+    }
+    cameraToggle.disabled = true;
+    try {
+      await loadScanner();
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+      video.srcObject = stream;
+      video.hidden = false;
+      await video.play();
+      cameraToggle.textContent = 'Tắt camera';
+      lastScan = { text: '', at: 0 };
+      scanFrame(stream);
+    } catch (error) {
+      stopCamera();
+      paint('error', error && error.message === 'jsQR' ? 'Không tải được thư viện quét mã.'
+        : 'Không mở được camera. Hãy cho phép trang dùng camera rồi thử lại.');
+    } finally {
+      cameraToggle.disabled = false;
+    }
+  });
+  window.addEventListener('pagehide', stopCamera);
+
+  button.addEventListener('click', () => submitCheckin());
   input.addEventListener('keydown', (event) => {
     if (event.key === 'Enter') {
       event.preventDefault();

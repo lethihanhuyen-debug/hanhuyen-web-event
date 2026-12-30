@@ -14,6 +14,7 @@ from event_checkin.models.don_vi import DonVi  # noqa: E402,F401
 from event_checkin.models.email_log import EmailLog  # noqa: E402,F401
 from event_checkin.models.event import Event  # noqa: E402,F401
 from event_checkin.models.event_manual_count import EventManualCount  # noqa: E402,F401
+from event_checkin.models.event_content import EventChuongTrinh, EventFaq, EventFaqSetting, FaqChung  # noqa: E402,F401
 from event_checkin.models.registration import Registration  # noqa: E402,F401
 from event_checkin.models.seasonal_effect import SeasonalEffectState  # noqa: E402,F401
 from event_checkin.models.user import User  # noqa: E402,F401

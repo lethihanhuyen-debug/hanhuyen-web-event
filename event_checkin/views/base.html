@@ -39,6 +39,9 @@
         </button>
         <ul class="primary-nav__list">
           <li><a class="{% if request.path == '/' %}is-active{% endif %}"{% if request.path == '/' %} aria-current="page"{% endif %} href="{{ url_for('register.index') }}">Trang chủ</a></li>
+          {% if config.GOOGLE_CLIENT_ID %}
+          <li><a class="{% if request.path == '/su-kien-cua-toi' %}is-active{% endif %}"{% if request.path == '/su-kien-cua-toi' %} aria-current="page"{% endif %} href="{{ url_for('my.my_events') }}">Sự kiện của tôi</a></li>
+          {% endif %}
           {% block nav_extra %}{% endblock %}
           {% if current_admin %}
           <li><a class="{% if request.path.startswith(('/admin', '/staff')) and request.path != '/admin/login' %}is-active{% endif %}"{% if request.path.startswith(('/admin', '/staff')) and request.path != '/admin/login' %} aria-current="page"{% endif %} href="{{ admin_home_path }}">{{ 'Sự kiện' if admin_home_path == '/staff/events' else 'Quản trị' }}</a></li>
@@ -67,7 +70,7 @@
       {% block content %}{% endblock %}
     </div>
   </main>
-  {% block site_footer %}{% endblock %}
+  {% block site_footer %}{% include '_site_footer.html' %}{% endblock %}
 
   {% block scripts %}{% endblock %}
 </body>

@@ -18,6 +18,8 @@ logger = logging.getLogger(__name__)
 
 # Tên hiển thị tiếng Việt cho từng loại thao tác (cũng là danh sách để lọc trên trang nhật ký).
 ACTION_LABELS = {
+    "home_banner.upload": "Thay ảnh banner trang chủ",
+    "home_banner.delete": "Xóa ảnh banner trang chủ",
     "auth.login": "Đăng nhập",
     "auth.login_failed": "Đăng nhập thất bại",
     "auth.login_throttled": "Đăng nhập bị chặn (quá số lần sai)",
@@ -80,7 +82,7 @@ ACTION_LABELS = {
     "report.create": "Thêm năm báo cáo thống kê",
     "report.import": "Nhập JSON báo cáo thống kê",
     "export.report_json": "Xuất JSON báo cáo thống kê",
-    "system.reset": "Xóa toàn bộ dữ liệu (reset)",
+    "system.reset": "Xóa toàn bộ dữ liệu (reset, đã gỡ; giữ nhãn để đọc nhật ký cũ)",
 }
 
 

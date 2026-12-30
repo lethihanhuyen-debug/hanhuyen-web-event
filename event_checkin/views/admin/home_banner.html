@@ -1,0 +1,110 @@
+{% extends 'base.html' %}
+{% block title %}Banner trang chủ | Quản trị{% endblock %}
+
+{% block head %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
+{% endblock %}
+
+{% block content %}
+<section class="admin-panel">
+  <div class="panel-head">
+    <div>
+      <p class="eyebrow">Quản trị</p>
+      <h1>Banner trang chủ</h1>
+      <p class="muted">Ảnh nền ở đầu trang chủ, rộng hết màn hình. Gợi ý 1920x700, PNG/JPG/WEBP, tối đa {{ max_mb }}MB. Chưa có ảnh thì trang chủ dùng nền xanh. Không dùng poster sự kiện làm ảnh nền.</p>
+    </div>
+    <div class="panel-actions">
+      <a class="btn btn--back" href="{{ url_for('admin.events_page') }}">← Quay lại</a>
+    </div>
+  </div>
+
+  <div class="form-card bn-card">
+    <div class="bn-preview">
+      <figure class="bn-fig bn-fig--desktop">
+        <div class="bn-frame bn-frame--desktop" id="frameDesktop">
+          <img class="bn-frame__img" alt="" {% if banner %}src="{{ banner.url }}"{% else %}hidden{% endif %}>
+          <span class="bn-frame__shade" aria-hidden="true"></span>
+          <span class="bn-frame__text" aria-hidden="true">Chữ trắng</span>
+          <span class="bn-frame__covered" aria-hidden="true">Thẻ trắng che vùng này</span>
+        </div>
+        <figcaption>Máy tính: vùng gạch chéo bên phải sẽ bị thẻ sự kiện che, đừng đặt chữ hay chi tiết quan trọng ở đó.</figcaption>
+      </figure>
+      <figure class="bn-fig bn-fig--mobile">
+        <div class="bn-frame bn-frame--mobile" id="frameMobile">
+          <img class="bn-frame__img" alt="" {% if banner %}src="{{ banner.url }}"{% else %}hidden{% endif %}>
+          <span class="bn-frame__shade" aria-hidden="true"></span>
+          <span class="bn-frame__text" aria-hidden="true">Chữ trắng</span>
+          <span class="bn-frame__covered" aria-hidden="true">Thẻ che</span>
+        </div>
+        <figcaption>Điện thoại: ảnh được cắt giữa, thẻ trắng đè lên mép dưới.</figcaption>
+      </figure>
+    </div>
+
+    <p class="bn-info" id="bannerInfo">{% if banner %}Đang dùng: {{ banner.name }}{% if banner.width %} ({{ banner.width }}x{{ banner.height }}){% endif %}, {{ (banner.bytes / 1024)|round|int }}KB.{% else %}Chưa có ảnh banner (đang dùng nền xanh).{% endif %}</p>
+    <p class="bn-warn" id="bannerWarn" role="status">{% if banner and banner.warning %}{{ banner.warning }} (ảnh nhỏ hơn {{ recommended_width }}px chiều ngang).{% endif %}</p>
+
+    <div class="btn-row">
+      <input type="file" id="bannerFile" class="bn-file" accept="image/png,image/jpeg,image/webp">
+      <label class="btn btn--ghost bn-pick" for="bannerFile">Chọn ảnh...</label>
+      <button type="button" class="btn btn--primary" id="bannerSave" disabled>Lưu ảnh</button>
+      <button type="button" class="btn btn--ghost" id="bannerDelete"{% if not banner %} hidden{% endif %}>Xóa ảnh</button>
+    </div>
+    <div id="bannerMessage" class="message" role="status" hidden></div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var MAX = {{ max_mb }} * 1024 * 1024, RECOMMENDED = {{ recommended_width }};
+  var token = (document.querySelector('meta[name="csrf-token"]') || {}).content || '';
+  var file = document.getElementById('bannerFile'), save = document.getElementById('bannerSave'), del = document.getElementById('bannerDelete');
+  var info = document.getElementById('bannerInfo'), warn = document.getElementById('bannerWarn'), msg = document.getElementById('bannerMessage');
+  var imgs = document.querySelectorAll('.bn-frame__img');
+  var savedUrl = (imgs[0] && !imgs[0].hidden) ? imgs[0].getAttribute('src') : '';
+  var preview = null;
+
+  function show(url) { imgs.forEach(function (img) { if (url) { img.src = url; img.hidden = false; } else { img.removeAttribute('src'); img.hidden = true; } }); }
+  function say(text, ok) { msg.hidden = !text; msg.textContent = text || ''; msg.className = 'message message--' + (ok ? 'success' : 'error'); }
+  function blur(width) { warn.textContent = width && width < RECOMMENDED ? 'Ảnh có thể bị mờ (ảnh nhỏ hơn ' + RECOMMENDED + 'px chiều ngang). Vẫn có thể tải lên.' : ''; }
+  function reset() { preview = null; file.value = ''; save.disabled = true; show(savedUrl); }
+
+  file.addEventListener('change', function () {
+    say('');
+    var f = file.files[0];
+    if (!f) { reset(); return; }
+    if (f.size > MAX) { reset(); say('Ảnh nặng hơn {{ max_mb }}MB. Vui lòng chọn ảnh nhẹ hơn.', false); return; }
+    var url = URL.createObjectURL(f), probe = new Image();
+    probe.onload = function () { preview = f; show(url); blur(probe.naturalWidth); info.textContent = 'Ảnh mới: ' + f.name + ' (' + probe.naturalWidth + 'x' + probe.naturalHeight + '), chưa lưu.'; save.disabled = false; };
+    probe.onerror = function () { reset(); say('File này không phải ảnh hợp lệ. Vui lòng chọn ảnh PNG, JPG hoặc WEBP.', false); };
+    probe.src = url;
+  });
+
+  function describe(d) { return d ? 'Đang dùng: ' + d.name + (d.width ? ' (' + d.width + 'x' + d.height + ')' : '') + ', ' + Math.round(d.bytes / 1024) + 'KB.' : 'Chưa có ảnh banner (đang dùng nền xanh).'; }
+
+  save.addEventListener('click', async function () {
+    if (!preview) return;
+    save.disabled = true;
+    var form = new FormData(); form.append('banner', preview);
+    try {
+      var res = await fetch('/api/admin/home-banner', { method: 'POST', headers: { 'X-CSRF-Token': token }, body: form });
+      var data = await res.json();
+      if (!data.success) { say(data.message || 'Không lưu được ảnh.', false); save.disabled = false; return; }   // ảnh đang dùng giữ nguyên
+      savedUrl = data.data.url; reset(); show(savedUrl); info.textContent = describe(data.data); blur(data.data.width); del.hidden = false;
+      say(data.message + (data.warning ? ' ' + data.warning + '.' : ''), true);
+    } catch (e) { say('Lỗi kết nối. Ảnh cũ vẫn được giữ nguyên.', false); save.disabled = false; }
+  });
+
+  del.addEventListener('click', async function () {
+    if (!await confirmAsync('Xóa ảnh banner? Trang chủ sẽ dùng nền xanh thay cho ảnh.')) return;
+    try {
+      var res = await fetch('/api/admin/home-banner', { method: 'DELETE', headers: { 'X-CSRF-Token': token } });
+      var data = await res.json();
+      if (!data.success) { say(data.message || 'Không xóa được ảnh.', false); return; }
+      savedUrl = ''; reset(); info.textContent = describe(null); warn.textContent = ''; del.hidden = true; say(data.message, true);
+    } catch (e) { say('Lỗi kết nối.', false); }
+  });
+})();
+</script>
+{% endblock %}

@@ -3,6 +3,7 @@
 {% block title %}Quản trị sự kiện | Event Check-in{% endblock %}
 
 {% block head %}
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.css" integrity="sha256-BVucHOVAB74kQI49AuWE6CxgqaUs0ceA5f8IMYodeH8=" crossorigin="anonymous">
 {% endblock %}
 
@@ -56,26 +57,109 @@
         <span>Số lượng tham gia</span>
         <input name="so_luong_toi_da" type="number" min="1" step="1" placeholder="Để trống nếu không giới hạn">
       </label>
-      <label class="js-reg-field">
-        <span>Mở đăng ký</span>
-        <input name="thoi_gian_mo_dang_ky" type="datetime-local" required>
-      </label>
-      <label>
-        <span>Ngày bắt đầu sự kiện</span>
-        <input name="ngay_bat_dau" type="datetime-local" required>
-      </label>
-      <label class="js-reg-field">
-        <span>Đóng đăng ký</span>
-        <input name="thoi_gian_dong_dang_ky" type="datetime-local" required>
-      </label>
-      <label>
-        <span>Ngày kết thúc sự kiện</span>
-        <input name="ngay_ket_thuc" type="datetime-local" required>
-      </label>
+      {# Thời gian: giao diện nhập mới (static/js/event-schedule.js). 4 ô ẩn dưới đây giữ đúng tên trường và định dạng gửi lên server. #}
+      <input type="hidden" name="ngay_bat_dau">
+      <input type="hidden" name="ngay_ket_thuc">
+      <input type="hidden" name="thoi_gian_mo_dang_ky">
+      <input type="hidden" name="thoi_gian_dong_dang_ky">
+      <datalist id="evTimeList"><option value="07:00"><option value="07:15"><option value="07:30"><option value="07:45"><option value="08:00"><option value="08:15"><option value="08:30"><option value="08:45"><option value="09:00"><option value="09:15"><option value="09:30"><option value="09:45"><option value="10:00"><option value="10:15"><option value="10:30"><option value="10:45"><option value="11:00"><option value="11:15"><option value="11:30"><option value="11:45"><option value="12:00"><option value="12:15"><option value="12:30"><option value="12:45"><option value="13:00"><option value="13:15"><option value="13:30"><option value="13:45"><option value="14:00"><option value="14:15"><option value="14:30"><option value="14:45"><option value="15:00"><option value="15:15"><option value="15:30"><option value="15:45"><option value="16:00"><option value="16:15"><option value="16:30"><option value="16:45"><option value="17:00"><option value="17:15"><option value="17:30"><option value="17:45"><option value="18:00"><option value="18:15"><option value="18:30"><option value="18:45"><option value="19:00"><option value="19:15"><option value="19:30"><option value="19:45"><option value="20:00"><option value="20:15"><option value="20:30"><option value="20:45"><option value="21:00"></datalist>
+      <fieldset class="field-wide schedule-box">
+        <legend>Thời gian sự kiện</legend>
+        <div class="schedule-row">
+          <label class="schedule-field">
+            <span>Ngày</span>
+            <input type="date" id="evStartDate" aria-describedby="errStartDate">
+          </label>
+        <label class="schedule-field">
+          <span>Từ giờ</span>
+          <input type="text" id="evStartTime" class="schedule-time" list="evTimeList" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="08:00" aria-describedby="errStartTime">
+        </label>
+        <label class="schedule-field">
+          <span>Đến giờ</span>
+          <input type="text" id="evEndTime" class="schedule-time" list="evTimeList" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="11:00" aria-describedby="errEndTime">
+        </label>
+        </div>
+        <small class="field-error" id="errStartDate" role="alert"></small>
+        <small class="field-error" id="errStartTime" role="alert"></small>
+        <small class="field-error" id="errEndTime" role="alert"></small>
+        <label class="switch-field schedule-multi">
+          <input type="checkbox" id="evMulti" role="switch">
+          <span class="switch-field__track" aria-hidden="true"></span>
+          <span class="switch-field__text"><strong>Diễn ra nhiều ngày</strong></span>
+        </label>
+        <div class="schedule-row" id="evEndDateWrap" hidden>
+          <label class="schedule-field">
+            <span>Ngày kết thúc</span>
+            <input type="date" id="evEndDate" aria-describedby="errEndDate">
+          </label>
+        </div>
+        <small class="field-error" id="errEndDate" role="alert"></small>
+        <p class="schedule-summary" id="evSummary" aria-live="polite"></p>
+        <p class="schedule-warn" id="evWarn" aria-live="polite"></p>
+      </fieldset>
+      <fieldset class="field-wide schedule-box" id="regBox">
+        <legend>Thời gian đăng ký</legend>
+        <div class="schedule-row schedule-row--stack">
+          <label class="schedule-field">
+            <span>Mở đăng ký</span>
+            <select id="regOpenMode">
+              <option value="now">Mở ngay</option>
+              <option value="custom">Chọn thời gian</option>
+            </select>
+          </label>
+          <label class="schedule-field">
+            <span>Đóng đăng ký</span>
+            <select id="regCloseMode">
+              <option value="start">Khi sự kiện bắt đầu</option>
+              <option value="hour">Trước 1 giờ</option>
+              <option value="day">Trước 1 ngày</option>
+              <option value="custom">Chọn thời gian</option>
+            </select>
+          </label>
+        </div>
+        <div class="schedule-row" id="regOpenCustom" hidden>
+          <label class="schedule-field"><span>Ngày mở</span><input type="date" id="regOpenDate" aria-describedby="errRegOpen"></label>
+        <label class="schedule-field">
+          <span>Giờ mở</span>
+          <input type="text" id="regOpenTime" class="schedule-time" list="evTimeList" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="08:00" aria-describedby="errRegOpen">
+        </label>
+        </div>
+        <small class="field-error" id="errRegOpen" role="alert"></small>
+        <div class="schedule-row" id="regCloseCustom" hidden>
+          <label class="schedule-field"><span>Ngày đóng</span><input type="date" id="regCloseDate" aria-describedby="errRegClose"></label>
+        <label class="schedule-field">
+          <span>Giờ đóng</span>
+          <input type="text" id="regCloseTime" class="schedule-time" list="evTimeList" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="17:00" aria-describedby="errRegClose">
+        </label>
+        </div>
+        <small class="field-error" id="errRegClose" role="alert"></small>
+        <p class="schedule-summary" id="regSummary" aria-live="polite"></p>
+        <p class="schedule-warn" id="regWarn" aria-live="polite"></p>
+      </fieldset>
       <label class="field-wide">
         <span>Mô tả</span>
         <textarea name="mo_ta" rows="3"></textarea>
+        <small>Hiện ở mục "Giới thiệu" trên trang chi tiết (công khai) và làm mô tả khi chia sẻ link.</small>
       </label>
+      <fieldset class="field-wide content-editor">
+        <legend>Chương trình</legend>
+        <p class="muted">Từng mốc giờ trên trang chi tiết. Sự kiện nhiều ngày: chọn ngày cho mỗi dòng. Để trống nếu chưa có.</p>
+        <div id="programRows"></div>
+        <button type="button" class="btn btn--ghost" id="addProgramRow">+ Thêm dòng chương trình</button>
+      </fieldset>
+      <fieldset class="field-wide content-editor">
+        <legend>Câu hỏi thường gặp</legend>
+        <div id="faqRows"></div>
+        <button type="button" class="btn btn--ghost" id="addFaqRow">+ Thêm câu hỏi riêng</button>
+        <label class="switch-field content-editor__shared">
+          <input type="checkbox" id="useSharedFaq" role="switch">
+          <span class="switch-field__track" aria-hidden="true"></span>
+          <span class="switch-field__text">
+            <strong>Dùng thêm bộ câu hỏi chung</strong>
+            <small>Hiện sau các câu hỏi riêng. <a href="{{ url_for('event_content.faq_page') }}">Quản lý bộ câu hỏi chung</a></small>
+          </span>
+        </label>
+      </fieldset>
       <div class="field-wide question-setting">
         <label class="switch-field">
           <input type="checkbox" id="allowQuestion" name="cho_phep_cau_hoi" role="switch">
@@ -280,6 +364,8 @@
 {% endblock %}
 
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/event-content-editor.js') }}"></script>
+<script src="{{ url_for('static', filename='js/event-schedule.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/cropperjs@1.5.13/dist/cropper.min.js" integrity="sha256-YVg1EQ0H2YQtHAqZXp/Hn7TfqNLBuHn/DWSFcHFO4cc=" crossorigin="anonymous"></script>
 <script>
 (function () {
@@ -338,12 +424,6 @@
     return value.slice(0, 16);
   }
 
-  function nowLocalString() {
-    const now = new Date();
-    const local = new Date(now.getTime() - now.getTimezoneOffset() * 60000);
-    return local.toISOString().slice(0, 16);
-  }
-
   // Công tắc "cho phép đặt câu hỏi": bật mới hiện ô tiêu đề
   const allowQuestion = document.getElementById('allowQuestion');
   const questionTitleField = document.getElementById('questionTitleField');
@@ -359,12 +439,8 @@
     const past = pastEvent.checked;
     document.getElementById('pastCountField').hidden = !past;
     pastCount.required = past;
-    document.querySelectorAll('.js-reg-field').forEach((label) => {
-      label.hidden = past;
-      label.querySelector('input').required = !past;
-    });
-    const min = past || editingEventId ? '' : nowLocalString();
-    [form.ngay_bat_dau, form.ngay_ket_thuc, form.thoi_gian_mo_dang_ky, form.thoi_gian_dong_dang_ky].forEach((input) => { input.min = min; });
+    // Ẩn phần đăng ký, nới ràng buộc ngày quá khứ: do EventSchedule (static/js/event-schedule.js) đảm nhiệm
+    EventSchedule.configure({ past: past, editing: !!editingEventId });
   }
   pastEvent.addEventListener('change', syncPastSetting);
 
@@ -373,8 +449,10 @@
     editingEventData = null;
     submitButton.textContent = 'Lưu sự kiện';
     form.reset();
+    EventSchedule.reset();
     syncQuestionSetting();
     syncPastSetting();
+    EventContentEditor.reset();
     eventImagePreview.hidden = true;
     eventImagePreview.removeAttribute('src');
     message.hidden = true;
@@ -436,10 +514,17 @@
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
+    if (!EventSchedule.validate()) {   // lỗi thời gian đã hiện ngay dưới từng ô; con trỏ nhảy tới ô sai đầu tiên
+      message.className = 'message message--error field-wide';
+      message.textContent = 'Vui lòng sửa các ô báo lỗi ở phần thời gian.';
+      message.hidden = false;
+      return;
+    }
     const formData = new FormData(form);
     const payload = Object.fromEntries(formData.entries());
     payload.da_to_chuc = pastEvent.checked ? '1' : '0';
     payload.cho_phep_cau_hoi = allowQuestion.checked ? '1' : '0';  // checkbox bỏ chọn không có trong FormData
+    EventContentEditor.fill(payload);  // chương trình + câu hỏi riêng: lưu cùng sự kiện trong 1 lần
     message.hidden = true;
 
     try {
@@ -481,13 +566,7 @@
       form.dia_diem.value = event.dia_diem || '';
       form.co_so.value = event.co_so || '';
       form.so_luong_toi_da.value = event.so_luong_toi_da || '';
-      form.ngay_bat_dau.value = toDatetimeLocal(event.ngay_bat_dau);
-      form.ngay_ket_thuc.value = toDatetimeLocal(event.ngay_ket_thuc);
-      form.thoi_gian_mo_dang_ky.value = toDatetimeLocal(event.thoi_gian_mo_dang_ky);
-      form.thoi_gian_dong_dang_ky.value = toDatetimeLocal(event.thoi_gian_dong_dang_ky);
-      [form.ngay_bat_dau, form.ngay_ket_thuc, form.thoi_gian_mo_dang_ky, form.thoi_gian_dong_dang_ky].forEach((input) => {
-        input.removeAttribute('min');
-      });
+      EventSchedule.load(event);   // hiện đúng giờ đã lưu; giờ đăng ký cũ để ở "Chọn thời gian"
       form.mo_ta.value = event.mo_ta || '';
       allowQuestion.checked = !!event.cho_phep_cau_hoi;
       form.tieu_de_cau_hoi.value = event.tieu_de_cau_hoi || '';
@@ -495,6 +574,7 @@
       pastEvent.checked = event.so_dang_ky_nhap_tay !== null && event.so_dang_ky_nhap_tay !== undefined;
       pastCount.value = pastEvent.checked ? event.so_dang_ky_nhap_tay : '';
       syncPastSetting();
+      EventContentEditor.load(event);
       eventImageInput.value = '';
       setImagePreview(event.hinh_url);
       message.hidden = true;

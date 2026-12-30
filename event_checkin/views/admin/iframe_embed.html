@@ -12,6 +12,8 @@
   .emb-fields input { width: 8rem; }
   .emb-code { width: 100%; min-height: 4.5rem; padding: var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; font: var(--text-sm) / 1.5 Consolas, monospace; resize: vertical; }
   .emb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+  .emb-warn { margin: 0; padding: var(--space-4); border: 2px solid #C2410C; border-radius: var(--radius-sm); background: #FFF4E5; color: #9A3412; font-weight: 700; }
+  .emb-warn[hidden] { display: none; }
   .emb-preview { width: 100%; border: 1px solid var(--border); border-radius: var(--radius-sm); background: #fff; }
 </style>
 {% endblock %}
@@ -30,6 +32,7 @@
   </div>
 
   <div class="emb-box">
+    <p class="emb-warn" id="localWarn" role="alert" hidden></p>
     <div class="emb-part">
       <div class="emb-fields">
         <label>Số sự kiện (1–10)
@@ -79,6 +82,16 @@
     const preview = $('preview');
     preview.style.height = height + 'px';
     if (preview.getAttribute('src') !== embed) preview.setAttribute('src', embed);
+  }
+  // Mã nhúng chỉ dùng được cho người khác khi SITE là địa chỉ công khai + HTTPS (trang HTTPS chặn khung/ảnh http)
+  const url = new URL(SITE);
+  const isLocal = /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[::1\])/.test(url.hostname) || !url.hostname.includes('.');
+  if (isLocal || url.protocol !== 'https:') {
+    $('localWarn').textContent = (isLocal
+      ? 'Chưa dùng được cho website khác: ' + SITE + ' là địa chỉ nội bộ, người ngoài sẽ không thấy khung và hình.'
+      : 'Địa chỉ ' + SITE + ' chưa dùng HTTPS, website HTTPS sẽ chặn khung và hình.')
+      + ' Hãy đưa web lên tên miền công khai có HTTPS, đặt EVENT_SITE_URL=https://ten-mien trong file .env rồi khởi động lại web.';
+    $('localWarn').hidden = false;
   }
   document.querySelectorAll('[data-copy]').forEach((button) => {
     button.addEventListener('click', async () => {

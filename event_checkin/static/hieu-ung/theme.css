@@ -1,6 +1,6 @@
 /* Màu theo mùa: CHỈ nạp khi có hiệu ứng đang bật (base.html). Phần lớn giao diện tự đổi màu nhờ các biến --theme-*
    (khai báo "mau" trong <tên>.json); file này lo thanh đầu trang (nền pastel, chữ đậm) và tiêu đề lớn. */
-body[class] .site-header { background: var(--theme-header); border-bottom: 3px solid var(--theme-bright); }
+body[class] .site-header { background: var(--theme-header); }
 body[class] .site-header .brand__eyebrow,
 body[class] .site-header .brand__title,
 body[class] .site-header .header-user__name,

@@ -22,8 +22,9 @@
     </div>
   </div>
 
-  <div class="stat-grid stat-grid--compact">
+  <div class="stat-grid stat-grid--compact" style="--stat-cols: 5">
     <div class="stat-card stat-card--checked"><span>Đã check-in</span><strong id="countCheckedIn">0</strong></div>
+    <div class="stat-card stat-card--checked"><span>Trong đó tại chỗ</span><strong id="countWalkIn">0</strong></div>
     <div class="stat-card stat-card--pending"><span>Chưa gửi</span><strong id="countPending">0</strong></div>
     <div class="stat-card stat-card--sent"><span>Đã gửi</span><strong id="countSent">0</strong></div>
     <div class="stat-card stat-card--failed"><span>Lỗi</span><strong id="countFailed">0</strong></div>
@@ -122,6 +123,14 @@
           <button type="button" class="filter-tab chip" data-status="{{ value }}">{{ 'Gửi lỗi' if value == 'failed' else label }} <span class="chip__count" data-count="{{ value }}">0</span></button>
         {% endfor %}
       </div>
+      <label class="list-type-filter">
+        <span class="sr-only">Lọc theo loại check-in</span>
+        <select id="typeFilter">
+          <option value="">Mọi loại check-in</option>
+          <option value="pre_registered">Đăng ký trước</option>
+          <option value="walk_in">Tại chỗ</option>
+        </select>
+      </label>
       <label class="list-search">
         <span class="sr-only">Tìm theo tên, mã số hoặc email</span>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16Z"></path><path d="m21 21-4.3-4.3"></path></svg>
@@ -237,6 +246,16 @@
   let currentStatus = '';
 
   function eventId() { return EVENT_ID; }
+  const typeFilter = document.getElementById('typeFilter');
+
+  // Bộ lọc đang chọn (trạng thái chứng chỉ + loại check-in) -- dùng cho cả bảng lẫn nút tải Excel
+  function filterQuery() {
+    const params = new URLSearchParams();
+    if (currentStatus) params.set('status', currentStatus);
+    if (typeFilter.value) params.set('type', typeFilter.value);
+    const text = params.toString();
+    return text ? `?${text}` : '';
+  }
 
   function showMessage(type, text) {
     message.className = `message message--${type}`;
@@ -283,8 +302,7 @@
   }
 
   async function load() {
-    const query = currentStatus ? `?status=${encodeURIComponent(currentStatus)}` : '';
-    const data = await api(`/api/admin/events/${eventId()}/checkins${query}`);
+    const data = await api(`/api/admin/events/${eventId()}/checkins${filterQuery()}`);
     if (!data.success) {
       showMessage('error', data.message || 'Không tải được danh sách check-in.');
       return;
@@ -292,6 +310,7 @@
     const counts = data.counts;
     counts.all = (counts.pending || 0) + (counts.sent || 0) + (counts.failed || 0) + (counts.duplicate || 0);
     document.getElementById('countCheckedIn').textContent = counts.checked_in;
+    document.getElementById('countWalkIn').textContent = counts.walk_in;
     document.getElementById('countPending').textContent = counts.pending;
     document.getElementById('countSent').textContent = counts.sent;
     document.getElementById('countFailed').textContent = counts.failed;
@@ -341,6 +360,7 @@
       const tag = el('span', 'cell-checkin');
       tag.append(icon('check'), document.createTextNode(row.checkin_at));
       checkinTd.appendChild(tag);
+      checkinTd.appendChild(el('div', 'cell-person__code', row.checkin_type_label));
       tr.appendChild(checkinTd);
 
       // Chứng chỉ: nhãn trạng thái + tối đa 1 nút chính (Gửi / Gửi lại mở hộp xác nhận, sửa mã/email như trước)
@@ -416,6 +436,8 @@
       load();
     });
   });
+
+  typeFilter.addEventListener('change', load);
 
   selectAll.addEventListener('change', () => {
     tbody.querySelectorAll('tr:not([hidden]) .js-row-check').forEach((box) => { box.checked = selectAll.checked; });
@@ -618,8 +640,7 @@
 
   // Tải đúng danh sách đang hiển thị (theo bộ lọc trạng thái hiện tại)
   document.getElementById('exportButton').addEventListener('click', () => {
-    const query = currentStatus ? `?status=${encodeURIComponent(currentStatus)}` : '';
-    window.location.href = `/api/admin/events/${eventId()}/checkins/export${query}`;
+    window.location.href = `/api/admin/events/${eventId()}/checkins/export${filterQuery()}`;
   });
 
   // ---- Gửi chứng chỉ: server gửi nền, trang này chỉ theo dõi (polling 1,5 giây/lần).

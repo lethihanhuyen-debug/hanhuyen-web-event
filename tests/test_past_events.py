@@ -42,12 +42,20 @@ class PastEventTest(AppTestCase):
         self.assertIn("Số người đăng ký: 1200", found)
 
     def test_recent_past_event_is_in_banner_by_event_date(self):
-        self.assertEqual(self.create(start=now_vn_naive().replace(second=0, microsecond=0) - timedelta(hours=5)).status_code, 200)
+        """Tự dựng dữ liệu riêng: "bây giờ" giả lập ở năm 2090, sự kiện thử là sự kiện đã kết thúc mới nhất, nên không phụ
+        thuộc sự kiện có sẵn trong DB (chỉ cần DB không có sự kiện nào sau năm 2090)."""
+        from datetime import datetime
+        from tests.test_home_page import fake_now
+        event_id = self.create().get_json()["data"]["id"]
         with app.app_context():
-            newer = Event.query.order_by(Event.ngay_bat_dau.desc(), Event.id.desc()).limit(3).all()
-            expected = any(e.ten_su_kien == f"Ngày hội {self.suffix}" for e in newer)
-        banner = app.test_client().get("/").get_data(as_text=True).split('id="su-kien"')[0]
-        self.assertEqual(f"Ngày hội {self.suffix}" in banner, expected)
+            event = db.session.get(Event, event_id)
+            event.ngay_bat_dau, event.ngay_ket_thuc = datetime(2090, 6, 14, 9), datetime(2090, 6, 14, 12)
+            event.thang, event.nam = 6, 2090
+            db.session.commit()
+        with fake_now(datetime(2090, 6, 20, 12)):
+            banner = app.test_client().get("/").get_data(as_text=True).split('id="su-kien"')[0]
+        self.assertIn(f"Ngày hội {self.suffix}", banner)
+        self.assertIn("SỰ KIỆN VỪA QUA", banner)
 
     def test_edit_keeps_and_changes_count(self):
         event_id = self.create(so=5).get_json()["data"]["id"]
