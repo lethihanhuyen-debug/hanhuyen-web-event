@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+{% block title %}Sự kiện của tôi | Event Check-in{% endblock %}
+{% block head %}<meta name="csrf-token" content="{{ csrf_token() }}">{% endblock %}
+
+{% block content %}
+<section class="my-events">
+  <h1>Sự kiện của tôi</h1>
+  <div id="myMessage" class="message message--error" role="alert" hidden></div>
+  {% if email %}
+    <div class="my-events__bar">
+      <span>Đang xem đăng ký của <b>{{ email }}</b></span>
+      <button type="button" class="btn btn--outline" id="myLogout">Đăng xuất</button>
+    </div>
+    {% if tickets %}
+      <div class="my-events__list" id="myTickets"></div>
+    {% else %}
+      <p class="message message--warning">Chưa có đăng ký nào còn hiệu lực với email này.</p>
+    {% endif %}
+  {% else %}
+    <p>Đăng nhập bằng tài khoản Google của trường (đuôi @{{ hosted_domain }}) để xem lại mã QR check-in.</p>
+    <div id="googleButton" class="my-events__google"></div>
+    <p class="my-events__hint">Người ngoài trường: mã QR nằm trong email xác nhận đăng ký.</p>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if email %}
+<script type="application/json" id="ticketData">{{ tickets|tojson }}</script>
+<script src="{{ url_for('static', filename='js/ticket.js') }}"></script>
+{% endif %}
+<script>
+(function () {
+  const message = document.getElementById('myMessage');
+  const token = document.querySelector('meta[name="csrf-token"]').content;
+
+  function showError(text) { message.textContent = text; message.hidden = false; }
+
+  async function post(url, body) {
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': token },
+        body: JSON.stringify(body || {}),
+      });
+      const data = await response.json();
+      if (data.success) { window.location.reload(); return; }
+      showError(data.message || 'Đã xảy ra lỗi.');
+    } catch (error) {
+      showError('Không thể kết nối máy chủ.');
+    }
+  }
+
+  const list = document.getElementById('myTickets');
+  if (list) {
+    JSON.parse(document.getElementById('ticketData').textContent)
+      .forEach((ticket) => list.appendChild(window.EventTicket.render(ticket)));
+  }
+
+  const logout = document.getElementById('myLogout');
+  if (logout) logout.addEventListener('click', () => post('/api/my/logout'));
+
+  const button = document.getElementById('googleButton');
+  if (button) {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => {
+      google.accounts.id.initialize({
+        client_id: {{ client_id|tojson }},
+        hd: {{ hosted_domain|tojson }},
+        callback: (result) => post('/api/my/login', { credential: result.credential }),
+      });
+      google.accounts.id.renderButton(button, { theme: 'outline', size: 'large', text: 'signin_with', locale: 'vi' });
+    };
+    script.onerror = () => showError('Không tải được nút đăng nhập Google, vui lòng kiểm tra kết nối mạng.');
+    document.head.appendChild(script);
+  }
+})();
+</script>
+{% endblock %}

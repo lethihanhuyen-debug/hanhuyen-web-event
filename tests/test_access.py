@@ -25,6 +25,7 @@ EXPECTED_PUBLIC = {
     "password.forgot_page", "password.forgot_api", "password.reset_page", "password.reset_api",
     "report.public_report_page", "report.public_api_years",     # trang "Số liệu thư viện": chỉ đọc, đã bỏ trường quản trị
     "public_api.public_events", "public_api.widget_js", "public_api.embed",   # API công khai + widget nhúng
+    "my.my_events", "my.login", "my.logout",                   # "Sự kiện của tôi": tự kiểm tra phiên người tham gia
 }
 # Mọi tài khoản đã đăng nhập (kể cả đang bị bắt đổi mật khẩu tạm)
 EXPECTED_AUTHENTICATED = {"password.change_page", "password.change_api"}

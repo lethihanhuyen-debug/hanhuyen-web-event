@@ -34,6 +34,8 @@ TEST_PASSWORD = "Test1234x"
 app.config["MAIL_USERNAME"] = ""
 app.config["MAIL_PASSWORD"] = ""
 app.extensions["mail"].suppress = True
+# Test không phụ thuộc cấu hình Google trong .env; test_my_events tự bật
+app.config["GOOGLE_CLIENT_ID"] = ""
 
 # File chứng chỉ do test tạo ra nằm ở thư mục tạm riêng, không lẫn vào thư mục chứng chỉ thật (instance/certificates)
 import atexit  # noqa: E402

@@ -4863,3 +4863,11 @@ body.event-detail-page .page-shell { padding-top: var(--space-4); }
 }
 .ticket-again { margin-top: 10px; }
 #registerForm[hidden], #registerTicket[hidden] { display: none; }
+
+/* ---------- Trang "Sự kiện của tôi" ---------- */
+.my-events { display: grid; gap: 16px; max-width: 960px; margin: 0 auto; color: #14345f; }
+.my-events h1 { margin: 0; color: #0B4F8A; }
+.my-events__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; overflow-wrap: anywhere; }
+.my-events__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 16px; align-items: start; }
+.my-events__google { min-height: 44px; }
+.my-events__hint { font-size: 14px; }

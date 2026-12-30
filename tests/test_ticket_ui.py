@@ -1,5 +1,7 @@
 """Phiếu xác nhận trên trang đăng ký (chạy JS thật)."""
+import time
 from datetime import timedelta
+from unittest import mock
 
 from tests.base import app, db, test_don_vi_id
 from tests.browser import BrowserTestCase
@@ -68,3 +70,39 @@ class TicketUiTest(BrowserTestCase):
         self.assertTrue(page.is_visible("#registerForm"))
         self.assertEqual(page.locator(".ticket").count(), 0)
         self.assertEqual(page.js_errors, [])
+
+
+class MyEventsUiTest(BrowserTestCase):
+    def test_tickets_render_and_logout(self):
+        email = f"ui{self.suffix}@hcmussh.edu.vn"
+        code = f"UI{self.suffix}".upper()
+        with app.app_context():
+            now = now_vn_naive()
+            event = Event(ten_su_kien=f"Vé {self.suffix}", ngay_bat_dau=now + timedelta(days=3),
+                          ngay_ket_thuc=now + timedelta(days=3, hours=2), thang=now.month, nam=now.year,
+                          thoi_gian_mo_dang_ky=now - timedelta(days=1), thoi_gian_dong_dang_ky=now + timedelta(days=2),
+                          created_by=self.accounts["admin"][0])
+            db.session.add_all([event, User(ma_cbsv=code, ho_ten="Người Xem", email=email)])
+            db.session.flush()
+            db.session.add(Registration(ma_cbsv=code, event_id=event.id, email=email))
+            db.session.commit()
+            event_id = event.id
+        try:
+            with mock.patch.dict(app.config, {"GOOGLE_CLIENT_ID": "x.apps.googleusercontent.com", "CSRF_ENABLED": True}):
+                client = self.client_for(None)
+                with client.session_transaction() as session:
+                    session["participant"] = {"email": email, "at": int(time.time())}
+                page = self.open_page("/su-kien-cua-toi", client=client, width=390)
+                page.wait_for_selector(".ticket")
+                self.assertIn(code, page.inner_text("#myTickets"))
+                self.assertFalse(page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+                page.click("#myLogout")
+                page.wait_for_selector("#googleButton", state="attached")
+                self.assertEqual(page.locator(".ticket").count(), 0)
+                self.assertEqual(page.js_errors, [])
+        finally:
+            with app.app_context():
+                Registration.query.filter_by(event_id=event_id).delete()
+                User.query.filter_by(ma_cbsv=code).delete()
+                Event.query.filter_by(id=event_id).delete()
+                db.session.commit()

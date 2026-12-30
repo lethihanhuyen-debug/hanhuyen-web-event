@@ -97,6 +97,9 @@ class Config:
     RECAPTCHA_SECRET_KEY = os.getenv("RECAPTCHA_SECRET_KEY", "")
     # Liên kết Facebook của CILM ở chân trang (mặc định là trang chính thức; đặt biến môi trường thành chuỗi rỗng thì ẩn dòng "Kết nối cùng CILM").
     CILM_FACEBOOK_URL = os.getenv("CILM_FACEBOOK_URL", "https://www.facebook.com/hcmussh.cilm")
+    # "Sự kiện của tôi": đăng nhập Google của trường. OAuth Client ID loại "Web application"; bỏ trống thì ẩn tính năng.
+    GOOGLE_CLIENT_ID = (os.getenv("GOOGLE_CLIENT_ID") or "").strip()
+    MY_LOGIN_RATE_LIMIT = int(os.getenv("MY_LOGIN_RATE_LIMIT", "30"))
     PERMANENT_SESSION_LIFETIME = timedelta(days=REMEMBER_LOGIN_DAYS)
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"

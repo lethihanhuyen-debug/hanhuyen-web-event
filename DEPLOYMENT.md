@@ -528,6 +528,10 @@ New-NetFirewallRule -DisplayName "HTTPS" -Direction Inbound -Protocol TCP -Local
      .venv\Scripts\python -m event_checkin.migrations.m012_qr_va_walk_in --check     # mã thoát 0 + dòng "OK" là đạt
      ```
   5. `Start-Service EventCheckinApp`. Đăng ký thử một người: trang hiện mã QR, email đến nơi, quét mã ở trang check-in được.
+  - **"Sự kiện của tôi"** (tùy chọn, người có email `@hcmussh.edu.vn` xem lại mã QR):
+    1. Ở [Google Cloud Console](https://console.cloud.google.com/apis/credentials) tạo **OAuth client ID** loại *Web application*, thêm **Authorized JavaScript origins** là địa chỉ web (ví dụ `https://TEN-MIEN-EVENT`). Màn hình đồng ý (OAuth consent screen) để loại *Internal* nếu tổ chức Google của trường cho phép.
+    2. Thêm `GOOGLE_CLIENT_ID=...` vào `.env` rồi `Restart-Service EventCheckinApp`. Bỏ trống thì tính năng và link trên menu tự ẩn.
+    3. Máy chủ phải gọi ra được `https://www.googleapis.com` (xác thực ID token); trình duyệt người dùng tải `https://accounts.google.com/gsi/client`.
   - Email xác nhận dùng chung tài khoản SMTP với email chứng chỉ. Sự kiện đông người đăng ký có thể làm hết **hạn mức gửi trong ngày** (Gmail thường khoảng 500, Google Workspace khoảng 2000), khi đó chứng chỉ cũng không gửi được cho đến hôm sau.
   - Chưa cấu hình mail hoặc gửi lỗi: đăng ký vẫn thành công, lỗi ghi ở `logs\app.log`.
 

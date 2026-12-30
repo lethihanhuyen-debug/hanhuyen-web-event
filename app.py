@@ -18,6 +18,7 @@ from event_checkin.controllers.event_content_controller import event_content_bp
 from event_checkin.controllers.home_banner_controller import home_banner_bp
 from event_checkin.controllers.kpi_controller import kpi_bp
 from event_checkin.controllers.lucky_draw_controller import lucky_bp
+from event_checkin.controllers.my_controller import my_bp
 from event_checkin.controllers.password_controller import password_bp
 from event_checkin.controllers.public_api_controller import public_api_bp
 from event_checkin.controllers.register_controller import register_bp
@@ -252,6 +253,7 @@ def create_app():
     app.register_blueprint(effect_bp)
     app.register_blueprint(event_content_bp)
     app.register_blueprint(home_banner_bp)
+    app.register_blueprint(my_bp)
 
     @app.context_processor
     def footer_context():
