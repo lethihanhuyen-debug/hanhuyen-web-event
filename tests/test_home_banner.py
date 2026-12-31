@@ -328,10 +328,11 @@ class HomeCarouselBrowserTest(TempDirCase):
         for width in (375, 768):
             page = self.open(width, height=800, touch=True)
             m = page.evaluate("""() => { const r = s => document.querySelector(s).getBoundingClientRect();
-                return {bg: r('.cm-banner__bg').height, cardTop: r('.cm-hcard').top, bgBottom: r('.cm-banner__bg').bottom, arrows: getComputedStyle(document.getElementById('heroNext')).display,
+                return {bgBottom: r('.cm-banner__bg').bottom, copyRight: r('.cm-banner__copy').right, cardLeft: r('.cm-hcard').left,
+                        cardBottom: r('.cm-hcard').bottom, arrows: getComputedStyle(document.getElementById('heroNext')).display,
                         over: document.documentElement.scrollWidth > document.documentElement.clientWidth}; }""")
-            self.assertEqual(m["bg"], 320)                                               # 24 + chữ 196 + 12 + ô tìm 48 + thẻ đè 40
-            self.assertAlmostEqual(m["bgBottom"] - m["cardTop"], 40, delta=1)           # thẻ đè lên mép ảnh 40px
+            self.assertLessEqual(m["copyRight"], m["cardLeft"])                          # 2 cột như máy tính
+            self.assertLessEqual(m["cardBottom"], m["bgBottom"])                         # thẻ nằm trọn trên ảnh banner
             self.assertEqual(m["arrows"], "none")                                        # ẩn mũi tên trên điện thoại
             self.assertFalse(m["over"])
 
@@ -361,7 +362,7 @@ class HomeCarouselBrowserTest(TempDirCase):
         for width in (375, 768, 1440):
             page = self.open(width, height=800, touch=width < 800)
             m = page.evaluate("""() => { const i = document.getElementById('eventSearchInput'); const cs = getComputedStyle(i);
-                const c = document.createElement('canvas').getContext('2d'); c.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
+                const c = document.createElement('canvas').getContext('2d'); c.font = cs.fontWeight + ' ' + getComputedStyle(i, '::placeholder').fontSize + ' ' + cs.fontFamily;
                 return {text: c.measureText(i.placeholder).width, room: i.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight)}; }""")
             self.assertLessEqual(m["text"], m["room"], width)
 

@@ -377,3 +377,93 @@
   .cm-week__today { min-height: 44px; padding: 0 16px; }
   .cm-week__day.is-today .cm-week__name { font-size: 10px; }
 }
+
+/* ================= ĐIỆN THOẠI / MÁY TÍNH BẢNG: bố cục máy tính thu nhỏ ================= */
+@media (max-width: 860px) {
+  /* banner 2 cột: lời giới thiệu bên trái, ô tìm + sự kiện nổi bật bên phải, tất cả nằm trên ảnh */
+  .cm-banner { margin-bottom: 14px; }
+  .cm-banner__bg { bottom: 0; height: auto; }
+  .cm-banner__inner { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 10px; align-items: center; padding: 14px 0 34px; }
+  .cm-banner__copy { height: auto; margin: 0; }
+  .cm-banner__side { display: flex; flex-direction: column; gap: 8px; width: auto; justify-self: stretch; }
+  .cm-banner__kicker { font-size: 11px; margin-bottom: 6px; }
+  .cm-banner h1.cm-banner__title { font-size: clamp(18px, 5vw, 32px); margin-bottom: 10px; }
+  .cm-banner__actions { gap: 8px; }
+  .cm-banner__actions .cm-btn { min-height: 34px; padding: 6px 10px; font-size: 11px; }
+  .cm-banner .cm-textlink { font-size: 11px; }
+
+  .cm-search { gap: 0; height: 38px; padding: 3px; border-radius: 9px; }
+  .cm-home .cm-search > svg { left: 9px; top: 11px; width: 15px; height: 15px; }
+  .cm-search .cm-search__input { height: 32px; padding: 0 0 0 27px; font-size: 16px; }   /* 16px: iPhone không tự phóng to */
+  .cm-search .cm-search__input::placeholder { font-size: 11px; }
+  .cm-search .cm-search__btn { height: 32px; padding: 0 10px; font-size: 12px; }
+
+  .cm-hcard { padding: 10px; border-radius: 9px; }
+  .cm-hcard__label { font-size: 10px; margin-bottom: 4px; }
+  .cm-slide { gap: 7px; }
+  .cm-slide__title { font-size: 13px; min-height: 0; -webkit-line-clamp: 2; }
+  .cm-slide__row { gap: 7px; }
+  .cm-date { width: 46px; padding: 3px 2px; border-width: 1px; border-radius: 7px; }
+  .cm-date__dow, .cm-date__mon { font-size: 9px; }
+  .cm-date__day { font-size: 19px; }
+  .cm-slide__info { gap: 2px; }
+  .cm-slide__info li { --ico: 13px; --lh: 16px; font-size: 11px; gap: 4px; }
+  .cm-slide__cta { min-height: 32px; padding: 0 8px; font-size: 12px; border-radius: 6px; }
+  .cm-nav { position: absolute; left: 0; right: 0; bottom: 3px; margin: 0; }
+  .cm-nav, .cm-nav .cm-dots { color: #fff; }
+
+  /* 3 loại sự kiện: 1 hàng 3 ô như máy tính */
+  .cm-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 18px; }
+  .cm-strip__item { gap: 6px; padding: 8px 6px; border-radius: 10px; }
+  .cm-strip__icon { width: 30px; height: 30px; }
+  .cm-home .cm-strip__icon svg { width: 17px; height: 17px; }
+  .cm-strip strong { font-size: 12px; }
+  .cm-strip__text { margin-top: 2px; font-size: 10px; line-height: 1.3; }
+
+  /* 4 ô lọc trên 1 hàng */
+  .cm-heading { margin-bottom: 10px; }
+  .cm-heading h2 { font-size: 20px; }
+  .cm-home .filter-panel { padding: 6px; margin-bottom: 10px; gap: 6px; }
+  .cm-home .filter-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, .9fr) minmax(0, .9fr); gap: 4px; }
+  .cm-home .filter-select { width: 100%; min-width: 0; height: 34px; padding: 0 14px 0 6px; font-size: 11px; background-position: right 3px center; background-size: 10px; }
+  .cm-week { margin-bottom: 14px; padding: 8px; }
+  .cm-week__day { min-height: 48px; padding: 4px 2px; }
+  .cm-week__num { font-size: 15px; }
+  .cm-week__nav { width: 32px; height: 32px; font-size: 18px; }
+
+  /* danh sách: thẻ ngang gọn, ảnh trái */
+  .cm-month { padding: 0 0 14px; }
+  .cm-month__title { font-size: 16px; margin-bottom: 8px; }
+  .cm-grid, .cm-grid--1, .cm-grid--2, .cm-grid--3 { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cm-home .cm-grid .cm-card { flex-direction: row; border-radius: 10px; }
+  .cm-home .cm-grid .cm-card__media { position: relative; flex: 0 0 34%; width: 34%; min-width: 0; align-self: stretch; overflow: hidden; background: #E6F2FB; }
+  .cm-home .cm-grid .cm-card__media .event-media { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
+  .cm-home .cm-grid .event-media__ph { padding: 4px; gap: 4px; }
+  .cm-home .cm-grid .event-media__ph svg { width: 32px; }
+  .cm-home .cm-grid .event-media__ph span { font-size: 10px; }
+  .cm-home .cm-grid .cm-card__body { flex: 1 1 0; min-width: 0; gap: 3px; padding: 8px 10px 0; }
+  .cm-status { padding: 2px 8px; font-size: 10px; }
+  .cm-card__when { gap: 2px 8px; }
+  .cm-card__when strong, .cm-card__when span { font-size: 11px; }
+  .cm-card h3 { font-size: 13px; line-height: 1.35; }
+  .cm-card__place { --ico: 13px; --lh: 16px; font-size: 11px; gap: 4px; }
+  .cm-card__desc, .cm-card__meta { display: none; }
+  .cm-card__reg { gap: 3px; margin: 2px 0 6px; font-size: 10px; }
+  .cm-progress { height: 4px; }
+  .cm-card__deadline { margin-top: 0; font-size: 10px; }
+  .cm-card__link { margin: auto -10px 0; padding: 7px 10px; font-size: 12px; }
+
+  /* sự kiện đã kết thúc: chỉ ngày giờ + tên */
+  .cm-home .cm-grid .cm-card[data-status="ended"] .cm-card__body { padding-bottom: 8px; }
+  .cm-home .cm-grid .cm-card[data-status="ended"] :is(.cm-card__place, .cm-card__reg, .cm-card__link, .cm-status) { display: none; }
+
+  .cm-about { margin-top: 20px; }
+}
+
+/* máy hẹp: bỏ mũi tên trong ô lọc cho đủ chữ; 3 loại sự kiện chỉ còn biểu tượng + tên */
+@media (max-width: 480px) {
+  .cm-home .filter-select { -webkit-appearance: none; appearance: none; background-image: none; padding: 0 2px; font-size: 10.5px; text-align: center; text-align-last: center; }
+  .cm-strip__item { justify-content: center; }
+  .cm-strip__text { display: none; }
+  .cm-week__head { gap: 4px; }
+}

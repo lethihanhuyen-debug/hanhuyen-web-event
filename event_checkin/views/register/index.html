@@ -330,7 +330,7 @@
   // thay vì chỉ ẩn/hiện thẻ đã render sẵn trên trang.
   const searchInput = document.getElementById('eventSearchInput');
   // màn hình rất hẹp (<=360px) không đủ chỗ cho chữ gợi ý đầy đủ ở cỡ 16px: dùng bản ngắn để không bị cắt
-  if (searchInput && window.matchMedia('(max-width: 360px)').matches) searchInput.placeholder = 'Tìm sự kiện theo tên...';
+  if (searchInput && window.matchMedia('(max-width: 480px)').matches) searchInput.placeholder = 'Tìm sự kiện...';
   const monthFilter = document.getElementById('eventMonthFilter');
   const coSoFilter = document.getElementById('eventCoSoFilter');
   const statusFilter = document.getElementById('eventStatusFilter');
